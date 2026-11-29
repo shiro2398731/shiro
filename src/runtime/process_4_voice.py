@@ -56,6 +56,7 @@ HEARTBEAT = Path("data/logs/P4.heartbeat")
 BOOT = Path("data/logs/P4.boot.json")
 GATE_STATE = Path("data/state/l6_gate.json")
 INTENTS = Path("data/state/l6_intents.jsonl")
+INTERACTIVE = Path("data/state/l6_interactive")  # 存在 = 输入后描述当前状态
 MAX_INTENTS = 512
 POLL_S = 0.5
 
@@ -135,6 +136,7 @@ def main() -> int:
         pass
     stop = threading.Event()
     last_published = {"k": None}
+    last_view = {"aid": -1}
     seen = {"n": 0}
 
     def save_gate() -> None:
@@ -153,6 +155,7 @@ def main() -> int:
         # `attractor_id` 是她「在哪」；`ignition` 是「这一刻全系统可见的东西」。
         # 没点火时是 -1（她的 workspace 只在超过阈值时才点火，见 workspace.py）。
         ign = getattr(obj, "ignition", -1)
+        last_view["aid"] = int(aid)
         if aid == last_published["k"]:
             return
         last_published["k"] = aid
@@ -205,6 +208,26 @@ def main() -> int:
         ))
         seen["n"] += 1
         print(f"[P4] in ({enc_kind}) [{seen['n']}]: {sig.text[:40]}")
+        # 2026-11-29：交互模式（显式开关文件）。输入后描述当前状态，
+        # 不是生成回复；adapter 仍返回 None，不回流认知。
+        try:
+            aid = int(last_view["aid"])
+            if aid < 0 and stream is not None:
+                _cur = getattr(getattr(stream, "detector", None), "current_attractor", None)
+                if _cur is not None:
+                    aid = int(_cur)
+            if INTERACTIVE.exists() and aid >= 0 \
+                    and type(adapter).__name__ != "TemplateAdapter":
+                syms = {
+                    "trace": str(aid),
+                    "sequence": [str(aid)],
+                    "intent": "state",
+                    "ignition": "-1",
+                }
+                append_intent(syms)
+                adapter.translate(syms, caller_note="input")
+        except OSError:
+            pass
 
     def drain_inbox() -> None:
         """Read whole lines from the inbox and clear them."""
