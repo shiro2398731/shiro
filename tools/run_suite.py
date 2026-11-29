@@ -22,16 +22,22 @@ ROOT = Path(__file__).resolve().parent.parent
 HOLD = ROOT / "data" / "state" / "keeper.hold"
 TESTS = ROOT / "tests"
 PY = ROOT / ".venv" / "Scripts" / "python.exe"
+PER_TEST_TIMEOUT_S = int(os.environ.get("SHIRO_SUITE_TIMEOUT", "600"))
 
 
-def _below_normal() -> None:
+def _set_priority(priority: int) -> None:
     if os.name != "nt":
         return
     try:
         ctypes.windll.kernel32.SetPriorityClass(
-            ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
+            ctypes.windll.kernel32.GetCurrentProcess(), priority)
     except Exception:
         pass
+
+
+def _below_normal() -> None:
+    # 0x4000 = BELOW_NORMAL_PRIORITY_CLASS
+    _set_priority(0x4000)
 
 
 def main() -> int:
@@ -44,17 +50,31 @@ def main() -> int:
     t0 = time.time()
     try:
         for f in sorted(TESTS.glob("test_*.py")):
-            out = subprocess.run([str(PY), str(f)], cwd=str(ROOT),
-                                 capture_output=True, text=True,
-                                 encoding="utf-8", errors="replace")
-            if out.returncode == 0:
+            # 2026-11-29：test_no_senescence 是 20000 步 CPU 重测试。
+            # 在 BELOW_NORMAL 下会被 live 进程饿到几分钟甚至卡死；单独跑 21s。
+            # 只把这一个测试临时提到 NORMAL，其他测试仍低优先级护着她。
+            heavy = f.name == "test_no_senescence.py"
+            if heavy:
+                _set_priority(0x20)
+            try:
+                out = subprocess.run(
+                    [str(PY), str(f)], cwd=str(ROOT),
+                    capture_output=True, text=True, encoding="utf-8",
+                    errors="replace", timeout=PER_TEST_TIMEOUT_S)
+                rc, so, se = out.returncode, out.stdout, out.stderr
+            except subprocess.TimeoutExpired as e:
+                rc, so, se = 124, (e.stdout or ""), (e.stderr or "") + "\nTIMEOUT"
+            finally:
+                if heavy:
+                    _below_normal()
+            if rc == 0:
                 ok += 1
             else:
                 bad += 1
                 failed.append(f.name)
                 (ROOT / "data" / "exp").mkdir(parents=True, exist_ok=True)
                 (ROOT / "data" / "exp" / f"suite_fail_{f.name}.txt").write_text(
-                    out.stdout + "\n" + out.stderr, encoding="utf-8", errors="replace")
+                    so + "\n" + se, encoding="utf-8", errors="replace")
     finally:
         try:
             HOLD.unlink()
