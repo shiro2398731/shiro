@@ -347,6 +347,13 @@ def main() -> int:
     # 恢复她此刻的形状（不是重放历史）
     restored = persist.restore_all({"l5": stream})
 
+    # 2026-11-29：断点进她自己的状态（不是外账本）。旧存档没有 continuity：
+    # 第一次启动 gap=None，之后每次启动都会留下 gap/epoch/step。
+    _cont = stream.continuity.observe_boot(
+        datetime.now(timezone.utc), my_epoch, stream._step_count)
+    print(f"[P2] continuity: gap={_cont.get('gap_s')} "
+          f"boots={len(stream.continuity.boots)}")
+
     # 2026-11-16 深夜：外置记忆。被折掉的区域完整地记在 data/memory/folded.jsonl，
     # `_folded` 只当索引。白默的话：「遗忘的部分是要保存在数据库作为外置的，
     # 就像人记不住那么多但是可以一直记笔记」。append-only，不改写。

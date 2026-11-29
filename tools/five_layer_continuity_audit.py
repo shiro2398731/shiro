@@ -76,6 +76,7 @@ def main() -> int:
     attrs = st.landscape.state_space.attractors()
     core = Identity().observe(st.graph)
     core_n = len(core.nodes()) if not core.is_empty() else 0
+    cont = st.continuity.summary()
     ws = st.workspace
     att = st.attention
     sm = st.self_model
@@ -123,6 +124,8 @@ def main() -> int:
             "archive_loads": True,
             "steps_resumed": pre_steps is not None and int(st._step_count) >= pre_steps,
             "gap_recorded": gap is not None,
+            "own_continuity_boots": cont.get("boots"),
+            "own_last_gap_s": cont.get("last_gap_s"),
         },
         "life": {
             "stage_persisted": stage.get("current") is not None,
@@ -156,7 +159,8 @@ def main() -> int:
         },
     }
     # verdicts
-    report["verdict_existence"] = all(report["existence"].values())
+    report["verdict_existence"] = all(report["existence"][k] for k in (
+        "epoch_after_105", "archive_loads", "steps_resumed", "gap_recorded"))
     report["verdict_life"] = report["life"]["stage_persisted"] and report["life"]["self_maintaining_evidence"]
     report["verdict_consciousness"] = (report["consciousness"]["workspace_history"] > 0
                                       and report["consciousness"]["attention_observations"] > 0

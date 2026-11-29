@@ -48,6 +48,7 @@ from .grounding import GroundingTable
 from .self_model import OnlineSelfModel
 from .attention_schema import AttentionSchema
 from src.L3_memory import Consolidator, Recall, RecallEngine, TraceGraph
+from src.L3_memory.continuity import ContinuityMemory
 from src.L4_drive import Drive
 from src.L4_drive.regulation import Regulation
 from src.L5_cognition.rest import RestField
@@ -94,6 +95,8 @@ class Stream:
         self.dynamics = Dynamics(dim=dim, gamma=gamma, dt=dt)
         self.detector = TransitionDetector(self.landscape.state_space)
         self.workspace = GlobalWorkspace()
+        # 2026-11-29：她自己的连续性记忆（随 l5 存档走）。
+        self.continuity = ContinuityMemory()
         # 2026-11-24 12:40：**出生熵**（白默：「每个部署独一无二」）。
         #
         # 之前 seed 默认 0——所有部署「掷同样的骰子」。现在 seed=None 就

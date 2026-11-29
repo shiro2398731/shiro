@@ -356,6 +356,8 @@ def build_l5_payload(stream) -> dict:
 
         "attractors": attrs,
         "action_counts": action_counts,
+        "continuity": (getattr(stream, "continuity", None).to_dict()
+                       if getattr(stream, "continuity", None) is not None else None),
         "tension_history": tension_history,
         "last_surprise": last_surprise,
         "dwell": dwell,
@@ -937,6 +939,10 @@ def apply_l5_payload(stream, payload: dict) -> None:
                 stream._home_x = _hx_arr
         except (TypeError, ValueError):
             pass
+
+    # 2026-11-29：她自己的连续性记忆（旧存档没有 -> 空，第一次启动 gap=None）。
+    from src.L3_memory.continuity import ContinuityMemory
+    stream.continuity = ContinuityMemory.from_dict(payload.get("continuity"))
 
     ls.state_space._recent.extend(payload["recent"])
     ls._zero = payload["zero"]
