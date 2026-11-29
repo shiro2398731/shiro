@@ -52,6 +52,7 @@ from src.L6_expression.llm_adapter import LlmAdapter, TemplateAdapter
 from src.L6_expression.encoder import make_encoder
 
 INBOX = Path("data/input/inbox.txt")
+HEARTBEAT = Path("data/logs/P4.heartbeat")
 POLL_S = 0.5
 
 
@@ -189,6 +190,12 @@ def main() -> int:
     try:
         while not stop.is_set():
             drain_inbox()
+            # 2026-11-29：L6 连续性观测。P4 以前没有心跳，断电/崩溃只能靠日志猜。
+            try:
+                HEARTBEAT.write_text(
+                    datetime.now(timezone.utc).isoformat(), encoding="utf-8")
+            except OSError:
+                pass
             stop.wait(POLL_S)
     finally:
         bus.stop()
