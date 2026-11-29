@@ -53,6 +53,7 @@ from src.L6_expression.encoder import make_encoder
 
 INBOX = Path("data/input/inbox.txt")
 HEARTBEAT = Path("data/logs/P4.heartbeat")
+GATE_STATE = Path("data/state/l6_gate.json")
 POLL_S = 0.5
 
 
@@ -87,9 +88,24 @@ def main() -> int:
     bus = Bus("P4")
     from src.L6_expression.gate import SpeechGate
     gate = SpeechGate()
+    # 2026-11-29：L6 状态连续性。闸记得“说过哪对区域”，重启不该从零开始。
+    try:
+        if GATE_STATE.exists():
+            gate.restore(json.loads(GATE_STATE.read_text(encoding="utf-8")))
+            print(f"[P4] gate restored: said={gate.said_count}")
+    except (OSError, ValueError, TypeError):
+        pass
     stop = threading.Event()
     last_published = {"k": None}
     seen = {"n": 0}
+
+    def save_gate() -> None:
+        try:
+            GATE_STATE.parent.mkdir(parents=True, exist_ok=True)
+            GATE_STATE.write_text(
+                json.dumps(gate.state(), ensure_ascii=False), encoding="utf-8")
+        except OSError:
+            pass
 
     # ---------- output path ----------
 
@@ -109,7 +125,9 @@ def main() -> int:
         # last_reason "no_transition" every time; with it 200 utterances / 11
         # suppressed.
         gate.note_transition(aid)
-        if not gate.should_speak():
+        speaks = gate.should_speak()
+        save_gate()
+        if not speaks:
             return
         syms = {
             "trace": str(aid),

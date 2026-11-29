@@ -210,6 +210,25 @@ def test_buffer_default_is_a_size_not_a_rate() -> None:
     print(f"       SPOKEN_MEMORY={SPOKEN_MEMORY} (buffer length)")
 
 
+def test_state_roundtrip_keeps_said_history() -> None:
+    """2026-11-29：闸的状态要能跨重启续上；否则会重复说同一对区域。"""
+    a = SpeechGate()
+    for region in [3, 7, 9, 3, 7]:
+        a.note_transition(region)
+        a.should_speak()
+    b = SpeechGate()
+    b.restore(a.state())
+    assert b.said_count == a.said_count, (b.said_count, a.said_count)
+    assert (b._prev, b._cur) == (a._prev, a._cur)
+    # 同一对区域再次出现，两边都应当 already_said
+    for g in (a, b):
+        g.note_transition(3)
+        g.note_transition(7)
+        assert g.should_speak() is False
+        assert g.last_reason == "already_said"
+    print(f"       state roundtrip: said={b.said_count}, same decisions")
+
+
 def main() -> int:
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_") and callable(f)]
     failed = 0

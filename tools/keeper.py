@@ -53,10 +53,12 @@ if not PY.exists():                       # non-Windows layout
     PY = ROOT / ".venv" / "bin" / "python"
 
 # 顺序与 headless.py 一致：P1 先起（它负责领取 epoch 与总线），最后起 P2。
+# 2026-11-29：P4（L6 表达）纳入看护；它没有 PUB 端口，用心跳判断存活。
 MODULES = {
     "P1": "src.runtime.process_1_fast",
     "P3": "src.runtime.process_3_life",
     "P2": "src.runtime.process_2_mind",
+    "P4": "src.runtime.process_4_voice",
 }
 
 # 与 headless.py 相同的启动方式：没有控制台、不继承句柄、独立进程组。

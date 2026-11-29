@@ -96,6 +96,41 @@ class SpeechGate:
         self.last_reason = "new_transition"
         return True
 
+    # ---------- continuity ----------
+
+    def state(self) -> dict:
+        """Serializable state for continuity across restarts. No I/O here."""
+        return {
+            "said": [list(p) for p in self._said],
+            "prev": self._prev,
+            "cur": self._cur,
+            "utterances": int(self.utterances),
+            "suppressed": int(self.suppressed),
+            "last_reason": str(self.last_reason),
+        }
+
+    def restore(self, data: dict) -> None:
+        """Restore from state(); malformed entries are dropped, not guessed."""
+        if not isinstance(data, dict):
+            return
+        said = data.get("said") or []
+        self._said.clear()
+        for p in said:
+            try:
+                a, b = int(p[0]), int(p[1])
+            except (TypeError, ValueError, IndexError):
+                continue
+            self._said.append((a, b))
+        for key in ("prev", "cur"):
+            v = data.get(key)
+            try:
+                setattr(self, f"_{key}", None if v is None else int(v))
+            except (TypeError, ValueError):
+                setattr(self, f"_{key}", None)
+        self.utterances = int(data.get("utterances", 0) or 0)
+        self.suppressed = int(data.get("suppressed", 0) or 0)
+        self.last_reason = str(data.get("last_reason") or "no_transition")
+
     # ---------- record ----------
 
     def _suppress(self, reason: str) -> bool:
