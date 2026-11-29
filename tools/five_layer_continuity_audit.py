@@ -69,7 +69,7 @@ def main() -> int:
 
     # 2) 读当前存档（复制一份，避免和 P2 写冲突）
     shutil.copyfile(Path("data/state/l5.pkl"), CP)
-    st = Stream()
+    st = Stream(read_config=True)
     assert persist.load_l5(st, name=CP.name)
     CP.unlink(missing_ok=True)
 
@@ -184,3 +184,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+

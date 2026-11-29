@@ -87,6 +87,7 @@ class Stream:
         recover_rate: float = 0.002,
         max_attractors: int = 8192,
         seed: int | None = None,
+        read_config: bool = False,
     ):
         self.D = int(dim)
         self.landscape = Landscape(
@@ -270,15 +271,17 @@ class Stream:
         self.metabolism_fresh: float = 0.005    # 进入新区域回（比走一步少，才有约束）
         self.metabolism_floor: float = 0.05     # 见底只能歇
         self.metabolism_homeostatic: bool = False  # 低 energy 时恢复更快
-        # 2026-11-29：运行配置可显式启用（默认关）；见 metabolism_config.py。
-        from src.L5_cognition.metabolism_config import load as _load_metab
-        _m = _load_metab()
-        self.use_metabolism = bool(_m["enabled"])
-        self.metabolism_cost = float(_m["cost"])
-        self.metabolism_recover = float(_m["recover"])
-        self.metabolism_fresh = float(_m["fresh"])
-        self.metabolism_floor = float(_m["floor"])
-        self.metabolism_homeostatic = bool(_m["homeostatic"])
+        # 2026-11-29：运行配置可显式启用（默认关）；只有宿主进程读，
+        # 测试/临时 Stream 不读，避免真机配置污染测试。
+        if read_config:
+            from src.L5_cognition.metabolism_config import load as _load_metab
+            _m = _load_metab()
+            self.use_metabolism = bool(_m["enabled"])
+            self.metabolism_cost = float(_m["cost"])
+            self.metabolism_recover = float(_m["recover"])
+            self.metabolism_fresh = float(_m["fresh"])
+            self.metabolism_floor = float(_m["floor"])
+            self.metabolism_homeostatic = bool(_m["homeostatic"])
         self._last_uid: Optional[int] = None
         self._leave_target: Optional[int] = None
         # 只给 tools/intervene.py 用：强制某一边，用来做 do(a) 对照。
@@ -430,7 +433,8 @@ class Stream:
 
         # 2026-11-27（默认关）：真代谢——移动扣能量、待着回、进新区域回
         if self.use_metabolism:
-            _scale = float(self._own_scale()) or 1.0
+            _own_scale = self._own_scale()
+            _scale = float(_own_scale) if _own_scale else 1.0
             _disp = float(np.linalg.norm(np.asarray(self._st.x, dtype=float) - _x_before))
             if int(self._action) == LEAVE:
                 self.energy = max(0.0, self.energy

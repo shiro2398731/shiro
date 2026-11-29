@@ -208,7 +208,7 @@ def main() -> int:
     # 因为崩溃时没人关这个 socket，supervisor 重启 main() 时端口还被自己占着。
     # 昨晚加的「绑定失败等 15 秒」不够：占端口的是**自己上一次**，它不退出就等不到。
     _CURRENT_BUS = bus
-    stream = Stream(dim=128, gamma=0.05, dt=0.01)
+    stream = Stream(dim=128, gamma=0.05, dt=0.01, read_config=True)
     runner = L5Runner(dim=128)
 
     # 2026-11-16：把她的运行历史接回来。
@@ -353,6 +353,10 @@ def main() -> int:
         datetime.now(timezone.utc), my_epoch, stream._step_count)
     print(f"[P2] continuity: gap={_cont.get('gap_s')} "
           f"boots={len(stream.continuity.boots)}")
+    print(f"[P2] metabolism: enabled={bool(stream.use_metabolism)} "
+          f"energy={float(stream.energy):.3f} "
+          f"cost={float(stream.metabolism_cost)} "
+          f"recover={float(stream.metabolism_recover)}")
 
     # 2026-11-16 深夜：外置记忆。被折掉的区域完整地记在 data/memory/folded.jsonl，
     # `_folded` 只当索引。白默的话：「遗忘的部分是要保存在数据库作为外置的，
@@ -816,3 +820,4 @@ def _supervised() -> int:
 if __name__ == "__main__":
     import sys
     sys.exit(_supervised())
+

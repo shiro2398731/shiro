@@ -94,7 +94,7 @@ def motive_stats(history) -> dict:
 
 
 def _one() -> dict:
-    st = Stream()
+    st = Stream(read_config=True)
     ok = persist.load_l5(st)
     if not ok:
         return {"error": "no archive"}
@@ -132,7 +132,7 @@ def _one() -> dict:
 
 
 def _walk(seconds: float) -> dict:
-    st = Stream()
+    st = Stream(read_config=True)
     if not persist.load_l5(st):
         return {}
     a = dict(st.action_counts)
@@ -351,3 +351,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+
