@@ -99,11 +99,18 @@ class ThoughtStream:
                 self._atoms.pop(a.symbol, None)
 
     def select(self, min_history: int = 8,
-               threshold: float = 0.9) -> Optional[ThoughtAtom]:
-        """按每一类自己的历史分位竞争；没人过线就返回 None（沉默）。"""
+               threshold: float = 0.9,
+               skip_expressed: bool = True) -> Optional[ThoughtAtom]:
+        """按每一类自己的历史分位竞争；没人过线就返回 None（沉默）。
+
+        skip_expressed：已经表达过的思想不再占住表达竞争（她想过，但说过了）。
+        这不让系统替她选内容；只是让“说过的”不挡住“还没说的”。
+        """
         best = None
         best_pct = -1.0
         for a in self._atoms.values():
+            if skip_expressed and a.symbol in self._expressed:
+                continue
             h = self._hist.get(a.kind, [])
             if len(h) < int(min_history):
                 continue
