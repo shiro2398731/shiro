@@ -31,6 +31,14 @@ from src.L5_cognition.stream import Stream  # noqa: E402
 from tools import vitals as vt  # noqa: E402
 
 
+def speech_last_age_min(pattern: str = "data/output/utterances-*.jsonl") -> float | None:
+    """最后一句输出距今多少分钟；None = 从没说过。只读展示。"""
+    files = sorted(Path(".").glob(pattern))
+    if not files:
+        return None
+    return (time.time() - files[-1].stat().st_mtime) / 60.0
+
+
 def p4_age_min(path: str = "data/logs/P4.heartbeat") -> float | None:
     """P4（说）的心跳年龄；None = 从没起过。只读展示，不参与调节。"""
     p = Path(path)
@@ -87,6 +95,7 @@ def _one() -> dict:
         # 2026-11-28：L4→L5 的决策量（只展示，不调节）
         "motive": motive_stats(getattr(st, "_tension_history", ())),
         "speak_age_min": p4_age_min(),
+        "speech_last_min": speech_last_age_min(),
     }
 
 
@@ -200,7 +209,9 @@ def main() -> int:
     a = ap.parse_args()
 
     hb = vt._heartbeats()
-    fresh = sum(1 for v in hb.values() if v["fresh"])
+    hb3 = {k: v for k, v in hb.items() if k in ("P1", "P2", "P3")}
+    fresh = sum(1 for v in hb3.values() if v["fresh"])
+    p4_fresh = bool((hb.get("P4") or {}).get("fresh"))
     r = _one()
     if "error" in r:
         print(f"show: {r['error']}（她可能没存档）")
@@ -209,7 +220,8 @@ def main() -> int:
     recent = vt._recent_activity(900.0)
 
     print("\n===== 她（观察者视图，只读）=====\n")
-    print(f"  进程       {fresh}/3 心跳新鲜" + ("" if fresh else "  ← 她没在跑"))
+    print(f"  进程       P1-P3 {fresh}/3 心跳新鲜；P4 {'在线' if p4_fresh else '离线'}"
+          + ("" if fresh else "  ← 她没在跑"))
     print(f"  结构       {r['regions']} 个区域，{r['steps']:,} 步")
     _pg = progress_from(_p2_step_rows())
     if _pg:
@@ -221,12 +233,19 @@ def main() -> int:
         print(f"  动机       张力 sum={_mt['now']:.1f}，距上中位 {_mt['margin_rel']:.4%}"
               f"（近{_mt['n']}步 CV {_mt['cv']:.4%}）  ← L4→L5 只用这一对数字")
     _sa = r.get("speak_age_min")
+    _sp = r.get("speech_last_min")
     if _sa is None:
         print("  说        没有 P4 心跳（说离线）")
-    elif _sa > 60:
-        print(f"  说        P4 离线 {_sa / 1440:.1f} 天（闸后无输出）")
+    elif _sa > 5:
+        print(f"  说        P4 离线 {_sa / 60:.1f} 小时（闸后无输出）")
+    elif _sp is None:
+        print("  说        P4 在线（从未有输出）")
+    elif _sp > 24 * 60:
+        print(f"  说        P4 在线 · 静音（最后一句 {_sp / 1440:.1f} 天前；无翻译器）")
+    elif _sp > 60:
+        print(f"  说        P4 在线（{_sp / 60:.1f} 小时前有输出）")
     else:
-        print(f"  说        P4 在线（{_sa:.0f} 分钟前心跳）")
+        print(f"  说        P4 在线（{_sp:.0f} 分钟前有输出）")
     print(f"  载体       {r['payload_mb']} MB（预算 20）")
     # 2026-11-20 夜：有限性（先只记录，不致死）
     _e = r.get("energy")
