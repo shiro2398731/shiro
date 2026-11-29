@@ -55,7 +55,26 @@ INBOX = Path("data/input/inbox.txt")
 HEARTBEAT = Path("data/logs/P4.heartbeat")
 BOOT = Path("data/logs/P4.boot.json")
 GATE_STATE = Path("data/state/l6_gate.json")
+INTENTS = Path("data/state/l6_intents.jsonl")
+MAX_INTENTS = 512
 POLL_S = 0.5
+
+
+def append_intent(symbols: dict, path: Path = INTENTS, max_lines: int = MAX_INTENTS) -> None:
+    """闸开但翻译器缺席时，留下“她想说什么”的符号记录；不生成文字。"""
+    rec = {
+        "t": datetime.now(timezone.utc).isoformat(),
+        "symbols": symbols,
+    }
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        lines = path.read_text(encoding="utf-8").splitlines()
+        if len(lines) > max_lines:
+            path.write_text("\n".join(lines[-max_lines // 2:]) + "\n", encoding="utf-8")
+    except OSError:
+        pass
 
 
 def main() -> int:
@@ -150,6 +169,8 @@ def main() -> int:
         # 2026-11-24 17:00：验证用。广播里 `ignition` 到底有没有值、变成什么，
         # 不能只靠「代码路径通」——打出来才算。
         print(f"[P4] stream: attractor_id={aid} ignition={ign} speak={speaks}")
+        # 2026-11-29：闸开 → 先留下“意图”；翻译器缺席时不生成文字。
+        append_intent(syms)
         adapter.translate(syms, caller_note="placeholder")
 
     bus.subscribe(

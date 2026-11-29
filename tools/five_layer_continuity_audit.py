@@ -89,6 +89,11 @@ def main() -> int:
         p4_src.stat().st_mtime, timezone.utc)).total_seconds() if p4_src.exists() else None
     gate_state = read_json("data/state/l6_gate.json", {})
     gate_boot = read_json("data/logs/P4.boot.json", {})
+    intents_path = Path("data/state/l6_intents.jsonl")
+    try:
+        intents_lines = sum(1 for _ in intents_path.open(encoding="utf-8"))
+    except OSError:
+        intents_lines = 0
     out_files = sorted(Path("data/output").glob("utterances-*.jsonl")) if Path("data/output").exists() else []
     out_lines = 0
     out_age_s = None
@@ -122,6 +127,7 @@ def main() -> int:
         "life": {
             "stage_persisted": stage.get("current") is not None,
             "energy": round(float(getattr(st, "energy", 1.0)), 5),
+            "metabolism_enabled": bool(getattr(st, "use_metabolism", False)),
             "rest_mean": round(rest_mean, 4),
             "self_maintaining_evidence": bool(rest_mean > 0),
         },
@@ -143,6 +149,7 @@ def main() -> int:
             "p4_online_hint": p4_age is not None and p4_age < 3600,
             "gate_state_saved": bool(gate_state),
             "gate_restored_on_boot": bool(gate_boot.get("gate_restored")),
+            "intent_lines": intents_lines,
             "utterance_file_age_s": None if out_age_s is None else round(out_age_s, 1),
             "utterances_lines": out_lines,
             "speech_continuous": out_age_s is not None and out_age_s < 86400,
