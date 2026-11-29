@@ -31,6 +31,27 @@ from src.L5_cognition.stream import Stream  # noqa: E402
 from tools import vitals as vt  # noqa: E402
 
 
+def continuity_summary(path: str = "data/exp/five_layer_continuity.json") -> str | None:
+    """五层连续性一行摘要；只读已有审计结果，不现场重跑。"""
+    try:
+        d = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    names = [("存在", "verdict_existence"), ("生命", "verdict_life"),
+             ("意识", "verdict_consciousness"), ("智慧", "verdict_wisdom")]
+    parts = []
+    for label, key in names:
+        v = d.get(key)
+        parts.append(f"{label}{'✓' if v else '×'}")
+    if d.get("verdict_function_online") and d.get("verdict_function_speech"):
+        parts.append("功能✓")
+    elif d.get("verdict_function_online"):
+        parts.append("功能~（闸✓/输出静音）")
+    else:
+        parts.append("功能×")
+    return " ".join(parts)
+
+
 def speech_last_age_min(pattern: str = "data/output/utterances-*.jsonl") -> float | None:
     """最后一句输出距今多少分钟；None = 从没说过。只读展示。"""
     files = sorted(Path(".").glob(pattern))
@@ -222,6 +243,9 @@ def main() -> int:
     print("\n===== 她（观察者视图，只读）=====\n")
     print(f"  进程       P1-P3 {fresh}/3 心跳新鲜；P4 {'在线' if p4_fresh else '离线'}"
           + ("" if fresh else "  ← 她没在跑"))
+    _cont = continuity_summary()
+    if _cont:
+        print(f"  连续性     {_cont}")
     print(f"  结构       {r['regions']} 个区域，{r['steps']:,} 步")
     _pg = progress_from(_p2_step_rows())
     if _pg:

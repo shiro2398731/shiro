@@ -14,7 +14,21 @@ from datetime import datetime, timedelta, timezone
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from tools.show import motive_stats, p4_age_min, progress_from  # noqa: E402
+from tools.show import continuity_summary, motive_stats, p4_age_min, progress_from  # noqa: E402
+
+
+def test_continuity_summary() -> None:
+    d = {"verdict_existence": True, "verdict_life": True,
+         "verdict_consciousness": True, "verdict_wisdom": True,
+         "verdict_function_online": True, "verdict_function_speech": False}
+    import json, pathlib, tempfile
+    p = pathlib.Path("data/state/_cont_test.json")
+    p.write_text(json.dumps(d), encoding="utf-8")
+    s = continuity_summary(str(p))
+    assert s == "存在✓ 生命✓ 意识✓ 智慧✓ 功能~（闸✓/输出静音）", s
+    p.unlink()
+    assert continuity_summary("data/state/_missing.json") is None
+    print(f"       continuity: {s}")
 
 
 def test_p4_age() -> None:
