@@ -31,6 +31,14 @@ from src.L5_cognition.stream import Stream  # noqa: E402
 from tools import vitals as vt  # noqa: E402
 
 
+def intent_count(path: str = "data/state/l6_intents.jsonl") -> int:
+    """闸开但翻译器缺席时留下的意图条数；只读。"""
+    try:
+        return sum(1 for _ in Path(path).open(encoding="utf-8"))
+    except OSError:
+        return 0
+
+
 def continuity_summary(path: str = "data/exp/five_layer_continuity.json") -> str | None:
     """五层连续性一行摘要；只读已有审计结果，不现场重跑。"""
     try:
@@ -117,6 +125,7 @@ def _one() -> dict:
         "motive": motive_stats(getattr(st, "_tension_history", ())),
         "speak_age_min": p4_age_min(),
         "speech_last_min": speech_last_age_min(),
+        "intents": intent_count(),
     }
 
 
@@ -265,7 +274,8 @@ def main() -> int:
     elif _sp is None:
         print("  说        P4 在线（从未有输出）")
     elif _sp > 24 * 60:
-        print(f"  说        P4 在线 · 静音（最后一句 {_sp / 1440:.1f} 天前；无翻译器）")
+        print(f"  说        P4 在线 · 静音（最后一句 {_sp / 1440:.1f} 天前；无翻译器；"
+              f"意图 {r.get('intents', 0)} 条留存）")
     elif _sp > 60:
         print(f"  说        P4 在线（{_sp / 60:.1f} 小时前有输出）")
     else:
