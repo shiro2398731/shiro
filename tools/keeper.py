@@ -302,7 +302,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap.add_argument("--once", action="store_true", help="走一拍就退出")
     args = ap.parse_args(argv)
 
-    tags = args.tag or ["P1", "P3", "P2"]
+    tags = args.tag or ["P1", "P3", "P2", "P4"]
     w = Watcher(stale_s=args.stale_s, min_life_s=args.min_life_s,
                 fail_limit=args.fail_limit)
     event("boot", tags=tags, interval=args.interval, stale_s=args.stale_s,
