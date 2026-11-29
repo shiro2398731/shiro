@@ -77,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sleep", type=float, default=6.0)
     a = ap.parse_args(argv)
-    hb = {p: heartbeat_age(p) for p in ("P1", "P2", "P3")}
+    hb = {p: heartbeat_age(p) for p in ("P1", "P2", "P3", "P4")}
     s0 = _steps()
     time.sleep(a.sleep)
     s1 = _steps()
