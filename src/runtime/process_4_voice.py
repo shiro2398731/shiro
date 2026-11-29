@@ -95,12 +95,19 @@ def main() -> int:
 
     adapter = LlmAdapter.from_env(out_dir="data/output")
     if adapter is None:
+        # 2026-11-29：没有 DeepSeek key 时，尝试本地 OpenAI 兼容端点。
+        from src.L6_expression.llm_adapter import LocalOpenAIAdapter
+        adapter = LocalOpenAIAdapter.from_env(out_dir="data/output")
+        if adapter is not None:
+            print("[P4] local translator ready (llama.cpp / OpenAI-compatible)")
+    if adapter is None:
         # C3: the template path is silent unless explicitly enabled, so without
         # a model she says nothing rather than something written by a person.
-        print("[P4] no DEEPSEEK_API_KEY; template path is silent (origin=human forbidden)")
+        print("[P4] no DEEPSEEK_API_KEY / local endpoint; template path is silent "
+              "(origin=human forbidden)")
         adapter = TemplateAdapter(out_dir="data/output")
     else:
-        print("[P4] output adapter ready (deepseek-chat)")
+        print(f"[P4] output adapter ready ({type(adapter).__name__})")
 
     encoder, enc_kind = make_encoder(dim=128)
     print(f"[P4] input encoder: {enc_kind}")
