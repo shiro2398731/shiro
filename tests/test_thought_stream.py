@@ -40,6 +40,18 @@ def test_expression_is_once_per_symbol():
     print("       expressed once")
 
 
+def test_expressed_thought_yields_to_next():
+    ts = ThoughtStream()
+    for i in range(10):
+        ts.ingest("notice", [i], i, float(i))
+    first = ts.select()
+    assert first is not None and first.content == (9,)
+    ts.mark_expressed(first)
+    second = ts.select()
+    assert second is not None and second.content == (8,), second
+    print(f"       {first.symbol} -> {second.symbol}")
+
+
 def test_persistence_roundtrip():
     ts = ThoughtStream()
     ts.ingest("surprise", [3, 4], 5, 1.0)
@@ -53,6 +65,7 @@ if __name__ == "__main__":
     for fn in (test_ingest_is_stable_and_counts,
                test_selection_needs_history_and_threshold,
                test_expression_is_once_per_symbol,
+               test_expressed_thought_yields_to_next,
                test_persistence_roundtrip):
         fn()
-    print("\n4/4 passed")
+    print("\n5/5 passed")
