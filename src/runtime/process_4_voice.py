@@ -48,7 +48,7 @@ from pathlib import Path
 
 from src.common.bus import Bus
 from src.common.types import TextSignalEvent, safe_from_json
-from src.L6_expression.llm_adapter import LlmAdapter, TemplateAdapter
+from src.L6_expression.llm_adapter import TemplateAdapter
 from src.L6_expression.encoder import make_encoder
 
 INBOX = Path("data/input/inbox.txt")
@@ -56,7 +56,7 @@ HEARTBEAT = Path("data/logs/P4.heartbeat")
 BOOT = Path("data/logs/P4.boot.json")
 GATE_STATE = Path("data/state/l6_gate.json")
 INTENTS = Path("data/state/l6_intents.jsonl")
-INTERACTIVE = Path("data/state/l6_interactive")  # 存在 = 输入后描述当前状态
+INTERACTIVE = Path("data/state/l6_interactive")  # deprecated; 撤回 prompt 交互
 MAX_INTENTS = 512
 POLL_S = 0.5
 
@@ -94,21 +94,10 @@ def main() -> int:
         print(f"[P4] read L5 structure: attractors={ss['n_attractors']} "
               f"salient={ss['n_salient']}")
 
-    adapter = LlmAdapter.from_env(out_dir="data/output")
-    if adapter is None:
-        # 2026-11-29：没有 DeepSeek key 时，尝试本地 OpenAI 兼容端点。
-        from src.L6_expression.llm_adapter import LocalOpenAIAdapter
-        adapter = LocalOpenAIAdapter.from_env(out_dir="data/output")
-        if adapter is not None:
-            print("[P4] local translator ready (llama.cpp / OpenAI-compatible)")
-    if adapter is None:
-        # C3: the template path is silent unless explicitly enabled, so without
-        # a model she says nothing rather than something written by a person.
-        print("[P4] no DEEPSEEK_API_KEY / local endpoint; template path is silent "
-              "(origin=human forbidden)")
-        adapter = TemplateAdapter(out_dir="data/output")
-    else:
-        print(f"[P4] output adapter ready ({type(adapter).__name__})")
+    # 2026-11-29 撤回：不能用 prompt/LLM 把位置遥测装成她的话。
+    # L6 保持静默，直到她自己的状态里有可表达的语言表示（不是编号）。
+    print("[P4] L6 output disabled: no prompt-based translator (silent until her own language)")
+    adapter = TemplateAdapter(out_dir="data/output")
 
     encoder, enc_kind = make_encoder(dim=128)
     print(f"[P4] input encoder: {enc_kind}")
@@ -208,26 +197,7 @@ def main() -> int:
         ))
         seen["n"] += 1
         print(f"[P4] in ({enc_kind}) [{seen['n']}]: {sig.text[:40]}")
-        # 2026-11-29：交互模式（显式开关文件）。输入后描述当前状态，
-        # 不是生成回复；adapter 仍返回 None，不回流认知。
-        try:
-            aid = int(last_view["aid"])
-            if aid < 0 and stream is not None:
-                _cur = getattr(getattr(stream, "detector", None), "current_attractor", None)
-                if _cur is not None:
-                    aid = int(_cur)
-            if INTERACTIVE.exists() and aid >= 0 \
-                    and type(adapter).__name__ != "TemplateAdapter":
-                syms = {
-                    "trace": str(aid),
-                    "sequence": [str(aid)],
-                    "intent": "state",
-                    "ignition": "-1",
-                }
-                append_intent(syms)
-                adapter.translate(syms, caller_note="input")
-        except OSError:
-            pass
+        # 2026-11-29 撤回：不再在输入后生成“位置报告”。只说她自己状态里的话。
 
     def drain_inbox() -> None:
         """Read whole lines from the inbox and clear them."""
@@ -361,3 +331,4 @@ def _supervised() -> int:
 if __name__ == "__main__":
     import sys
     sys.exit(_supervised())
+

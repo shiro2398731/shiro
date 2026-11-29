@@ -42,26 +42,22 @@ import urllib.error
 # 静态 prompt（硬编码常量，不随状态变化）
 # ============================================================
 
-_SYSTEM_PROMPT = """你是一个翻译器，只做语言区。
+_SYSTEM_PROMPT = """你是一个翻译器。
 
-把下面这组符号翻译成一句简短的、平实的中文，第一人称。
-
-符号含义（它们是她的状态编号，不是机器）：
-- trace: 她当前所在区域的编号
-- sequence: 她最近经过的区域编号，从早到晚
-- ignition: 她此刻注意到的区域编号（-1 表示没有）
-- intent: state（陈述状态）/ silent（安静）
+把下面这组符号翻译成一句简短的、平实的中文。
 
 规则：
-- 只描述符号表达的位置/移动/注意，不推理、不评价、不猜测原因
-- 不把编号解释成机器、发动机、系统、设备、代码
+- 只描述符号所表达的状态，不补充信息
+- 不推理、不评价、不猜测原因
 - 不添加情绪词，除非符号里明确出现了
 - 不确定就说得模糊一些，不要编造
-- 示例：{"trace":"12","sequence":["8","12"],"intent":"state","ignition":"-1"}
-  -> 我在 12 号区域，刚从 8 号区域过来。
-- 不要输出 JSON，不要解释你在做什么，只输出那一句话。
 
-符号会以 JSON 形式给出。
+符号会以 JSON 形式给出。字段含义：
+- trace: 当前所处位置的一个编号（无意义，只是编号）
+- sequence: 最近经过的几个位置的编号序列，从早到晚
+- intent: 当前表达意图，取值 state（陈述状态）/ silent（安静）
+
+不要输出 JSON，不要解释你在做什么，只输出那一句话。
 """
 
 
@@ -178,50 +174,6 @@ class LlmAdapter:
         except Exception as e:
             self._last_error = f"{type(e).__name__}: {e}"
             return None
-
-
-# ============================================================
-# 本地 OpenAI 兼容端点（llama.cpp / 本地模型）
-# ============================================================
-
-class LocalOpenAIAdapter(LlmAdapter):
-    """本地 OpenAI 兼容端点；只翻译，不回流。
-
-    2026-11-29：本机没有 DeepSeek key，但可以起 llama.cpp 的本地端点。
-    默认探测 http://127.0.0.1:8080/v1/chat/completions；不可达就返回 None，
-    P4 会继续降级为静音模板。
-    """
-
-    ORIGIN = "local-llm"
-
-    def __init__(self, url: str, model: str,
-                 out_dir: str | Path = "data/output"):
-        super().__init__("local", out_dir)
-        self.BASE_URL = str(url)
-        self.MODEL = str(model)
-
-    @classmethod
-    def from_env(cls, url: Optional[str] = None,
-                 model: Optional[str] = None,
-                 **kw) -> Optional["LocalOpenAIAdapter"]:
-        url = url or os.environ.get(
-            "L6_LOCAL_URL", "http://127.0.0.1:8080/v1/chat/completions")
-        model = model or os.environ.get("L6_LOCAL_MODEL", "").strip()
-        probe = url.rsplit("/chat/completions", 1)[0] + "/models"
-        try:
-            with urllib.request.urlopen(probe, timeout=1.5) as resp:
-                if getattr(resp, "status", 200) >= 400:
-                    return None
-                if not model:
-                    obj = json.loads(resp.read().decode("utf-8"))
-                    models = obj.get("models") or []
-                    if models:
-                        model = str(models[0].get("name") or models[0].get("model") or "")
-        except Exception:
-            return None
-        if not model:
-            return None
-        return cls(url=url, model=model, **kw)
 
 
 # ============================================================
