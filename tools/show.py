@@ -121,6 +121,8 @@ def _one() -> dict:
         "steps": int(st._step_count),
         # 有限性（2026-11-20 夜）：她还剩多少能量。1.0=满，0=耗尽（但还没接"致死"）
         "energy": round(float(getattr(st, "energy", 1.0)), 5),
+        "metabolism": bool(getattr(st, "use_metabolism", False)),
+        "metabolism_homeostatic": bool(getattr(st, "metabolism_homeostatic", False)),
         # 2026-11-28：L4→L5 的决策量（只展示，不调节）
         "motive": motive_stats(getattr(st, "_tension_history", ())),
         "speak_age_min": p4_age_min(),
@@ -255,6 +257,9 @@ def main() -> int:
     _cont = continuity_summary()
     if _cont:
         print(f"  连续性     {_cont}")
+    print(f"  生命       energy {r.get('energy', 1.0):.3f}"
+          f"（代谢{'开' if r.get('metabolism') else '关'}"
+          f"{'/缺口恢复' if r.get('metabolism_homeostatic') else ''}）")
     print(f"  结构       {r['regions']} 个区域，{r['steps']:,} 步")
     _pg = progress_from(_p2_step_rows())
     if _pg:

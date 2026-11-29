@@ -269,6 +269,16 @@ class Stream:
         self.metabolism_recover: float = 0.001  # 待着每步回
         self.metabolism_fresh: float = 0.005    # 进入新区域回（比走一步少，才有约束）
         self.metabolism_floor: float = 0.05     # 见底只能歇
+        self.metabolism_homeostatic: bool = False  # 低 energy 时恢复更快
+        # 2026-11-29：运行配置可显式启用（默认关）；见 metabolism_config.py。
+        from src.L5_cognition.metabolism_config import load as _load_metab
+        _m = _load_metab()
+        self.use_metabolism = bool(_m["enabled"])
+        self.metabolism_cost = float(_m["cost"])
+        self.metabolism_recover = float(_m["recover"])
+        self.metabolism_fresh = float(_m["fresh"])
+        self.metabolism_floor = float(_m["floor"])
+        self.metabolism_homeostatic = bool(_m["homeostatic"])
         self._last_uid: Optional[int] = None
         self._leave_target: Optional[int] = None
         # 只给 tools/intervene.py 用：强制某一边，用来做 do(a) 对照。
@@ -426,7 +436,12 @@ class Stream:
                 self.energy = max(0.0, self.energy
                                   - self.metabolism_cost * (_disp / _scale))
             else:
-                self.energy = min(1.0, self.energy + self.metabolism_recover)
+                if getattr(self, "metabolism_homeostatic", False):
+                    # 越低回得越快：e=0 时回 recover，e=1 时回 0。
+                    self.energy = min(1.0, self.energy
+                                      + self.metabolism_recover * (1.0 - self.energy))
+                else:
+                    self.energy = min(1.0, self.energy + self.metabolism_recover)
             _uid = self.detector.current_attractor
             if _uid is not None and int(_uid) != self._last_uid:
                 self.energy = min(1.0, self.energy + self.metabolism_fresh)

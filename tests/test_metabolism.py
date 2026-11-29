@@ -1,7 +1,8 @@
-r"""真代谢实验（默认关）的测试（2026-11-27）。
+r"""真代谢实验的测试（2026-11-27；2026-11-29 改默认口径）。
 
 钉：
-- 默认关（energy 不变、行为不变）；
+- **没有显式配置时**默认关（energy 不变、行为不变）；
+- 显式配置可启用（真机现在用 data/state/metabolism.json 启用，属于运行配置）；
 - 打开后能量守恒在 [0,1]；
 - 能量见底 → 下一步强制 HOLD（歇着）；
 - 强制 LEAVE 数步 → 能量下降。
@@ -19,6 +20,7 @@ sys.path.insert(0, str(ROOT))
 
 from src.common import persist  # noqa: E402
 from src.L5_cognition.action import HOLD, LEAVE  # noqa: E402
+from src.L5_cognition.metabolism_config import load as load_metab  # noqa: E402
 from src.L5_cognition.stream import Stream  # noqa: E402
 
 
@@ -28,10 +30,10 @@ def _boot() -> Stream:
     return st
 
 
-def test_default_off() -> None:
-    st = Stream()
-    assert st.use_metabolism is False, st.use_metabolism
-    print("       default use_metabolism=False")
+def test_default_off_without_config() -> None:
+    """没有显式配置时默认关；真机启用是运行配置，不是默认值。"""
+    assert load_metab("data/state/_missing_metabolism.json")["enabled"] is False
+    print("       no config -> default use_metabolism=False")
 
 
 def test_energy_bounded() -> None:
