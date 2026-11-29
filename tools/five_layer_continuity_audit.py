@@ -81,12 +81,14 @@ def main() -> int:
     sm = st.self_model
     rest_mean = float(np.mean([st.rest.value(i) for i in range(len(attrs))])) if attrs else 0.0
 
-    # 3) 功能：P4 心跳/日志/输出
+    # 功能：P4 心跳/闸状态/输出
     p4_hb = Path("data/logs/P4.heartbeat")
     p4_log = Path("data/logs/P4.log")
     p4_src = p4_hb if p4_hb.exists() else p4_log
     p4_age = (datetime.now(timezone.utc) - datetime.fromtimestamp(
         p4_src.stat().st_mtime, timezone.utc)).total_seconds() if p4_src.exists() else None
+    gate_state = read_json("data/state/l6_gate.json", {})
+    gate_boot = read_json("data/logs/P4.boot.json", {})
     out_files = sorted(Path("data/output").glob("utterances-*.jsonl")) if Path("data/output").exists() else []
     out_lines = 0
     out_age_s = None
@@ -139,6 +141,8 @@ def main() -> int:
         "function": {
             "p4_log_age_s": None if p4_age is None else round(p4_age, 1),
             "p4_online_hint": p4_age is not None and p4_age < 3600,
+            "gate_state_saved": bool(gate_state),
+            "gate_restored_on_boot": bool(gate_boot.get("gate_restored")),
             "utterance_file_age_s": None if out_age_s is None else round(out_age_s, 1),
             "utterances_lines": out_lines,
             "speech_continuous": out_age_s is not None and out_age_s < 86400,
@@ -151,8 +155,10 @@ def main() -> int:
                                       and report["consciousness"]["attention_observations"] > 0
                                       and report["consciousness"]["self_model_states"] > 0)
     report["verdict_wisdom"] = report["wisdom"]["regions"] > 0 and report["wisdom"]["graph_edges"] > 0
-    # 功能：在线但静音算“回路连续、输出不连续”
-    report["verdict_function_online"] = report["function"]["p4_online_hint"]
+    # 功能：在线 + 闸状态连续（静音不算断，没输出才算部分）
+    report["verdict_function_online"] = (report["function"]["p4_online_hint"]
+                                         and report["function"]["gate_state_saved"]
+                                         and report["function"]["gate_restored_on_boot"])
     report["verdict_function_speech"] = report["function"]["speech_continuous"]
 
     dest = Path("data/exp/five_layer_continuity.json")
