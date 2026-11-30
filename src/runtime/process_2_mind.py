@@ -486,6 +486,12 @@ def main() -> int:
                 runner.noise_amplitude() * stream.exploration_gain)
             stream.landscape.set_deflection(runner.deflection())
 
+            # 2026-11-30：先衰减旧思想，再接新听到的/新转移的；
+            # 否则当前激活永远比历史低，分位=0。
+            try:
+                stream.thoughts.decay(stream._step_count)
+            except (TypeError, ValueError):
+                pass
             # 2026-11-30：听到的话作为经历进 ΔT；没有新记录就什么也不做。
             try:
                 _heard_n = stream.poll_heard()
@@ -509,8 +515,7 @@ def main() -> int:
             # 2026-11-30：思想流每步衰减/竞争；选中的只记内部符号，
             # 不接 L6、不生成人话。
             try:
-                # 先让旧思想衰减，再把这一步的新事件放进竞争。
-                stream.thoughts.decay(stream._step_count)
+                # 旧思想已在 poll 前衰减；这里只进新事件并竞争。
                 if ev is not None:
                     stream.thoughts.ingest(
                         "move", (int(ev.from_attractor), int(ev.to_attractor)),

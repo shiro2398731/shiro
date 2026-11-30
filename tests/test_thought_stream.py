@@ -52,6 +52,19 @@ def test_expressed_thought_yields_to_next():
     print(f"       {first.symbol} -> {second.symbol}")
 
 
+def test_sparse_heard_is_eligible_after_one_history():
+    ts = ThoughtStream()
+    for i in range(10):
+        ts.ingest("move", [i, i + 1], i, 1.0)
+    a = ts.select()
+    assert a is not None
+    ts.mark_expressed(a)
+    h = ts.ingest("heard", [42], 20, 1.0)
+    b = ts.select()
+    assert b is not None and b.symbol == h.symbol, b
+    print("       sparse heard ->", b.symbol)
+
+
 def test_persistence_roundtrip():
     ts = ThoughtStream()
     ts.ingest("surprise", [3, 4], 5, 1.0)
@@ -66,6 +79,7 @@ if __name__ == "__main__":
                test_selection_needs_history_and_threshold,
                test_expression_is_once_per_symbol,
                test_expressed_thought_yields_to_next,
+               test_sparse_heard_is_eligible_after_one_history,
                test_persistence_roundtrip):
         fn()
-    print("\n5/5 passed")
+    print("\n6/6 passed")

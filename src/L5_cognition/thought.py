@@ -104,7 +104,7 @@ class ThoughtStream:
         """按每一类自己的历史分位竞争；没人过线就返回 None（沉默）。
 
         skip_expressed：已经表达过的思想不再占住表达竞争（她想过，但说过了）。
-        这不让系统替她选内容；只是让“说过的”不挡住“还没说的”。
+        sparse：听到的话是稀疏事件，不能等 8 条同类历史才参与竞争。
         """
         best = None
         best_pct = -1.0
@@ -112,7 +112,8 @@ class ThoughtStream:
             if skip_expressed and a.symbol in self._expressed:
                 continue
             h = self._hist.get(a.kind, [])
-            if len(h) < int(min_history):
+            need = 1 if a.kind == "heard" else int(min_history)
+            if len(h) < need:
                 continue
             pct = sum(1 for v in h if v <= a.activation) / len(h)
             if pct > best_pct or (pct == best_pct and best is not None
