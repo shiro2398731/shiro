@@ -534,13 +534,16 @@ def main() -> int:
                         stream._step_count, float(_top.amount))
                 _thought = stream.thoughts.select()
                 if _thought is not None and stream.thoughts.mark_expressed(_thought):
+                    _rec = {
+                        "t": datetime.now(timezone.utc).isoformat(),
+                        "symbol": _thought.symbol,
+                        "step": int(stream._step_count),
+                    }
+                    if _thought.kind == "heard":
+                        _rec["heard_text"] = getattr(stream, "_last_heard", "")
                     with (Path("data/experience") / "thoughts.jsonl").open(
                             "a", encoding="utf-8") as _f:
-                        _f.write(json.dumps({
-                            "t": datetime.now(timezone.utc).isoformat(),
-                            "symbol": _thought.symbol,
-                            "step": int(stream._step_count),
-                        }, ensure_ascii=False) + "\n")
+                        _f.write(json.dumps(_rec, ensure_ascii=False) + "\n")
                     print(f"[P2] thought: {_thought.symbol}", flush=True)
             except (OSError, TypeError, ValueError):
                 pass
