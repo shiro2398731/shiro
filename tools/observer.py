@@ -62,7 +62,8 @@ def main() -> int:
     if not ts:
         print("  （还没有选中；不是假话，是她还没竞争出来）")
     for r in ts:
-        print(f"  {r.get('symbol')}  step={r.get('step')}")
+        extra = f"  ← {r['heard_text']}" if r.get("heard_text") else ""
+        print(f"  {r.get('symbol')}  step={r.get('step')}{extra}")
     print("\nP2 最近日志：")
     try:
         for line in P2LOG.read_text(encoding="utf-8", errors="replace").splitlines()[-8:]:
