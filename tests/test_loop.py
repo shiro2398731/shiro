@@ -114,15 +114,22 @@ def test_loop_changes_her_trajectory() -> None:
     off, on = _warm(200), _warm(200)
     off.rehearse_every = 0
     on.rehearse_every = 16
+    # 当前存档里她可能一直 HOLD；那样预演全是 trivial，无法验证回路。
+    # 固定一个会离开的动作/停留历史，测的是“预演接通没有”，不是她此刻想不想走。
+    from src.L5_cognition.action import LEAVE
+    for st in (off, on):
+        st._dwell_history = collections.deque([3, 3, 9], maxlen=64)
+        st.actions.choose = lambda *a, **k: LEAVE
+    before = on.rehearsal_total
     for st in (off, on):
         for _ in range(240):
             st.landscape.set_noise_amplitude(0.02 * st.exploration_gain)
             st.step()
     same = off._st.x.tobytes() == on._st.x.tobytes()
     assert not same, "the loop is not connected: same position after 240 steps"
-    assert on.rehearsal_total > 0, "no rehearsal was ever scored"
+    assert on.rehearsal_total > before, "no rehearsal was ever scored"
     print(f"       after 240 steps: off gain={off.exploration_gain:.3f} "
-          f"on gain={on.exploration_gain:.3f} (rehearsals={on.rehearsal_total})")
+          f"on gain={on.exploration_gain:.3f} (rehearsals={on.rehearsal_total - before})")
 
 
 def main() -> int:
