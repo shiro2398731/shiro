@@ -504,6 +504,29 @@ def main() -> int:
                     "to": ev.to_attractor,
                     "noise_driven": ev.noise_driven,  # Transition 的真实字段
                 })
+                try:
+                    stream.thoughts.ingest(
+                        "move", (int(ev.from_attractor), int(ev.to_attractor)),
+                        stream._step_count, 1.0)
+                except (TypeError, ValueError):
+                    pass
+
+            # 2026-11-30：思想流每步衰减/竞争；选中的只记内部符号，
+            # 不接 L6、不生成人话。
+            try:
+                stream.thoughts.decay(stream._step_count)
+                _thought = stream.thoughts.select()
+                if _thought is not None and stream.thoughts.mark_expressed(_thought):
+                    with (Path("data/experience") / "thoughts.jsonl").open(
+                            "a", encoding="utf-8") as _f:
+                        _f.write(json.dumps({
+                            "t": datetime.now(timezone.utc).isoformat(),
+                            "symbol": _thought.symbol,
+                            "step": int(stream._step_count),
+                        }, ensure_ascii=False) + "\n")
+                    print(f"[P2] thought: {_thought.symbol}", flush=True)
+            except (OSError, TypeError, ValueError):
+                pass
 
             # 观测快照（3 分钟一次）
             #

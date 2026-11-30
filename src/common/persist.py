@@ -358,6 +358,8 @@ def build_l5_payload(stream) -> dict:
         "action_counts": action_counts,
         "continuity": (getattr(stream, "continuity", None).to_dict()
                        if getattr(stream, "continuity", None) is not None else None),
+        "thoughts": (stream.thoughts.to_dict()
+                     if getattr(stream, "thoughts", None) is not None else None),
         "tension_history": tension_history,
         "last_surprise": last_surprise,
         "dwell": dwell,
@@ -619,6 +621,9 @@ def apply_l5_payload(stream, payload: dict) -> None:
     """
     from src.L5_cognition.terrain import Attractor
     from src.L5_cognition.dynamics import DynamicState
+    if payload.get("thoughts") is not None:
+        from src.L5_cognition.thought import ThoughtStream
+        stream.thoughts = ThoughtStream.from_dict(payload["thoughts"])
     ls = stream.landscape
     # 2026-11-20 夜：rest（疲劳场）的存档恢复。rest 是「趋性」机制（待久了的区域深度变淡），
     # 不存的话重启后疲劳清零——和 action_counts 当年同一个坑（见下面那段注释）。

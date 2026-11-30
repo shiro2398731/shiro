@@ -120,6 +120,8 @@ class Stream:
         self._heard_offset: Optional[int] = None
         self._heard_applied: int = 0
         self._last_heard: str = ""
+        from .thought import ThoughtStream
+        self.thoughts = ThoughtStream()
 
         # Recovery interval, counted in integration steps rather than time.
         # This is an observation/engineering interval, not a rate of the
@@ -426,6 +428,10 @@ class Stream:
             self._st = DynamicState(x=x + vec * gain, v=self._st.v)
             self._heard_applied += 1
             self._last_heard = rec.text[:80]
+            # 听到的话也成为一个思想原子；后续 ΔT 可参与她的竞争。
+            import zlib
+            key = zlib.crc32(rec.text.encode("utf-8")) & 0x7FFFFFFF
+            self.thoughts.ingest("heard", (int(key),), self._step_count, 1.0)
             applied += 1
         return applied
 

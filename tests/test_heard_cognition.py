@@ -41,6 +41,8 @@ def test_new_heard_record_nudges_state_once():
         n = st.poll_heard(path=str(p))
         after = np.asarray(st._st.x).copy()
         assert n == 1 and st._heard_applied == 1
+        assert len(st.thoughts.atoms) == 1
+        assert st.thoughts.atoms[0].kind == "heard"
         assert np.all(np.isfinite(after))
         assert not np.allclose(before, after)
         # 再轮询一次不重复施加
