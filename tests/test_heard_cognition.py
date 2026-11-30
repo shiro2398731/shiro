@@ -15,6 +15,7 @@ os.chdir(ROOT)
 
 from src.L3_memory.heard import HeardMemory  # noqa: E402
 from src.L5_cognition.stream import Stream  # noqa: E402
+from src.common.persist import build_l5_payload, apply_l5_payload  # noqa: E402
 
 
 def _stream() -> Stream:
@@ -50,7 +51,18 @@ def test_new_heard_record_nudges_state_once():
         print("       heard once, state finite")
 
 
+def test_heard_offset_roundtrips_in_l5():
+    st = _stream()
+    st._heard_offset = 123
+    payload = build_l5_payload(st)
+    st2 = _stream()
+    apply_l5_payload(st2, payload)
+    assert st2._heard_offset == 123
+    print("       heard offset persisted")
+
+
 if __name__ == "__main__":
     test_no_file_is_noop()
     test_new_heard_record_nudges_state_once()
-    print("\n2/2 passed")
+    test_heard_offset_roundtrips_in_l5()
+    print("\n3/3 passed")
