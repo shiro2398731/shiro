@@ -91,6 +91,10 @@ def main() -> int:
     sm_chance_bits = math.log2(max(sm_seen, 1)) if sm_seen > 1 else 0.0
     predictive_learning = bool(sm_obs >= 64 and sm_acc > sm_chance
                                and sm_scored > 0 and sm_bits < sm_chance_bits)
+    wisdom_probe = read_json("data/exp/wisdom_probe.json", {})
+    semantic_verdict = (wisdom_probe.get("semantic_equivalence", {}) or {}).get("verdict")
+    generalization_verdict = (wisdom_probe.get("generalization", {}) or {}).get("verdict")
+    judgment_verdict = (wisdom_probe.get("consequence_judgment", {}) or {}).get("verdict")
     rest_mean = float(np.mean([st.rest.value(i) for i in range(len(attrs))])) if attrs else 0.0
 
     # 功能：P4 心跳/闸状态/输出
@@ -164,8 +168,11 @@ def main() -> int:
             "self_model_nll_bits": round(sm_bits, 4),
             "self_model_chance_bits": round(sm_chance_bits, 4),
             "predictive_learning": predictive_learning,
-            "understanding_evidence": None,
-            "judgment_evidence": "reactive_action_only",
+            "semantic_equivalence": semantic_verdict,
+            "generalization": generalization_verdict,
+            "understanding_evidence": semantic_verdict,
+            "judgment_evidence": judgment_verdict,
+            "wisdom_probe": "data/exp/wisdom_probe.json",
             "action_counts": {str(k): int(v) for k, v in
                               (getattr(st, "action_counts", {}) or {}).items()},
         },
@@ -190,9 +197,9 @@ def main() -> int:
     report["verdict_wisdom_structural"] = (report["wisdom"]["regions"] > 0
                                            and report["wisdom"]["graph_edges"] > 0)
     report["verdict_wisdom_learning"] = report["wisdom"]["predictive_learning"]
-    # 没有理解/判断的语义证据；不能拿结构数冒充智慧。
-    report["verdict_wisdom_understanding"] = False
-    report["verdict_wisdom_judgment"] = False
+    # 理解/判断要可证伪测试通过才算；现在是 not_established。
+    report["verdict_wisdom_understanding"] = (semantic_verdict == "established")
+    report["verdict_wisdom_judgment"] = (judgment_verdict == "established")
     report["verdict_wisdom"] = (report["verdict_wisdom_structural"]
                                 and report["verdict_wisdom_learning"]
                                 and report["verdict_wisdom_understanding"]
