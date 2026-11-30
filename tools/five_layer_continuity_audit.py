@@ -16,6 +16,7 @@ Run: .\.venv\Scripts\python.exe tools\five_layer_continuity_audit.py
 from __future__ import annotations
 
 import json
+import math
 import os
 import shutil
 import sys
@@ -80,6 +81,16 @@ def main() -> int:
     ws = st.workspace
     att = st.attention
     sm = st.self_model
+    sm_seen = len(getattr(sm, "_seen", {}) or {})
+    sm_obs = int(getattr(sm, "observations", 0))
+    sm_hits = int(getattr(sm, "hits", 0))
+    sm_scored = int(getattr(sm, "scored", 0))
+    sm_acc = (sm_hits / sm_obs) if sm_obs else 0.0
+    sm_chance = 1.0 / max(sm_seen, 1)
+    sm_bits = (float(sm.nll_bits) / sm_scored) if sm_scored else 0.0
+    sm_chance_bits = math.log2(max(sm_seen, 1)) if sm_seen > 1 else 0.0
+    predictive_learning = bool(sm_obs >= 64 and sm_acc > sm_chance
+                               and sm_scored > 0 and sm_bits < sm_chance_bits)
     rest_mean = float(np.mean([st.rest.value(i) for i in range(len(attrs))])) if attrs else 0.0
 
     # 功能：P4 心跳/闸状态/输出
@@ -146,6 +157,17 @@ def main() -> int:
             "graph_edges": len(st.graph),
             "identity_core": core_n,
             "recall_available": hasattr(st, "recaller"),
+            "self_model_observations": sm_obs,
+            "self_model_hits": sm_hits,
+            "self_model_accuracy": round(sm_acc, 4),
+            "self_model_chance": round(sm_chance, 4),
+            "self_model_nll_bits": round(sm_bits, 4),
+            "self_model_chance_bits": round(sm_chance_bits, 4),
+            "predictive_learning": predictive_learning,
+            "understanding_evidence": None,
+            "judgment_evidence": "reactive_action_only",
+            "action_counts": {str(k): int(v) for k, v in
+                              (getattr(st, "action_counts", {}) or {}).items()},
         },
         "function": {
             "p4_log_age_s": None if p4_age is None else round(p4_age, 1),
@@ -165,7 +187,16 @@ def main() -> int:
     report["verdict_consciousness"] = (report["consciousness"]["workspace_history"] > 0
                                       and report["consciousness"]["attention_observations"] > 0
                                       and report["consciousness"]["self_model_states"] > 0)
-    report["verdict_wisdom"] = report["wisdom"]["regions"] > 0 and report["wisdom"]["graph_edges"] > 0
+    report["verdict_wisdom_structural"] = (report["wisdom"]["regions"] > 0
+                                           and report["wisdom"]["graph_edges"] > 0)
+    report["verdict_wisdom_learning"] = report["wisdom"]["predictive_learning"]
+    # 没有理解/判断的语义证据；不能拿结构数冒充智慧。
+    report["verdict_wisdom_understanding"] = False
+    report["verdict_wisdom_judgment"] = False
+    report["verdict_wisdom"] = (report["verdict_wisdom_structural"]
+                                and report["verdict_wisdom_learning"]
+                                and report["verdict_wisdom_understanding"]
+                                and report["verdict_wisdom_judgment"])
     # 功能：在线 + 闸状态连续（静音不算断，没输出才算部分）
     report["verdict_function_online"] = (report["function"]["p4_online_hint"]
                                          and report["function"]["gate_state_saved"]
