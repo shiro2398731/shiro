@@ -495,6 +495,7 @@ def main() -> int:
             except OSError:
                 pass
 
+            _prev_ign = int(stream.workspace.total_ignitions)
             ev = stream.step()
             steps += 1
             if ev is not None:
@@ -504,17 +505,28 @@ def main() -> int:
                     "to": ev.to_attractor,
                     "noise_driven": ev.noise_driven,  # Transition 的真实字段
                 })
-                try:
-                    stream.thoughts.ingest(
-                        "move", (int(ev.from_attractor), int(ev.to_attractor)),
-                        stream._step_count, 1.0)
-                except (TypeError, ValueError):
-                    pass
 
             # 2026-11-30：思想流每步衰减/竞争；选中的只记内部符号，
             # 不接 L6、不生成人话。
             try:
+                # 先让旧思想衰减，再把这一步的新事件放进竞争。
                 stream.thoughts.decay(stream._step_count)
+                if ev is not None:
+                    stream.thoughts.ingest(
+                        "move", (int(ev.from_attractor), int(ev.to_attractor)),
+                        stream._step_count, 1.0)
+                _new_ign = int(stream.workspace.total_ignitions) - _prev_ign
+                if _new_ign > 0 and stream.workspace.history:
+                    _ig = stream.workspace.history[-1]
+                    stream.thoughts.ingest(
+                        "notice", (int(_ig.attractor_id),),
+                        stream._step_count, float(_ig.strength))
+                _tensions = stream.drive.last
+                if _tensions:
+                    _top = max(_tensions, key=lambda t: t.amount)
+                    stream.thoughts.ingest(
+                        "unresolved", (int(_top.a), int(_top.b)),
+                        stream._step_count, float(_top.amount))
                 _thought = stream.thoughts.select()
                 if _thought is not None and stream.thoughts.mark_expressed(_thought):
                     with (Path("data/experience") / "thoughts.jsonl").open(
