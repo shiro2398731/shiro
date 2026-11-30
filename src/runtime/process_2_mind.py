@@ -486,6 +486,15 @@ def main() -> int:
                 runner.noise_amplitude() * stream.exploration_gain)
             stream.landscape.set_deflection(runner.deflection())
 
+            # 2026-11-30：听到的话作为经历进 ΔT；没有新记录就什么也不做。
+            try:
+                _heard_n = stream.poll_heard()
+                if _heard_n:
+                    print(f"[P2] heard: {_heard_n} -> {stream._last_heard!r}",
+                          flush=True)
+            except OSError:
+                pass
+
             ev = stream.step()
             steps += 1
             if ev is not None:

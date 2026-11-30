@@ -116,6 +116,10 @@ class Stream:
         self._born_energy = float(0.90 + 0.10 * self.rng.random())
 
         self._st: Optional[DynamicState] = None
+        # 2026-11-30：听到的记忆作为经历输入；不是 prompt，不生成话。
+        self._heard_offset: Optional[int] = None
+        self._heard_applied: int = 0
+        self._last_heard: str = ""
 
         # Recovery interval, counted in integration steps rather than time.
         # This is an observation/engineering interval, not a rate of the
@@ -392,6 +396,38 @@ class Stream:
         return self._st is not None
 
     # ---------- advance ----------
+
+    def poll_heard(self, path: str = "data/experience/heard.jsonl") -> int:
+        """把新听到的话作为一次很小的经历扰动接进当前状态。
+
+        不生成话、不读 prompt；只是把外部记录里的稳定向量加到 x 上。
+        首次调用从文件末尾开始，避免重启时把整段历史重放。
+        """
+        from pathlib import Path
+        from src.L3_memory.heard import HeardMemory
+
+        if self._st is None:
+            return 0
+        p = Path(path)
+        if self._heard_offset is None:
+            self._heard_offset = p.stat().st_size if p.exists() else 0
+        recs, new_off = HeardMemory(p).read_since(self._heard_offset)
+        self._heard_offset = new_off
+        applied = 0
+        for rec in recs:
+            if not rec.vector:
+                continue
+            x = np.asarray(self._st.x, dtype=float)
+            vec = np.zeros_like(x)
+            n = min(x.size, len(rec.vector))
+            vec[:n] = np.asarray(rec.vector[:n], dtype=float)
+            scale = self._own_scale()
+            gain = 0.02 * (float(scale) if scale else 1.0)
+            self._st = DynamicState(x=x + vec * gain, v=self._st.v)
+            self._heard_applied += 1
+            self._last_heard = rec.text[:80]
+            applied += 1
+        return applied
 
     def step(self) -> Optional[Transition]:
         """

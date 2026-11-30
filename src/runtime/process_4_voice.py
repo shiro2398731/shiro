@@ -100,6 +100,9 @@ def main() -> int:
     adapter = TemplateAdapter(out_dir="data/output")
 
     encoder, enc_kind = make_encoder(dim=128)
+
+    from src.L3_memory.heard import HeardMemory
+    heard_mem = HeardMemory()
     print(f"[P4] input encoder: {enc_kind}")
 
     bus = Bus("P4")
@@ -197,6 +200,23 @@ def main() -> int:
         ))
         seen["n"] += 1
         print(f"[P4] in ({enc_kind}) [{seen['n']}]: {sig.text[:40]}")
+        # 2026-11-30：外部记录给观察者；内部经历稍后由 P2 接进 ΔT。
+        try:
+            _aid = getattr(getattr(stream, "detector", None),
+                           "current_attractor", None)
+            heard_mem.append(
+                sig.text,
+                source=enc_kind,
+                context={
+                    "uid": None if _aid is None else int(_aid),
+                    "energy": round(float(getattr(stream, "energy", 0.0)), 4),
+                    "attention_bits": round(float(getattr(
+                        getattr(stream, "attention", None), "recent_bits", 0.0)), 4),
+                    "t_event": datetime.now(timezone.utc).isoformat(),
+                },
+            )
+        except OSError:
+            pass
         # 2026-11-29 撤回：不再在输入后生成“位置报告”。只说她自己状态里的话。
 
     def drain_inbox() -> None:
