@@ -27,6 +27,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from .dynamics import DynamicState, Dynamics
+from .growth import GrowthNeed
 from .landscape import Landscape
 from .terrain import StateSpace
 from .transitions import Transition, TransitionDetector
@@ -290,6 +291,22 @@ class Stream:
             self.metabolism_homeostatic = bool(_m["homeostatic"])
         self._last_uid: Optional[int] = None
         self._leave_target: Optional[int] = None
+        # 成长驱动（2026-12-02）：默认关；live 开关在 data/state/growth_live.json。
+        self.growth = GrowthNeed()
+        self.use_growth_drive = False
+        self.growth_threshold = 0.25
+        self.growth_margin = 0.05
+        if read_config:
+            try:
+                from pathlib import Path as _P
+                import json as _json
+                _g = _json.loads(_P("data/state/growth_live.json").read_text(
+                    encoding="utf-8"))
+                self.use_growth_drive = bool(_g.get("enabled", False))
+                self.growth_threshold = float(_g.get("threshold", 0.25))
+                self.growth_margin = float(_g.get("margin", 0.05))
+            except (OSError, ValueError, TypeError):
+                pass
         # 只给 tools/intervene.py 用：强制某一边，用来做 do(a) 对照。
         self.force_action = None
 
@@ -459,6 +476,7 @@ class Stream:
         # 先决定，再动。用的是上一步留下的位置与张力 —— 她不能在动过之后
         # 才决定要不要动。
         _x_before = np.asarray(self._st.x, dtype=float).copy()
+        _uid_before = self.detector.current_attractor
         if self.use_deliberation:
             _act, _dir, _rec = self.deliberation.choose(self)
             self._action = int(_act)
@@ -492,6 +510,16 @@ class Stream:
             if _uid is not None and int(_uid) != self._last_uid:
                 self.energy = min(1.0, self.energy + self.metabolism_fresh)
                 self._last_uid = int(_uid)
+
+        # 成长需要：安全/新区域/不安全都会改变 pressure；只记录，不决定。
+        try:
+            _uid_after = self.detector.current_attractor
+            _new_region = (_uid_before is not None and _uid_after is not None
+                           and int(_uid_after) != int(_uid_before))
+            self.growth.update(float(self.energy), float(self.metabolism_floor),
+                               bool(_new_region), float(self.growth_margin))
+        except (TypeError, ValueError):
+            pass
 
         # 独立自立：记下这一步的动作（她的，不是我们给的）
         # 2026-11-24：`_action` 是整数（HOLD/LEAVE），原来这里和字符串 "leave"
@@ -879,6 +907,11 @@ class Stream:
             action = int(self.force_action)
         else:
             action = self.actions.choose(self._tension_now, list(self._tension_history))
+            if self.use_growth_drive:
+                safe = (float(self.energy)
+                        > float(self.metabolism_floor) + float(self.growth_margin))
+                if safe and float(self.growth.pressure) > float(self.growth_threshold):
+                    action = LEAVE
         self._tension_history.append(self._tension_now)
 
         self.action_counts[action] = self.action_counts.get(action, 0) + 1
