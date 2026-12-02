@@ -39,7 +39,7 @@ def main() -> int:
     shutil.copyfile(Path("data/state/l5.pkl"), CP)
     st = Stream(read_config=True)
     assert persist.load_l5(st, name=CP.name)
-    ws = CoalitionWorkspace(threshold=0.2)
+    ws = CoalitionWorkspace(threshold=0.0, adaptive_threshold=True)
     g = GrowthNeed()
     prev = {"tension": tension_sum(st)}
     inhibited = 0

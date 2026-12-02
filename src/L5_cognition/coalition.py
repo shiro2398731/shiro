@@ -43,10 +43,16 @@ def _coalition_activation(c: "Coalition") -> float:
 class CoalitionWorkspace:
     def __init__(self, single_discount: float = 0.8,
                  synergy: float = 1.2,
-                 threshold: float = 0.0):
+                 threshold: float = 0.0,
+                 adaptive_threshold: bool = False,
+                 threshold_quantile: float = 0.9,
+                 threshold_history: int = 128):
         self.single_discount = float(single_discount)
         self.synergy = float(synergy)
         self.threshold = float(threshold)
+        self.adaptive_threshold = bool(adaptive_threshold)
+        self.threshold_quantile = float(threshold_quantile)
+        self._act_hist = __import__("collections").deque(maxlen=int(threshold_history))
 
     def _by_tag(self, nodes: list[ContentNode]) -> dict[str, list[ContentNode]]:
         buckets: dict[str, list[ContentNode]] = {}
@@ -74,7 +80,15 @@ class CoalitionWorkspace:
         if not coalitions:
             return None
         winner = max(coalitions, key=_coalition_activation)
-        if winner.activation <= self.threshold:
+        thr = self.threshold
+        if self.adaptive_threshold:
+            self._act_hist.append(float(winner.activation))
+            if len(self._act_hist) >= 8:
+                vals = sorted(self._act_hist)
+                idx = min(len(vals) - 1,
+                          int(round(self.threshold_quantile * (len(vals) - 1))))
+                thr = max(thr, vals[idx])
+        if winner.activation <= thr:
             return None
         return winner
 
