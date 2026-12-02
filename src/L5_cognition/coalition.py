@@ -73,3 +73,11 @@ class CoalitionWorkspace:
         if winner.activation <= self.threshold:
             return None
         return winner
+
+    def top(self, nodes: list[ContentNode], k: int = 3) -> list[Coalition]:
+        """广播前 k 个 coalition；k=1 等价于单赢家。"""
+        k = max(1, int(k))
+        coalitions = [c for c in self.form(nodes)
+                      if c.activation > self.threshold]
+        coalitions.sort(key=lambda c: c.activation, reverse=True)
+        return coalitions[:k]
