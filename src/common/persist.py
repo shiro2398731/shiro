@@ -364,6 +364,10 @@ def build_l5_payload(stream) -> dict:
                    if getattr(stream, "growth", None) is not None else None),
         "growth_threshold": (float(stream.growth_threshold)
                              if getattr(stream, "use_growth_drive", False) else None),
+        "growth_seen": (sorted(int(x) for x in getattr(stream, "_growth_seen", set()))
+                        if getattr(stream, "use_growth_drive", False) else None),
+        "growth_recent": ([int(x) for x in getattr(stream, "_growth_recent", [])]
+                          if getattr(stream, "use_growth_drive", False) else None),
         "heard_offset": (int(stream._heard_offset)
                          if getattr(stream, "_heard_offset", None) is not None else None),
         "tension_history": tension_history,
@@ -635,6 +639,10 @@ def apply_l5_payload(stream, payload: dict) -> None:
         stream.growth = GrowthNeed.from_dict(payload["growth"])
     if payload.get("growth_threshold") is not None:
         stream.growth_threshold = float(payload["growth_threshold"])
+    if payload.get("growth_seen") is not None:
+        stream._growth_seen = {int(x) for x in payload["growth_seen"]}
+    if payload.get("growth_recent") is not None:
+        stream._growth_recent = [int(x) for x in payload["growth_recent"]]
     if "heard_offset" in payload:
         _ho = payload.get("heard_offset")
         stream._heard_offset = None if _ho is None else int(_ho)

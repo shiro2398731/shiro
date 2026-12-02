@@ -291,6 +291,8 @@ class Stream:
             self.metabolism_homeostatic = bool(_m["homeostatic"])
         self._last_uid: Optional[int] = None
         self._leave_target: Optional[int] = None
+        self._growth_seen: set[int] = set()
+        self._growth_recent: list[int] = []
         # 成长驱动（2026-12-02）：默认关；live 开关在 data/state/growth_live.json。
         self.growth = GrowthNeed()
         self.use_growth_drive = False
@@ -514,8 +516,13 @@ class Stream:
         # 成长需要：安全/新区域/不安全都会改变 pressure；只记录，不决定。
         try:
             _uid_after = self.detector.current_attractor
-            _new_region = (_uid_before is not None and _uid_after is not None
-                           and int(_uid_after) != int(_uid_before))
+            _new_region = False
+            if _uid_after is not None:
+                _new_region = int(_uid_after) not in self._growth_recent
+                if _new_region:
+                    self._growth_recent.append(int(_uid_after))
+                    if len(self._growth_recent) > 256:
+                        self._growth_recent.pop(0)
             self.growth.update(float(self.energy), float(self.metabolism_floor),
                                bool(_new_region), float(self.growth_margin),
                                attempted_leave=(int(self._action) == LEAVE))
