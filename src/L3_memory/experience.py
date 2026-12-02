@@ -34,6 +34,10 @@ def snapshot(stream) -> dict:
         "tension_max": round(max(amounts), 5) if amounts else 0.0,
         "attention": round(float(getattr(
             getattr(stream, "attention", None), "recent_bits", 0.0)), 5),
+        "growth": round(float(getattr(getattr(stream, "growth", None),
+                                      "pressure", 0.0)), 5),
+        "growth_enabled": bool(getattr(stream, "use_growth_drive", False)),
+        "growth_threshold": round(float(getattr(stream, "growth_threshold", 0.0)), 5),
         "leave_target": (None if getattr(stream, "_leave_target", None) is None
                          else int(stream._leave_target)),
     }
