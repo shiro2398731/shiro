@@ -36,7 +36,7 @@ from src.L5_cognition.stream import Stream  # noqa: E402
 
 STATES = 8
 TRAIN_STATES = 6
-TRAIN_STEPS = 1600
+TRAIN_STEPS = 2500
 EVAL_STEPS = 800
 CP = Path("data/state/_learn_growth.pkl")
 
@@ -85,7 +85,7 @@ def train_one(state: Stream, initial_pressure: float, q: np.ndarray,
     rng = np.random.default_rng(seed + 1)
     g = GrowthNeed(level=initial_pressure)
     f = phi(c, g)
-    a_prev = None
+    e = np.zeros_like(q)
     seen = set()
     for i in range(TRAIN_STEPS):
         eps = max(0.05, 0.30 * (1 - i / TRAIN_STEPS))
@@ -101,9 +101,12 @@ def train_one(state: Stream, initial_pressure: float, q: np.ndarray,
         g.update(float(getattr(c, "energy", 0.0)), floor_v, new)
         r = reward(c, g, floor_v)
         f2 = phi(c, g)
-        if a_prev is not None:
-            q[a_prev] += 0.01 * (r + 0.95 * np.max(q @ f2) - q[a_prev] @ f) * f
-        f, a_prev = f2, a
+        delta = r + 0.95 * np.max(q @ f2) - q[a] @ f
+        # accumulating eligibility trace：延迟的成长满足回传到前面的选择
+        e[a] += f
+        q += 0.01 * delta * e
+        e *= 0.95 * 0.50
+        f = f2
     return q
 
 
