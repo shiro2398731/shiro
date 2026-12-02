@@ -308,6 +308,8 @@ class Stream:
                 self.use_growth_drive = bool(_g.get("enabled", False))
                 self.growth_threshold = float(_g.get("threshold", 0.25))
                 self.growth_margin = float(_g.get("margin", 0.05))
+                if "home_radius_sigmas" in _g:
+                    self.home_radius_sigmas = float(_g["home_radius_sigmas"])
             except (OSError, ValueError, TypeError):
                 pass
         # 只给 tools/intervene.py 用：强制某一边，用来做 do(a) 对照。
