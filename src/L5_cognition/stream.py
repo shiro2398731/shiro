@@ -517,7 +517,14 @@ class Stream:
             _new_region = (_uid_before is not None and _uid_after is not None
                            and int(_uid_after) != int(_uid_before))
             self.growth.update(float(self.energy), float(self.metabolism_floor),
-                               bool(_new_region), float(self.growth_margin))
+                               bool(_new_region), float(self.growth_margin),
+                               attempted_leave=(int(self._action) == LEAVE))
+            if (self.use_growth_drive and int(self._action) == LEAVE):
+                # 阈值从自己的结果来：到新区域略降，走空略升。
+                if _new_region:
+                    self.growth_threshold = max(0.20, self.growth_threshold - 0.001)
+                else:
+                    self.growth_threshold = min(0.60, self.growth_threshold + 0.002)
         except (TypeError, ValueError):
             pass
 

@@ -362,6 +362,8 @@ def build_l5_payload(stream) -> dict:
                      if getattr(stream, "thoughts", None) is not None else None),
         "growth": (stream.growth.to_dict()
                    if getattr(stream, "growth", None) is not None else None),
+        "growth_threshold": (float(stream.growth_threshold)
+                             if getattr(stream, "use_growth_drive", False) else None),
         "heard_offset": (int(stream._heard_offset)
                          if getattr(stream, "_heard_offset", None) is not None else None),
         "tension_history": tension_history,
@@ -631,6 +633,8 @@ def apply_l5_payload(stream, payload: dict) -> None:
     if payload.get("growth") is not None and getattr(stream, "growth", None) is not None:
         from src.L5_cognition.growth import GrowthNeed
         stream.growth = GrowthNeed.from_dict(payload["growth"])
+    if payload.get("growth_threshold") is not None:
+        stream.growth_threshold = float(payload["growth_threshold"])
     if "heard_offset" in payload:
         _ho = payload.get("heard_offset")
         stream._heard_offset = None if _ho is None else int(_ho)
