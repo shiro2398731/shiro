@@ -45,6 +45,8 @@ from src.common.bus import Bus
 from src.common.observe import Observer
 from src.common.types import StreamState, StateVector, SurpriseSignal, safe_from_json
 from src.L5_cognition.stream import Stream
+from src.L5_cognition.action import NAMES as ACTION_NAMES
+from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 import src.common.persist as persist
 
 
@@ -209,6 +211,7 @@ def main() -> int:
     # 昨晚加的「绑定失败等 15 秒」不够：占端口的是**自己上一次**，它不退出就等不到。
     _CURRENT_BUS = bus
     stream = Stream(dim=128, gamma=0.05, dt=0.01, read_config=True)
+    ledger = ExperienceLedger()
     runner = L5Runner(dim=128)
 
     # 2026-11-16：把她的运行历史接回来。
@@ -493,6 +496,7 @@ def main() -> int:
             except (TypeError, ValueError):
                 pass
             # 2026-11-30：听到的话作为经历进 ΔT；没有新记录就什么也不做。
+            _heard_n = 0
             try:
                 _heard_n = stream.poll_heard()
                 if _heard_n:
@@ -502,7 +506,18 @@ def main() -> int:
                 pass
 
             _prev_ign = int(stream.workspace.total_ignitions)
+            _exp_pre = experience_snapshot(stream)
             ev = stream.step()
+            _exp_post = experience_snapshot(stream)
+            # E1：只记录状态→动作→后果；写失败不影响她走路。
+            try:
+                ledger.append(
+                    _exp_pre, _exp_post,
+                    action=ACTION_NAMES.get(int(getattr(stream, "_action", 0)), "hold"),
+                    heard=stream._last_heard if _heard_n else None,
+                )
+            except OSError:
+                pass
             steps += 1
             if ev is not None:
                 transitions += 1
