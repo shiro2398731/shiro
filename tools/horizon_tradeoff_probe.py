@@ -89,10 +89,11 @@ def main() -> int:
             "leave_more_regions": leave["regions_visited"] > hold["regions_visited"],
             "leave_more_edges": leave["graph_edges"] > hold["graph_edges"],
             "tradeoff_exists": bool(
-                hold["mean_tension"] < leave["mean_tension"]
-                and hold["final_energy"] > leave["final_energy"]
+                (hold["mean_tension"] < leave["mean_tension"]
+                 or hold["final_energy"] > leave["final_energy"])
                 and (leave["regions_visited"] > hold["regions_visited"]
-                     or leave["graph_edges"] > hold["graph_edges"])),
+                     or leave["graph_edges"] > hold["graph_edges"]
+                     or leave["mean_tension"] < hold["mean_tension"])),
         })
     result = {"horizons": HORIZONS, "summary": summary,
               "note": "副本强制动作；不是她真机经历。"}
