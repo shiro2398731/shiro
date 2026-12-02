@@ -22,7 +22,9 @@ os.chdir(ROOT)
 
 from src.common import persist  # noqa: E402
 from src.L5_cognition.candidates import collect_candidates  # noqa: E402
-from src.L5_cognition.coalition import CoalitionWorkspace  # noqa: E402
+from src.L5_cognition.coalition import (  # noqa: E402
+    CoalitionWorkspace, top_coalitions,
+)
 from src.L5_cognition.growth import GrowthNeed  # noqa: E402
 from src.L5_cognition.stream import Stream  # noqa: E402
 
@@ -46,7 +48,7 @@ def main() -> int:
     for _ in range(STEPS):
         cands = collect_candidates(st, prev, g)
         for k in (1, 3):
-            wins = ws.top(cands, k=k)
+            wins = top_coalitions(ws, cands, k=k)
             sources = set()
             for w in wins:
                 sources.update(n.key for n in w.nodes)

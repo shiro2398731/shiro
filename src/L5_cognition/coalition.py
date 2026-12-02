@@ -36,6 +36,10 @@ class Coalition:
         return tuple(n.content for n in self.nodes)
 
 
+def _coalition_activation(c: "Coalition") -> float:
+    return c.activation
+
+
 class CoalitionWorkspace:
     def __init__(self, single_discount: float = 0.8,
                  synergy: float = 1.2,
@@ -69,15 +73,17 @@ class CoalitionWorkspace:
         coalitions = self.form(nodes)
         if not coalitions:
             return None
-        winner = max(coalitions, key=lambda c: c.activation)
+        winner = max(coalitions, key=_coalition_activation)
         if winner.activation <= self.threshold:
             return None
         return winner
 
-    def top(self, nodes: list[ContentNode], k: int = 3) -> list[Coalition]:
-        """广播前 k 个 coalition；k=1 等价于单赢家。"""
-        k = max(1, int(k))
-        coalitions = [c for c in self.form(nodes)
-                      if c.activation > self.threshold]
-        coalitions.sort(key=lambda c: c.activation, reverse=True)
-        return coalitions[:k]
+
+def top_coalitions(workspace: CoalitionWorkspace, nodes, k: int = 3) -> list[Coalition]:
+    k = max(1, int(k))
+    coalitions = []
+    for c in workspace.form(nodes):
+        if c.activation > workspace.threshold:
+            coalitions.append(c)
+    coalitions.sort(key=_coalition_activation, reverse=True)
+    return coalitions[:k]
