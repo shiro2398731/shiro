@@ -38,6 +38,7 @@ def snapshot(stream) -> dict:
                                       "pressure", 0.0)), 5),
         "growth_enabled": bool(getattr(stream, "use_growth_drive", False)),
         "growth_threshold": round(float(getattr(stream, "growth_threshold", 0.0)), 5),
+        "new_region": bool(getattr(stream, "_last_new_region", False)),
         "leave_target": (None if getattr(stream, "_leave_target", None) is None
                          else int(stream._leave_target)),
     }

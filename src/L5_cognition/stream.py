@@ -293,6 +293,7 @@ class Stream:
         self._leave_target: Optional[int] = None
         self._growth_seen: set[int] = set()
         self._growth_recent: list[int] = []
+        self._last_new_region: bool = False
         # 成长驱动（2026-12-02）：默认关；live 开关在 data/state/growth_live.json。
         self.growth = GrowthNeed()
         self.use_growth_drive = False
@@ -523,6 +524,7 @@ class Stream:
                     self._growth_recent.append(int(_uid_after))
                     if len(self._growth_recent) > 256:
                         self._growth_recent.pop(0)
+            self._last_new_region = bool(_new_region)
             self.growth.update(float(self.energy), float(self.metabolism_floor),
                                bool(_new_region), float(self.growth_margin),
                                attempted_leave=(int(self._action) == LEAVE))
