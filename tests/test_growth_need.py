@@ -36,8 +36,16 @@ def test_unsafe_decays():
     print("       unsafe -> pressure", round(g.pressure, 3))
 
 
+def test_stale_leave_decays():
+    g = GrowthNeed(level=0.5)
+    g.update(energy=0.8, floor=0.25, new_region=False, attempted_leave=True)
+    assert g.pressure < 0.5
+    print("       stale leave -> pressure", round(g.pressure, 3))
+
+
 if __name__ == "__main__":
     test_safe_no_growth_rises()
     test_new_region_satisfies()
     test_unsafe_decays()
-    print("\n3/3 passed")
+    test_stale_leave_decays()
+    print("\n4/4 passed")
