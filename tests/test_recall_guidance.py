@@ -20,21 +20,21 @@ class _A:
 
 def test_picks_recalled_non_current():
     attrs = [_A(10), _A(20), _A(30)]
-    r = Recall(path=[0, 2, 1], weights=[1.0, 0.5, 0.25])
+    r = Recall(path=[10, 30, 20], weights=[1.0, 0.5, 0.25])
     assert recalled_target(r, attrs, 10) == 30
     print("       recalled target 30")
 
 
 def test_skips_current_and_invalid():
     attrs = [_A(10), _A(20)]
-    r = Recall(path=[0, 0, 9, 1], weights=[1.0, .5, .2, .1])
+    r = Recall(path=[10, 10, 999, 20], weights=[1.0, .5, .2, .1])
     assert recalled_target(r, attrs, 10) == 20
     print("       skips current/invalid")
 
 
 def test_empty_returns_none():
     assert recalled_target(None, [_A(1)], 1) is None
-    assert recalled_target(Recall(path=[0], weights=[1.0]), [_A(1)], 1) is None
+    assert recalled_target(Recall(path=[1], weights=[1.0]), [_A(1)], 1) is None
     print("       empty recall -> no target")
 
 

@@ -41,6 +41,11 @@ def snapshot(stream) -> dict:
         "new_region": bool(getattr(stream, "_last_new_region", False)),
         "leave_target": (None if getattr(stream, "_leave_target", None) is None
                          else int(stream._leave_target)),
+        "recall_path": [int(x) for x in getattr(
+            getattr(stream, "_last_recall", None), "path", []) or []],
+        "recall_target": (None if getattr(stream, "_last_recall_target", None) is None
+                          else int(stream._last_recall_target)),
+        "recall_guidance": bool(getattr(stream, "use_recall_guidance", False)),
     }
 
 

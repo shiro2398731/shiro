@@ -1,30 +1,30 @@
 """Turn a recalled path into one action target.
 
-Pure function; no side effects. The caller decides whether to use it.
+Recall.path stores region uids (not attractor-list indices). This function
+only returns a uid that still exists and is not the current one.
 """
 from __future__ import annotations
 
 
 def recalled_target(recall, attrs, current_uid):
-    """Return a recalled region uid different from the current one.
-
-    Recall.path holds attractor-list indices in activation order. The first
-    one is the cue's own match, so guidance starts at path[1].
-    """
+    """Return a recalled region uid different from the current one."""
     if recall is None:
         return None
     path = list(getattr(recall, "path", []) or [])
     if len(path) < 2:
         return None
     cur = None if current_uid is None else int(current_uid)
-    for idx in path[1:]:
+    known = set()
+    for a in attrs:
         try:
-            i = int(idx)
+            known.add(int(getattr(a, "uid", -1)))
         except (TypeError, ValueError):
             continue
-        if i < 0 or i >= len(attrs):
+    for uid in path[1:]:
+        try:
+            u = int(uid)
+        except (TypeError, ValueError):
             continue
-        uid = int(getattr(attrs[i], "uid", -1))
-        if uid >= 0 and uid != cur:
-            return uid
+        if u != cur and u in known:
+            return u
     return None

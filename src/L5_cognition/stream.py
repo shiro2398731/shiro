@@ -145,6 +145,7 @@ class Stream:
         self.recaller = RecallEngine()
         self.consolidator = Consolidator()
         self._last_recall: Optional[Recall] = None
+        self._last_recall_target: Optional[int] = None
 
         # ---- L4 drive: unresolved tension ----
         self.drive = Drive(dim=dim)
@@ -982,6 +983,7 @@ class Stream:
             _rt = recalled_target(self._last_recall, attrs, node)
             if _rt is not None:
                 self._leave_target = _rt
+                self._last_recall_target = _rt
         # 除了自己之外的所有质心：她「能去哪」的候选。只有一个区域时没有候选，
         # 那就退回旧行为（背离质心）——没地方可去，至少别崩。
         others = None
