@@ -993,7 +993,6 @@ class Stream:
             _rt = recalled_target(self._last_recall, attrs, node,
                                   avoid=self._recent_recall_targets)
             if _rt is not None:
-                self._leave_target = _rt
                 recall_candidate = _rt
                 self._last_recall_target = _rt
                 self._recent_recall_targets.append(_rt)
@@ -1042,7 +1041,9 @@ class Stream:
             elif _hd > float(self.home_radius_sigmas) * float(scale):
                 # 成长驱动的探索允许目标越过 home 边界；普通/强制 LEAVE
                 # 仍守原来的 4σ 回家规则，不能把边界整个拆掉。
-                if self._leave_target is None or not self.use_growth_drive:
+                # 有召回候选时，也不让 home 抢先，否则竞争分支永远跑不到。
+                if ((self._leave_target is None and recall_candidate is None)
+                        or not self.use_growth_drive):
                     self._leave_target = None
                     _home_dir = _back / _hd * float(scale)
         if self._home_x is None:
@@ -1060,6 +1061,50 @@ class Stream:
 
         if _home_dir is not None:
             d = _home_dir
+        elif recall_candidate is not None and self._leave_target is None:
+            # Both a recalled target and a fresh direction are candidates.
+            fresh_d = self.actions.direction(
+                self._st.x, attrs[row].mu, scale,
+                neighbours=others, visited=self._visited_places,
+                places=places,
+                prefer_far=(len(set(self._arrival_hist)) <= 3
+                            and len(self._arrival_hist) >= 4),
+                preferred_target=None,
+                home=self._home_x if self.filter_targets_by_home else None,
+                max_home_dist=(float(self.target_filter_sigmas) * float(scale)
+                               if self.filter_targets_by_home else None))
+            fresh_target = self.actions.last_target
+            mem_d = None
+            _rrow = space.uid_row().get(int(recall_candidate))
+            if _rrow is not None:
+                _rvec = np.asarray(attrs[_rrow].mu, dtype=float) - _cur_x
+                _rdist = float(np.linalg.norm(_rvec))
+                if _rdist > 0.0:
+                    mem_d = _rvec / _rdist * min(float(scale), _rdist)
+            mem_w = 0.0
+            try:
+                _path = list(self._last_recall.path)
+                _idx = _path.index(int(recall_candidate))
+                mem_w = float(self._last_recall.weights[_idx])
+            except (AttributeError, ValueError, IndexError, TypeError):
+                mem_w = 0.0
+            if fresh_d is None or fresh_target is None:
+                use_mem = True
+            elif mem_d is None:
+                use_mem = False
+            else:
+                # Activation competition: memory weight vs a fresh unit.
+                use_mem = bool(self.rng.random() < (mem_w / (mem_w + 1.0)))
+            if use_mem and mem_d is not None:
+                d = mem_d
+                self._leave_target = recall_candidate
+                self._last_recall_target = recall_candidate
+                self.actions.last_target = recall_candidate
+            else:
+                d = fresh_d
+                if d is not None:
+                    self._leave_target = fresh_target
+                    self._last_recall_target = None
         else:
             d = self.actions.direction(
                 self._st.x, attrs[row].mu, scale,
