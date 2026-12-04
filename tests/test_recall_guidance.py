@@ -1,0 +1,45 @@
+"""Memory -> action target tests (2026-12-04)."""
+from __future__ import annotations
+
+import os
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+os.chdir(ROOT)
+
+from src.L3_memory.recall import Recall  # noqa: E402
+from src.L5_cognition.recall_guidance import recalled_target  # noqa: E402
+
+
+class _A:
+    def __init__(self, uid):
+        self.uid = uid
+
+
+def test_picks_recalled_non_current():
+    attrs = [_A(10), _A(20), _A(30)]
+    r = Recall(path=[0, 2, 1], weights=[1.0, 0.5, 0.25])
+    assert recalled_target(r, attrs, 10) == 30
+    print("       recalled target 30")
+
+
+def test_skips_current_and_invalid():
+    attrs = [_A(10), _A(20)]
+    r = Recall(path=[0, 0, 9, 1], weights=[1.0, .5, .2, .1])
+    assert recalled_target(r, attrs, 10) == 20
+    print("       skips current/invalid")
+
+
+def test_empty_returns_none():
+    assert recalled_target(None, [_A(1)], 1) is None
+    assert recalled_target(Recall(path=[0], weights=[1.0]), [_A(1)], 1) is None
+    print("       empty recall -> no target")
+
+
+if __name__ == "__main__":
+    test_picks_recalled_non_current()
+    test_skips_current_and_invalid()
+    test_empty_returns_none()
+    print("\n3/3 passed")

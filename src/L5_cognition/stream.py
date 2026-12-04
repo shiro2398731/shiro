@@ -28,6 +28,7 @@ from typing import Optional
 
 from .dynamics import DynamicState, Dynamics
 from .growth import GrowthNeed
+from .recall_guidance import recalled_target
 from .landscape import Landscape
 from .terrain import StateSpace
 from .transitions import Transition, TransitionDetector
@@ -299,6 +300,7 @@ class Stream:
         self.use_growth_drive = False
         self.growth_threshold = 0.25
         self.growth_margin = 0.05
+        self.use_recall_guidance = False
         if read_config:
             try:
                 from pathlib import Path as _P
@@ -308,6 +310,7 @@ class Stream:
                 self.use_growth_drive = bool(_g.get("enabled", False))
                 self.growth_threshold = float(_g.get("threshold", 0.25))
                 self.growth_margin = float(_g.get("margin", 0.05))
+                self.use_recall_guidance = bool(_g.get("recall_guidance", False))
                 if "home_radius_sigmas" in _g:
                     self.home_radius_sigmas = float(_g["home_radius_sigmas"])
             except (OSError, ValueError, TypeError):
@@ -975,6 +978,10 @@ class Stream:
         if scale is None:
             return
         attrs = space.attractors()
+        if self._leave_target is None and self.use_recall_guidance:
+            _rt = recalled_target(self._last_recall, attrs, node)
+            if _rt is not None:
+                self._leave_target = _rt
         # 除了自己之外的所有质心：她「能去哪」的候选。只有一个区域时没有候选，
         # 那就退回旧行为（背离质心）——没地方可去，至少别崩。
         others = None
