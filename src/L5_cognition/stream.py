@@ -979,10 +979,14 @@ class Stream:
         if scale is None:
             return
         attrs = space.attractors()
+        recall_candidate = None
+        if self._leave_target is None:
+            self._last_recall_target = None
         if self._leave_target is None and self.use_recall_guidance:
             _rt = recalled_target(self._last_recall, attrs, node)
             if _rt is not None:
                 self._leave_target = _rt
+                recall_candidate = _rt
                 self._last_recall_target = _rt
         # 除了自己之外的所有质心：她「能去哪」的候选。只有一个区域时没有候选，
         # 那就退回旧行为（背离质心）——没地方可去，至少别崩。
@@ -1036,10 +1040,12 @@ class Stream:
             _trow = space.uid_row().get(int(self._leave_target))
             if _trow is None:
                 self._leave_target = None
+                self._last_recall_target = None
             else:
                 _tmu = np.asarray(attrs[_trow].mu, dtype=float)
                 if float(np.linalg.norm(_tmu - _cur_x)) <= float(scale):
                     self._leave_target = None   # 到了，下一次重选
+                    self._last_recall_target = None
 
         if _home_dir is not None:
             d = _home_dir
@@ -1056,6 +1062,10 @@ class Stream:
                                if self.filter_targets_by_home else None))
             if d is not None:
                 self._leave_target = self.actions.last_target
+                if recall_candidate is not None and self._leave_target == recall_candidate:
+                    self._last_recall_target = recall_candidate
+                elif recall_candidate is not None:
+                    self._last_recall_target = None
         if d is not None:
             self._st = DynamicState(x=self._st.x + d, v=self._st.v)
             # 2026-11-21 21:20：到达后记「她到过的区域 uid」（不是位置）。

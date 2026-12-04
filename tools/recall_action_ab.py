@@ -17,6 +17,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from src.common import persist
+from src.L5_cognition.recall_guidance import recalled_target
 from src.L5_cognition.stream import Stream
 
 
@@ -36,6 +37,8 @@ def main() -> int:
     recall = st._last_recall
     print("recall_path", None if recall is None else recall.path)
     print("current_uid", st.detector.current_attractor)
+    print("helper", recalled_target(recall, st.landscape.state_space.attractors(),
+                                    st.detector.current_attractor))
     if recall is None or len(recall.path) < 2:
         print("NO_RECALL")
         return 1
