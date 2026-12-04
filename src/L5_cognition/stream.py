@@ -305,6 +305,7 @@ class Stream:
         self.use_recall_guidance = False
         self.use_recall_valuation = False
         self.use_attention_gate = False
+        self.use_self_valuation = False
         if read_config:
             try:
                 from pathlib import Path as _P
@@ -317,6 +318,7 @@ class Stream:
                 self.use_recall_guidance = bool(_g.get("recall_guidance", False))
                 self.use_recall_valuation = bool(_g.get("recall_valuation", False))
                 self.use_attention_gate = bool(_g.get("attention_gate", False))
+                self.use_self_valuation = bool(_g.get("self_valuation", False))
                 if "home_radius_sigmas" in _g:
                     self.home_radius_sigmas = float(_g["home_radius_sigmas"])
             except (OSError, ValueError, TypeError):
@@ -936,6 +938,8 @@ class Stream:
             _tension_for_action = self._tension_now
             if self.use_recall_valuation:
                 _tension_for_action *= (1.0 + recalled_strength(self._last_recall))
+            if self.use_self_valuation:
+                _tension_for_action *= float(self.exploration_gain)
             action = self.actions.choose(_tension_for_action,
                                          list(self._tension_history))
             if self.use_growth_drive:
