@@ -1016,9 +1016,10 @@ class Stream:
             if _hd <= float(scale):
                 self._home_x = None          # 回到家：这次外出结束
             elif _hd > float(self.home_radius_sigmas) * float(scale):
-                # 有明确目标时，不因暂时超出 home 半径就清目标；
-                # 否则每走一步都被 home 拉回，永远到不了目标。
-                if self._leave_target is None:
+                # 成长驱动的探索允许目标越过 home 边界；普通/强制 LEAVE
+                # 仍守原来的 4σ 回家规则，不能把边界整个拆掉。
+                if self._leave_target is None or not self.use_growth_drive:
+                    self._leave_target = None
                     _home_dir = _back / _hd * float(scale)
         if self._home_x is None:
             self._home_x = _cur_x.copy()     # 这次外出的出发点
