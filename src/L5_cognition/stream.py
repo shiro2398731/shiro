@@ -1016,8 +1016,10 @@ class Stream:
             if _hd <= float(scale):
                 self._home_x = None          # 回到家：这次外出结束
             elif _hd > float(self.home_radius_sigmas) * float(scale):
-                self._leave_target = None    # 越界：目标作废，先回家
-                _home_dir = _back / _hd * float(scale)
+                # 有明确目标时，不因暂时超出 home 半径就清目标；
+                # 否则每走一步都被 home 拉回，永远到不了目标。
+                if self._leave_target is None:
+                    _home_dir = _back / _hd * float(scale)
         if self._home_x is None:
             self._home_x = _cur_x.copy()     # 这次外出的出发点
         if _home_dir is None and self._leave_target is not None:
