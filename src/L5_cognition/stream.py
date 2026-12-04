@@ -304,6 +304,7 @@ class Stream:
         self.growth_margin = 0.05
         self.use_recall_guidance = False
         self.use_recall_valuation = False
+        self.use_attention_gate = False
         if read_config:
             try:
                 from pathlib import Path as _P
@@ -315,6 +316,7 @@ class Stream:
                 self.growth_margin = float(_g.get("margin", 0.05))
                 self.use_recall_guidance = bool(_g.get("recall_guidance", False))
                 self.use_recall_valuation = bool(_g.get("recall_valuation", False))
+                self.use_attention_gate = bool(_g.get("attention_gate", False))
                 if "home_radius_sigmas" in _g:
                     self.home_radius_sigmas = float(_g["home_radius_sigmas"])
             except (OSError, ValueError, TypeError):
@@ -1092,6 +1094,8 @@ class Stream:
                 use_mem = True
             elif mem_d is None:
                 use_mem = False
+            elif self.use_attention_gate:
+                use_mem = bool(self.workspace.active)
             else:
                 # Activation competition: memory weight vs a fresh unit.
                 use_mem = bool(self.rng.random() < (mem_w / (mem_w + 1.0)))
