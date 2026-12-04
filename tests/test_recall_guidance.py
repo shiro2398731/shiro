@@ -10,7 +10,9 @@ sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)
 
 from src.L3_memory.recall import Recall  # noqa: E402
-from src.L5_cognition.recall_guidance import recalled_target  # noqa: E402
+from src.L5_cognition.recall_guidance import (  # noqa: E402
+    recalled_strength, recalled_target,
+)
 
 
 class _A:
@@ -38,8 +40,17 @@ def test_empty_returns_none():
     print("       empty recall -> no target")
 
 
+def test_recall_strength():
+    assert recalled_strength(None) == 0.0
+    assert recalled_strength(Recall(path=[1], weights=[1.0])) == 0.0
+    s = recalled_strength(Recall(path=[1, 2, 3], weights=[1.0, .5, .25]))
+    assert abs(s - .75) < 1e-9
+    print("       recall strength", s)
+
+
 if __name__ == "__main__":
     test_picks_recalled_non_current()
     test_skips_current_and_invalid()
     test_empty_returns_none()
-    print("\n3/3 passed")
+    test_recall_strength()
+    print("\n4/4 passed")

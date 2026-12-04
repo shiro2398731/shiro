@@ -28,7 +28,7 @@ from typing import Optional
 
 from .dynamics import DynamicState, Dynamics
 from .growth import GrowthNeed
-from .recall_guidance import recalled_target
+from .recall_guidance import recalled_strength, recalled_target
 from .landscape import Landscape
 from .terrain import StateSpace
 from .transitions import Transition, TransitionDetector
@@ -146,6 +146,7 @@ class Stream:
         self.consolidator = Consolidator()
         self._last_recall: Optional[Recall] = None
         self._last_recall_target: Optional[int] = None
+        self._recent_recall_targets: list[int] = []
 
         # ---- L4 drive: unresolved tension ----
         self.drive = Drive(dim=dim)
@@ -302,6 +303,7 @@ class Stream:
         self.growth_threshold = 0.25
         self.growth_margin = 0.05
         self.use_recall_guidance = False
+        self.use_recall_valuation = False
         if read_config:
             try:
                 from pathlib import Path as _P
@@ -312,6 +314,7 @@ class Stream:
                 self.growth_threshold = float(_g.get("threshold", 0.25))
                 self.growth_margin = float(_g.get("margin", 0.05))
                 self.use_recall_guidance = bool(_g.get("recall_guidance", False))
+                self.use_recall_valuation = bool(_g.get("recall_valuation", False))
                 if "home_radius_sigmas" in _g:
                     self.home_radius_sigmas = float(_g["home_radius_sigmas"])
             except (OSError, ValueError, TypeError):
@@ -928,7 +931,11 @@ class Stream:
         if self.force_action is not None:
             action = int(self.force_action)
         else:
-            action = self.actions.choose(self._tension_now, list(self._tension_history))
+            _tension_for_action = self._tension_now
+            if self.use_recall_valuation:
+                _tension_for_action *= (1.0 + recalled_strength(self._last_recall))
+            action = self.actions.choose(_tension_for_action,
+                                         list(self._tension_history))
             if self.use_growth_drive:
                 safe = (float(self.energy)
                         > float(self.metabolism_floor) + float(self.growth_margin))
@@ -983,11 +990,15 @@ class Stream:
         if self._leave_target is None:
             self._last_recall_target = None
         if self._leave_target is None and self.use_recall_guidance:
-            _rt = recalled_target(self._last_recall, attrs, node)
+            _rt = recalled_target(self._last_recall, attrs, node,
+                                  avoid=self._recent_recall_targets)
             if _rt is not None:
                 self._leave_target = _rt
                 recall_candidate = _rt
                 self._last_recall_target = _rt
+                self._recent_recall_targets.append(_rt)
+                if len(self._recent_recall_targets) > 8:
+                    self._recent_recall_targets.pop(0)
         # 除了自己之外的所有质心：她「能去哪」的候选。只有一个区域时没有候选，
         # 那就退回旧行为（背离质心）——没地方可去，至少别崩。
         others = None
@@ -1208,6 +1219,7 @@ class Stream:
             "n_edges": len(self.graph),
             "recall": (list(self._last_recall.path)
                        if self._last_recall is not None else []),
+            "recall_strength": round(recalled_strength(self._last_recall), 5),
             # L4
             "tensions": self.drive.summary(),
             # L8
