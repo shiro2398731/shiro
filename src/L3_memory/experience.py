@@ -49,6 +49,7 @@ def snapshot(stream) -> dict:
         "recall_hit": getattr(stream, "_last_recall_hit", None),
         "recall_prediction": (None if getattr(stream, "_recall_prediction", None) is None
                               else int(stream._recall_prediction)),
+        "recall_rewired": int(getattr(stream, "_last_recall_rewired", 0)),
         "action_values": ({str(k): round(float(v), 5)
                            for k, v in getattr(
                                getattr(stream, "action_values", None),

@@ -978,7 +978,18 @@ class Stream:
             self._voluntary_recall = None
         self._recall_prediction = None
         self._recall_pending = None
+        self._last_recall_rewired = 0
         if self._voluntary_recall is not None and len(self._voluntary_recall.path) > 1:
+            # Reconsolidate the recalled path: the memory is touched, not
+            # rewarded. This is the observable consequence of RECALL.
+            _rewired = 0
+            for _uid in self._voluntary_recall.path[1:3]:
+                try:
+                    self.graph.touch(int(_uid), step=self._step_count)
+                    _rewired += 1
+                except (AttributeError, TypeError, ValueError):
+                    pass
+            self._last_recall_rewired = _rewired
             self._recall_prediction = int(self._voluntary_recall.path[1])
             _horizon = min(4, len(self._voluntary_recall.path) - 1)
             self._recall_pending = {

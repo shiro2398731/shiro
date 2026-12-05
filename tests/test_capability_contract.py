@@ -47,7 +47,9 @@ def test_forced_recall_has_a_memory_effect():
     st.step()
     assert int(st._action) == RECALL
     assert st._voluntary_recall is not None
-    print("       recall path", st._voluntary_recall.path[:3])
+    assert st._last_recall_rewired >= 1
+    print("       recall path", st._voluntary_recall.path[:3],
+          "rewired", st._last_recall_rewired)
 
 
 def test_hold_does_not_invent_recall():
