@@ -150,6 +150,7 @@ class Stream:
         self._voluntary_recall: Optional[Recall] = None
         self._recall_prediction: Optional[int] = None
         self._recall_pending: Optional[dict] = None
+        self._last_recall_rewired: int = 0
         self._last_recall_hit: Optional[bool] = None
         self._last_prediction_hit: bool = False
         self.action_values = ActionValues((HOLD, LEAVE, RECALL))

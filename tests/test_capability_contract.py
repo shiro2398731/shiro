@@ -10,6 +10,8 @@ import pathlib
 import shutil
 import sys
 
+import copy
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)
@@ -60,9 +62,23 @@ def test_hold_does_not_invent_recall():
     print("       hold has no voluntary recall")
 
 
+def test_recall_changes_the_memory_graph():
+    base = _stream()
+    hold = copy.deepcopy(base)
+    rec = copy.deepcopy(base)
+    for st, action in ((hold, HOLD), (rec, RECALL)):
+        st.force_action = action
+        st.landscape.set_noise_amplitude(0.0)
+        st.step()
+    assert len(rec.graph) > len(hold.graph)
+    assert rec._last_recall_rewired >= 1
+    print("       recall edges", len(hold.graph), "->", len(rec.graph))
+
+
 if __name__ == "__main__":
     test_recall_is_available()
     test_values_start_neutral()
     test_forced_recall_has_a_memory_effect()
     test_hold_does_not_invent_recall()
-    print("\n4/4 passed")
+    test_recall_changes_the_memory_graph()
+    print("\n5/5 passed")
