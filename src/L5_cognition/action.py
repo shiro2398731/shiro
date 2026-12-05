@@ -47,10 +47,11 @@ from typing import Optional, Sequence
 
 import numpy as np
 
-# 两个动作。整数编码，只为记录省地方。
+# 三个动作。整数编码，只为记录省地方。
 HOLD = 0
 LEAVE = 1
-NAMES = {HOLD: "hold", LEAVE: "leave"}
+RECALL = 2
+NAMES = {HOLD: "hold", LEAVE: "leave", RECALL: "recall"}
 
 
 class ActionGate:

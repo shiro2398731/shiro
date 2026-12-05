@@ -33,7 +33,8 @@ from .landscape import Landscape
 from .terrain import StateSpace
 from .transitions import Transition, TransitionDetector
 from .workspace import GlobalWorkspace, Ignition
-from .action import HOLD, LEAVE, NAMES as ACTION_NAMES, ActionGate
+from .action import HOLD, LEAVE, RECALL, NAMES as ACTION_NAMES, ActionGate
+from .action_values import ActionValues
 from .deliberation import Deliberation
 
 # 过去多少个"她感到的张力"参与中位数比较。C1：缓冲区长度，不是判据。
@@ -146,6 +147,11 @@ class Stream:
         self.consolidator = Consolidator()
         self._last_recall: Optional[Recall] = None
         self._last_recall_target: Optional[int] = None
+        self._voluntary_recall: Optional[Recall] = None
+        self._recall_prediction: Optional[int] = None
+        self._last_prediction_hit: bool = False
+        self.action_values = ActionValues((HOLD, LEAVE, RECALL))
+        self.use_action_values = False
         self._recent_recall_targets: list[int] = []
 
         # ---- L4 drive: unresolved tension ----
@@ -194,7 +200,7 @@ class Stream:
         # 我们只写下"身体能做什么"，以及为干预实验留一个强制口。
         self.actions = ActionGate()
         self._action: int = HOLD
-        self.action_counts: dict[int, int] = {HOLD: 0, LEAVE: 0}
+        self.action_counts: dict[int, int] = {HOLD: 0, LEAVE: 0, RECALL: 0}
         # 她去过哪些**地方**（按位置记，不按名字）。
         #
         # 2026-11-18 09:32 改的：原来是 `_visited_uids`（存 uid），
@@ -319,6 +325,7 @@ class Stream:
                 self.use_recall_valuation = bool(_g.get("recall_valuation", False))
                 self.use_attention_gate = bool(_g.get("attention_gate", False))
                 self.use_self_valuation = bool(_g.get("self_valuation", False))
+                self.use_action_values = bool(_g.get("action_values", False))
                 if "home_radius_sigmas" in _g:
                     self.home_radius_sigmas = float(_g["home_radius_sigmas"])
             except (OSError, ValueError, TypeError):
@@ -504,6 +511,10 @@ class Stream:
         else:
             self._action = self._choose_action()
 
+        # 非运动能力：自愿回忆。没有触发条件；选择层是否用它由她决定。
+        if int(self._action) == RECALL:
+            self._apply_recall()
+
         self._st = self.dynamics.step(self._st, self.landscape, self.rng)
         self._step_count += 1
 
@@ -594,6 +605,17 @@ class Stream:
             self.energy = min(1.0, max(0.0, self.energy - _burn + self.energy_recharge))
             if self.energy <= 0.0:
                 self.asleep = True
+
+        # 动作价值：只从“预测是否命中”学习，RECALL 没有额外奖励。
+        if self.use_action_values:
+            if int(self._action) == RECALL:
+                _hit = (self._recall_prediction is not None
+                        and self.detector.current_attractor is not None
+                        and int(self._recall_prediction)
+                        == int(self.detector.current_attractor))
+            else:
+                _hit = bool(self._last_prediction_hit)
+            self.action_values.observe(int(self._action), 1.0 if _hit else 0.0)
 
         # ── 存在锚（2026-11-18 09:00）────────────────────────────
         #
@@ -692,6 +714,7 @@ class Stream:
                 predicted = self.self_model.predict(prev)
                 if predicted is not None:
                     self.self_gain.observe(predicted == _cur_uid)
+                    self._last_prediction_hit = bool(predicted == _cur_uid)
                 self.self_model.observe(prev, _cur_uid)
 
         # L3: which attractors the current state co-activates.
@@ -927,6 +950,22 @@ class Stream:
 
     # ---------- 行动 ----------
 
+    def _apply_recall(self) -> Optional[Recall]:
+        """Non-motor capability: reactivate one memory path.
+
+        No trigger, no reward, no movement. Whether the selection layer ever
+        uses it is not decided here.
+        """
+        try:
+            self._voluntary_recall = self.recaller.spontaneous(
+                self.graph, self.rng)
+        except (AttributeError, ValueError, TypeError):
+            self._voluntary_recall = None
+        self._recall_prediction = None
+        if self._voluntary_recall is not None and len(self._voluntary_recall.path) > 1:
+            self._recall_prediction = int(self._voluntary_recall.path[1])
+        return self._voluntary_recall
+
     def _choose_action(self) -> int:
         """她此刻的动作。强制口只给干预实验用，正常运行时不设。"""
         # 她自己感到的张力（上一步 set_drive 之后留下的那个）。先决定，再记账。
@@ -934,6 +973,8 @@ class Stream:
 
         if self.force_action is not None:
             action = int(self.force_action)
+        elif self.use_action_values:
+            action = self.action_values.choose((HOLD, LEAVE, RECALL), self.rng)
         else:
             _tension_for_action = self._tension_now
             if self.use_recall_valuation:

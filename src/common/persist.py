@@ -368,6 +368,8 @@ def build_l5_payload(stream) -> dict:
                         if getattr(stream, "use_growth_drive", False) else None),
         "growth_recent": ([int(x) for x in getattr(stream, "_growth_recent", [])]
                           if getattr(stream, "use_growth_drive", False) else None),
+        "action_values": (stream.action_values.to_dict()
+                          if getattr(stream, "use_action_values", False) else None),
         "heard_offset": (int(stream._heard_offset)
                          if getattr(stream, "_heard_offset", None) is not None else None),
         "tension_history": tension_history,
@@ -643,6 +645,9 @@ def apply_l5_payload(stream, payload: dict) -> None:
         stream._growth_seen = {int(x) for x in payload["growth_seen"]}
     if payload.get("growth_recent") is not None:
         stream._growth_recent = [int(x) for x in payload["growth_recent"]]
+    if payload.get("action_values") is not None and getattr(stream, "action_values", None) is not None:
+        from src.L5_cognition.action_values import ActionValues
+        stream.action_values = ActionValues.from_dict(payload["action_values"])
     if "heard_offset" in payload:
         _ho = payload.get("heard_offset")
         stream._heard_offset = None if _ho is None else int(_ho)
