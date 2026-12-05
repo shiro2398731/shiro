@@ -150,6 +150,7 @@ class Stream:
         self._voluntary_recall: Optional[Recall] = None
         self._recall_prediction: Optional[int] = None
         self._recall_pending: Optional[dict] = None
+        self._last_recall_hit: Optional[bool] = None
         self._last_prediction_hit: bool = False
         self.action_values = ActionValues((HOLD, LEAVE, RECALL))
         self.use_action_values = False
@@ -620,6 +621,7 @@ class Stream:
                         and int(_actual) in self._recall_pending["targets"]):
                     self._recall_pending["hit"] = True
                 if int(self._step_count) >= int(self._recall_pending["due"]):
+                    self._last_recall_hit = bool(self._recall_pending["hit"])
                     self.action_values.observe(
                         RECALL, 1.0 if self._recall_pending["hit"] else 0.0)
                     self._recall_pending = None
