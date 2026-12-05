@@ -1044,11 +1044,35 @@ class Stream:
         # the identity that has to be renumbered after every structural change.
         row = None if node is None else space.uid_row().get(int(node))
         if row is None:
+            # She can drift into the gaps between regions. LEAVE must still
+            # have a path back: move toward the nearest region, not return.
+            attrs = space.attractors()
+            scale = self._own_scale()
+            if not attrs or scale is None:
+                return
+            _cur = np.asarray(self._st.x, dtype=float)
+            _mus = np.stack([np.asarray(a.mu, dtype=float) for a in attrs])
+            _d = _mus - _cur
+            _dist = np.linalg.norm(_d, axis=1)
+            _dist[~np.isfinite(_dist)] = np.inf
+            _i = int(np.argmin(_dist))
+            if not np.isfinite(_dist[_i]) or _dist[_i] <= 0.0:
+                return
+            _dir = _d[_i] / float(_dist[_i]) * min(float(scale), float(_dist[_i]))
+            self.actions.last_target = int(getattr(attrs[_i], "uid", _i))
+            self._st = DynamicState(x=self._st.x + _dir, v=self._st.v)
             return
         scale = self._own_scale()
         if scale is None:
             return
         attrs = space.attractors()
+        # One step must at least span the current region's own radius; the
+        # terrain-wide median can be smaller and would leave her inside the
+        # same region forever.
+        if row < len(attrs):
+            _local_sigma = float(getattr(attrs[row], "sigma", 0.0))
+            if np.isfinite(_local_sigma) and _local_sigma > scale:
+                scale = _local_sigma
         recall_candidate = None
         if self._leave_target is None:
             self._last_recall_target = None
