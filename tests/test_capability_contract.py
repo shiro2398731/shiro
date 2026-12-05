@@ -85,6 +85,17 @@ def test_focus_is_spent_by_recall():
     print("       focus after recall", round(st.focus.level, 3))
 
 
+def test_empty_focus_blocks_recall():
+    st = _stream()
+    st.use_focus = True
+    st.focus.level = 0.0
+    st.force_action = RECALL
+    st.landscape.set_noise_amplitude(0.0)
+    st.step()
+    assert st._voluntary_recall is None
+    print("       empty focus -> no recall")
+
+
 if __name__ == "__main__":
     test_recall_is_available()
     test_values_start_neutral()
@@ -92,4 +103,5 @@ if __name__ == "__main__":
     test_hold_does_not_invent_recall()
     test_recall_changes_the_memory_graph()
     test_focus_is_spent_by_recall()
-    print("\n6/6 passed")
+    test_empty_focus_blocks_recall()
+    print("\n7/7 passed")
