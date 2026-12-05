@@ -33,7 +33,10 @@ def _payload() -> dict:
     global _PAYLOAD
     if _PAYLOAD is None:
         st = Stream()
-        if not persist.load_l5(st):
+        src = pathlib.Path("data/state/l5_test_fixture.pkl")
+        if not src.exists():
+            src = pathlib.Path("data/state/l5.pkl")
+        if not persist.load_l5(st, name=src.name):
             raise SystemExit("no L5 archive for this test")
         _PAYLOAD = persist.build_l5_payload(st)
     return _PAYLOAD
