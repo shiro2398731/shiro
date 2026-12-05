@@ -36,7 +36,9 @@ def _warm(steps: int = 200, amplitude: float = 0.02) -> Stream:
     st = Stream()
     # 2026-11-28：真机 P2 在写 l5.pkl 时，直接 load 会偶发 PermissionError。
     # 先复制一份再读（重试几次），测试永远只看快照。
-    src = pathlib.Path("data/state/l5.pkl")
+    src = pathlib.Path("data/state/l5_test_fixture.pkl")
+    if not src.exists():
+        src = pathlib.Path("data/state/l5.pkl")
     tmp = pathlib.Path("data/state/_test_loop_ck.pkl")
     for _ in range(50):
         try:

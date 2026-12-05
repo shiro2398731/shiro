@@ -111,7 +111,10 @@ def test_direction_is_unit_length_times_her_scale() -> None:
 def _loaded() -> Stream:
     from src.common import persist
     st = Stream()
-    if not persist.load_l5(st):
+    src = pathlib.Path("data/state/l5_test_fixture.pkl")
+    if not src.exists():
+        src = pathlib.Path("data/state/l5.pkl")
+    if not persist.load_l5(st, name=src.name):
         raise SystemExit("no L5 archive for this test")
     # 2026-11-17 晚：原来的深井 skip 已经不需要了——`direction` 改成「朝最近的另一个
     # 区域走」，不再依赖地形深度（旧版朝外推，会掉进区域之间的空地）。见 HANDOFF 第 58 节。
