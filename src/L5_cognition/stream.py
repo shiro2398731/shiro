@@ -957,8 +957,14 @@ class Stream:
         uses it is not decided here.
         """
         try:
-            self._voluntary_recall = self.recaller.spontaneous(
-                self.graph, self.rng)
+            self._voluntary_recall = self.recaller.by_cue(
+                self.landscape.state_space, self.graph, self._st.x)
+            if (self._voluntary_recall is None
+                    or len(self._voluntary_recall.path) < 2):
+                # A one-region cue is not a memory path; let the same
+                # capability fall back to spontaneous recall.
+                self._voluntary_recall = self.recaller.spontaneous(
+                    self.graph, self.rng)
         except (AttributeError, ValueError, TypeError):
             self._voluntary_recall = None
         self._recall_prediction = None
