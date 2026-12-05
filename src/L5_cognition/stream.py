@@ -621,9 +621,11 @@ class Stream:
             elif int(self._action) == LEAVE:
                 self.focus.spend(0.02)
         if self.use_action_values:
+            _learn_scale = float(self.focus.level) if self.use_focus else 1.0
             if int(self._action) != RECALL:
                 self.action_values.observe(int(self._action),
-                                           1.0 if self._last_prediction_hit else 0.0)
+                                           1.0 if self._last_prediction_hit else 0.0,
+                                           scale=_learn_scale)
             # Recall is credited only when one of its recalled regions is
             # actually reached before the horizon expires.
             if self._recall_pending is not None:
@@ -634,7 +636,8 @@ class Stream:
                 if int(self._step_count) >= int(self._recall_pending["due"]):
                     self._last_recall_hit = bool(self._recall_pending["hit"])
                     self.action_values.observe(
-                        RECALL, 1.0 if self._recall_pending["hit"] else 0.0)
+                        RECALL, 1.0 if self._recall_pending["hit"] else 0.0,
+                        scale=_learn_scale)
                     self._recall_pending = None
 
         # ── 存在锚（2026-11-18 09:00）────────────────────────────

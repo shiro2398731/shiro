@@ -32,7 +32,17 @@ def test_no_bonus_for_recall():
     print("       recall starts neutral")
 
 
+def test_learning_scale():
+    av = ActionValues([0, 1, 2], alpha=0.5, explore=0.0)
+    av.observe(2, 1.0, scale=0.0)
+    assert av.value[2] == 0.0
+    av.observe(2, 1.0, scale=1.0)
+    assert av.value[2] > 0.0
+    print("       scale=0 no learning; scale=1 learns")
+
+
 if __name__ == "__main__":
     test_choose_available_and_learn()
     test_no_bonus_for_recall()
-    print("\n2/2 passed")
+    test_learning_scale()
+    print("\n3/3 passed")

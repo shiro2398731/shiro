@@ -26,12 +26,15 @@ class ActionValues:
             return int(rng.choice(acts))
         return max(acts, key=lambda a: (self.value[a], -self.count[a]))
 
-    def observe(self, action: int, reward: float) -> None:
+    def observe(self, action: int, reward: float, scale: float = 1.0) -> None:
         a = int(action)
         if a not in self.value:
             return
         self.count[a] += 1
-        self.value[a] += self.alpha * (float(reward) - self.value[a])
+        s = max(0.0, min(1.0, float(scale)))
+        if s <= 0.0:
+            return
+        self.value[a] += self.alpha * s * (float(reward) - self.value[a])
 
     def to_dict(self) -> dict:
         return {"value": {str(k): float(v) for k, v in self.value.items()},
