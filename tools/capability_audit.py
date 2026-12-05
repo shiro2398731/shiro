@@ -5,10 +5,13 @@ Reports three separate things, never one score:
   selected   : E1 action == recall
   consequence: recall_hit true / prediction present
 
+Use --since-step N to ignore history before a restore boundary.
+
 Run: .\.venv\Scripts\python.exe tools\capability_audit.py
 """
 from __future__ import annotations
 
+import argparse
 import collections
 import json
 import pathlib
@@ -22,7 +25,14 @@ from src.L5_cognition.action import NAMES  # noqa: E402
 
 
 def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--since-step", type=int, default=None)
+    args = ap.parse_args()
     rows = ExperienceLedger().read()
+    if args.since_step is not None:
+        rows = [r for r in rows
+                if int(r.get("post", {}).get("step", -1)) >= args.since_step
+                or int(r.get("pre", {}).get("step", -1)) >= args.since_step]
     actions = collections.Counter(r.get("action") for r in rows)
     recent = rows[-500:]
     recall_rows = [r for r in rows if r.get("action") == "recall"]
@@ -37,6 +47,7 @@ def main() -> int:
             values = v
             break
     out = {
+        "since_step": args.since_step,
         "rows": len(rows),
         "available_actions": sorted(NAMES.values()),
         "actions_all": dict(actions),
