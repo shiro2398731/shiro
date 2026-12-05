@@ -149,6 +149,7 @@ class Stream:
         self._last_recall_target: Optional[int] = None
         self._voluntary_recall: Optional[Recall] = None
         self._recall_prediction: Optional[int] = None
+        self._recall_pending: Optional[dict] = None
         self._last_prediction_hit: bool = False
         self.action_values = ActionValues((HOLD, LEAVE, RECALL))
         self.use_action_values = False
@@ -608,14 +609,17 @@ class Stream:
 
         # 动作价值：只从“预测是否命中”学习，RECALL 没有额外奖励。
         if self.use_action_values:
-            if int(self._action) == RECALL:
-                _hit = (self._recall_prediction is not None
-                        and self.detector.current_attractor is not None
-                        and int(self._recall_prediction)
-                        == int(self.detector.current_attractor))
-            else:
-                _hit = bool(self._last_prediction_hit)
-            self.action_values.observe(int(self._action), 1.0 if _hit else 0.0)
+            if int(self._action) != RECALL:
+                self.action_values.observe(int(self._action),
+                                           1.0 if self._last_prediction_hit else 0.0)
+            # Recall is credited only when its recalled path's future step arrives.
+            if (self._recall_pending is not None
+                    and int(self._step_count) >= int(self._recall_pending["due"])):
+                _actual = self.detector.current_attractor
+                _hit = (_actual is not None
+                        and int(_actual) == int(self._recall_pending["prediction"]))
+                self.action_values.observe(RECALL, 1.0 if _hit else 0.0)
+                self._recall_pending = None
 
         # ── 存在锚（2026-11-18 09:00）────────────────────────────
         #
@@ -968,8 +972,14 @@ class Stream:
         except (AttributeError, ValueError, TypeError):
             self._voluntary_recall = None
         self._recall_prediction = None
+        self._recall_pending = None
         if self._voluntary_recall is not None and len(self._voluntary_recall.path) > 1:
             self._recall_prediction = int(self._voluntary_recall.path[1])
+            _horizon = min(4, len(self._voluntary_recall.path) - 1)
+            self._recall_pending = {
+                "prediction": int(self._voluntary_recall.path[_horizon]),
+                "due": int(self._step_count) + _horizon,
+            }
         return self._voluntary_recall
 
     def _choose_action(self) -> int:
