@@ -27,6 +27,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from .dynamics import DynamicState, Dynamics
+from .focus import Focus
 from .growth import GrowthNeed
 from .recall_guidance import recalled_strength, recalled_target
 from .landscape import Landscape
@@ -155,6 +156,8 @@ class Stream:
         self._last_prediction_hit: bool = False
         self.action_values = ActionValues((HOLD, LEAVE, RECALL))
         self.use_action_values = False
+        self.focus = Focus()
+        self.use_focus = False
         self._recent_recall_targets: list[int] = []
 
         # ---- L4 drive: unresolved tension ----
@@ -329,6 +332,7 @@ class Stream:
                 self.use_attention_gate = bool(_g.get("attention_gate", False))
                 self.use_self_valuation = bool(_g.get("self_valuation", False))
                 self.use_action_values = bool(_g.get("action_values", False))
+                self.use_focus = bool(_g.get("focus", False))
                 if "home_radius_sigmas" in _g:
                     self.home_radius_sigmas = float(_g["home_radius_sigmas"])
             except (OSError, ValueError, TypeError):
@@ -610,6 +614,12 @@ class Stream:
                 self.asleep = True
 
         # 动作价值：只从“预测是否命中”学习，RECALL 没有额外奖励。
+        # 动作价值：只从“预测是否命中”学习，RECALL 没有额外奖励。
+        if self.use_focus:
+            if int(self._action) == HOLD:
+                self.focus.recover(0.05)
+            elif int(self._action) == LEAVE:
+                self.focus.spend(0.02)
         if self.use_action_values:
             if int(self._action) != RECALL:
                 self.action_values.observe(int(self._action),
@@ -963,9 +973,12 @@ class Stream:
     def _apply_recall(self) -> Optional[Recall]:
         """Non-motor capability: reactivate one memory path.
 
-        No trigger, no reward, no movement. Whether the selection layer ever
-        uses it is not decided here.
+        If focus is enabled, RECALL spends it; empty focus means the capability
+        is unavailable, not that it is forced.
         """
+        if self.use_focus and not self.focus.available():
+            self._voluntary_recall = None
+            return None
         try:
             self._voluntary_recall = self.recaller.by_cue(
                 self.landscape.state_space, self.graph, self._st.x)
@@ -980,6 +993,8 @@ class Stream:
         self._recall_prediction = None
         self._recall_pending = None
         self._last_recall_rewired = 0
+        if self._voluntary_recall is not None and self.use_focus:
+            self.focus.spend(0.25)
         if self._voluntary_recall is not None and len(self._voluntary_recall.path) > 1:
             # Reconsolidate the recalled path: the memory is touched, not
             # rewarded. This is the observable consequence of RECALL.

@@ -75,10 +75,21 @@ def test_recall_changes_the_memory_graph():
     print("       recall edges", len(hold.graph), "->", len(rec.graph))
 
 
+def test_focus_is_spent_by_recall():
+    st = _stream()
+    st.use_focus = True
+    st.force_action = RECALL
+    st.landscape.set_noise_amplitude(0.0)
+    st.step()
+    assert st.focus.level < 1.0
+    print("       focus after recall", round(st.focus.level, 3))
+
+
 if __name__ == "__main__":
     test_recall_is_available()
     test_values_start_neutral()
     test_forced_recall_has_a_memory_effect()
     test_hold_does_not_invent_recall()
     test_recall_changes_the_memory_graph()
-    print("\n5/5 passed")
+    test_focus_is_spent_by_recall()
+    print("\n6/6 passed")
