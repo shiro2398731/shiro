@@ -612,14 +612,17 @@ class Stream:
             if int(self._action) != RECALL:
                 self.action_values.observe(int(self._action),
                                            1.0 if self._last_prediction_hit else 0.0)
-            # Recall is credited only when its recalled path's future step arrives.
-            if (self._recall_pending is not None
-                    and int(self._step_count) >= int(self._recall_pending["due"])):
+            # Recall is credited only when one of its recalled regions is
+            # actually reached before the horizon expires.
+            if self._recall_pending is not None:
                 _actual = self.detector.current_attractor
-                _hit = (_actual is not None
-                        and int(_actual) == int(self._recall_pending["prediction"]))
-                self.action_values.observe(RECALL, 1.0 if _hit else 0.0)
-                self._recall_pending = None
+                if (_actual is not None
+                        and int(_actual) in self._recall_pending["targets"]):
+                    self._recall_pending["hit"] = True
+                if int(self._step_count) >= int(self._recall_pending["due"]):
+                    self.action_values.observe(
+                        RECALL, 1.0 if self._recall_pending["hit"] else 0.0)
+                    self._recall_pending = None
 
         # ── 存在锚（2026-11-18 09:00）────────────────────────────
         #
@@ -977,8 +980,10 @@ class Stream:
             self._recall_prediction = int(self._voluntary_recall.path[1])
             _horizon = min(4, len(self._voluntary_recall.path) - 1)
             self._recall_pending = {
-                "prediction": int(self._voluntary_recall.path[_horizon]),
+                "targets": set(int(x) for x in
+                               self._voluntary_recall.path[1:1 + _horizon]),
                 "due": int(self._step_count) + _horizon,
+                "hit": False,
             }
         return self._voluntary_recall
 
