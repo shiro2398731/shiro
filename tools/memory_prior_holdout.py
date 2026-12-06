@@ -77,6 +77,7 @@ def _top1_current(rows) -> float:
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--forced-leave", action="store_true")
+    ap.add_argument("--prequential", action="store_true")
     args = ap.parse_args()
     st = Stream()
     assert persist.load_l5(st, name=FIXTURE.name)
@@ -99,6 +100,32 @@ def main() -> int:
                          "prior": prior,
                          "actual": int(actual)})
     n = len(rows)
+    if args.prequential:
+        # Predictions were made before each update; no train/test reuse.
+        self_only = _top1(rows, 1.0)
+        prior_only = _top1(rows, 0.0)
+        mixture = _top1(rows, 0.5)
+        current_only = _top1_current(rows)
+        coverage = sum(1 for r in rows if r["actual"] in r["prior"]) / n
+        out = {
+            "condition": "forced_leave" if args.forced_leave else "natural",
+            "protocol": "pre_quential",
+            "n": n,
+            "lambda_fixed": 0.5,
+            "top1_persistence_baseline": round(current_only, 4),
+            "top1_self_model_only": round(self_only, 4),
+            "top1_prior_only": round(prior_only, 4),
+            "top1_mixture": round(mixture, 4),
+            "effect_size_pp_mixture_minus_self": round(100 * (mixture - self_only), 2),
+            "prior_coverage": round(coverage, 4),
+        }
+        dest = pathlib.Path(
+            f"data/exp/memory_prior_prequential_{out['condition']}.json")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return 0
+
     cut = int(n * 0.7)
     train, test = rows[:cut], rows[cut:]
     grid = [i / 100.0 for i in range(101)]
