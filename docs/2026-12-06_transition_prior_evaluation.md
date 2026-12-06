@@ -40,11 +40,12 @@ Transition coverage 0.9958; top-5 0.9958 (no benefit beyond top-1).
 
 Epsilon-greedy behavior policy (ε=0.1), 5 seeds:
 
-- gate − persistence effect: +0.56, +18.08, +2.84, +24.92, +1.52 pp;
-- McNemar p < 0.01 in each seed;
-- effect magnitude tracked the observed change rate (218–1846 changes).
-- Across-seed mean 9.58 pp, SD 11.17, t-based 95% CI (−4.29, 23.45);
-  the CI includes 0, so the behavior-policy advantage is not stable across seeds.
+- gate − persistence effect: 13 seeds, +0.44 to +24.92 pp,
+  mean 10.16, SD 9.38, t-based 95% CI (4.49, 15.83);
+- effect size and observed change count correlate r=0.9926; the advantage
+  is almost entirely explained by the change base rate, not a fixed gain;
+- McNemar p < 0.01 in each seed.
+
 
 Probability metrics (1200-step natural / forced conditions):
 
