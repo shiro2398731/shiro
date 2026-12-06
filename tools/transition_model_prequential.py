@@ -56,6 +56,7 @@ def main() -> int:
     hits = {"persistence": 0, "self_model": 0, "transition": 0,
             "mixture": 0}
     coverage = 0
+    top5_transition = 0
     for _ in range(1200):
         cur = st.detector.current_attractor
         if cur is None:
@@ -77,6 +78,8 @@ def main() -> int:
             hits["transition"] += _top1(trans_pred, actual)
             hits["mixture"] += _top1(mix_pred, actual)
             coverage += int(int(actual) in trans_scores)
+            _ranked = sorted(trans_scores.items(), key=lambda kv: -kv[1])[:5]
+            top5_transition += int(any(int(z) == int(actual) for z, _ in _ranked))
         model.update(prev, cur, actual)
         prev = cur
     out = {
@@ -92,6 +95,7 @@ def main() -> int:
         "effect_size_pp_transition_minus_self":
             round(100 * (hits["transition"] - hits["self_model"]) / n, 2) if n else None,
         "coverage_transition": round(coverage / n, 4) if n else None,
+        "top5_transition": round(top5_transition / n, 4) if n else None,
     }
     dest = pathlib.Path(
         f"data/exp/transition_model_prequential_{out['condition']}.json")
