@@ -194,6 +194,10 @@ def main() -> int:
         "predicted_change_rate": round(pred_changes / n, 4) if n else None,
         "change_detection_precision": round(tp / (tp + fp), 4) if (tp + fp) else None,
         "change_detection_recall": round(tp / (tp + fn), 4) if (tp + fn) else None,
+        "change_detection_mcc": (round(
+            (tp * tn - fp * fn) /
+            math.sqrt(float((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn))), 4)
+            if (tp + fp) and (tp + fn) and (tn + fp) and (tn + fn) else None),
         "brier_score_change": round(brier / n, 6) if n else None,
         "ece_change_10bins": round(_ece(calibration_pairs, 10), 6),
         "top1_persistence": round(hits["persistence"] / n, 4) if n else None,
