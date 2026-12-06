@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import pathlib
 import sys
 
@@ -28,6 +29,31 @@ if not FIXTURE.exists():
 
 def _top1(pred, actual) -> int:
     return int(pred is not None and actual is not None and int(pred) == int(actual))
+
+
+def _distribution_loss(scores, actual, candidate_pool):
+    """Multiclass Brier and log-loss with a small smoothing floor."""
+    if actual is None:
+        return None, None
+    z = int(actual)
+    pool = set(int(x) for x in candidate_pool)
+    pool.add(z)
+    p = {}
+    for u in pool:
+        p[u] = float(scores.get(u, 0.0))
+    total = sum(p.values())
+    if total <= 0:
+        p = {u: 1.0 / len(pool) for u in pool}
+    else:
+        p = {u: v / total for u, v in p.items()}
+    floor = 1e-6
+    p_actual = max(floor, p.get(z, 0.0))
+    brier = 0.0
+    for u in pool:
+        y = 1.0 if u == z else 0.0
+        brier += (p[u] - y) ** 2
+    logloss = -math.log(p_actual)
+    return brier, logloss
 
 
 def _mix(a, b, weight_a: float):
@@ -57,6 +83,9 @@ def main() -> int:
             "mixture": 0}
     coverage = 0
     top5_transition = 0
+    brier_transition = 0.0
+    logloss_transition = 0.0
+    loss_n = 0
     for _ in range(1200):
         cur = st.detector.current_attractor
         if cur is None:
@@ -80,6 +109,12 @@ def main() -> int:
             coverage += int(int(actual) in trans_scores)
             _ranked = sorted(trans_scores.items(), key=lambda kv: -kv[1])[:5]
             top5_transition += int(any(int(z) == int(actual) for z, _ in _ranked))
+            _b, _l = _distribution_loss(trans_scores, actual,
+                                        list(trans_scores.keys()))
+            if _b is not None:
+                brier_transition += _b
+                logloss_transition += _l
+                loss_n += 1
         model.update(prev, cur, actual)
         prev = cur
     out = {
@@ -96,6 +131,10 @@ def main() -> int:
             round(100 * (hits["transition"] - hits["self_model"]) / n, 2) if n else None,
         "coverage_transition": round(coverage / n, 4) if n else None,
         "top5_transition": round(top5_transition / n, 4) if n else None,
+        "brier_transition": (round(brier_transition / loss_n, 6)
+                             if loss_n else None),
+        "logloss_transition": (round(logloss_transition / loss_n, 6)
+                               if loss_n else None),
     }
     dest = pathlib.Path(
         f"data/exp/transition_model_prequential_{out['condition']}.json")
