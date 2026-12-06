@@ -121,7 +121,8 @@ def main() -> int:
         "effect_size_pp_mixture_minus_self": round(100 * (mixture - self_only), 2),
         "prior_coverage_test": round(coverage, 4),
     }
-    dest = pathlib.Path("data/exp/memory_prior_holdout.json")
+    dest = pathlib.Path(
+        f"data/exp/memory_prior_holdout_{out['condition']}.json")
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(out, ensure_ascii=False, indent=2))
