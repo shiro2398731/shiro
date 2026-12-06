@@ -9,6 +9,7 @@ import json
 import math
 import pathlib
 import sys
+import argparse
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -51,7 +52,11 @@ def wilson(k, n):
 
 
 def main() -> int:
-    path = pathlib.Path("data/exp/natural_transitions_pilot.jsonl")
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--input", default="data/exp/natural_transitions_pilot.jsonl")
+    ap.add_argument("--out", default="data/exp/natural_conditional.json")
+    args = ap.parse_args()
+    path = pathlib.Path(args.input)
     if not path.exists():
         raise SystemExit("no collected transitions")
     model = InterpolatedTransitionModel(kappa=5.0)
@@ -95,7 +100,7 @@ def main() -> int:
         "ci95_conditional_self": wilson(ch["self_model"], changes),
         "ci95_conditional_transition": wilson(ch["transition"], changes),
     }
-    dest = pathlib.Path("data/exp/natural_conditional.json")
+    dest = pathlib.Path(args.out)
     dest.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(out, ensure_ascii=False, indent=2))
     return 0

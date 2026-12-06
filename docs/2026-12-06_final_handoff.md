@@ -124,6 +124,21 @@ Transition conditional CI (0.8565, 0.9147). Full pre-quential on all 100
 seeds: transition 0.8811 vs kNN 0.8822, SR 0.2278. Learning curve on
 conditional transition top-1: 0.8111 (10 seeds) to 0.8811 (100 seeds).
 
+Out-of-sample validation on 100 new seeds (4101-4200; frozen train):
+
+- transition top-1 0.9900, conditional 0.8889, Wilson CI (0.8667, 0.9078);
+- kNN 0.9850 top-1, conditional 0.8889;
+- SR 0.9550 top-1, conditional 0.2222;
+- persistence 0.9550, conditional 0.0.
+
+Long stationary natural trajectory (seed 4501, 20,000 steps):
+
+- 9 observed changes, change rate 0.00045;
+- transition conditional 0.3333, Wilson CI (0.1206, 0.6458);
+- persistence top-1 0.9996; the stationary trajectory cannot estimate a
+  conditional top-1. The multi-init result does not transfer to this setting.
+
+
 
 ## Verification
 
