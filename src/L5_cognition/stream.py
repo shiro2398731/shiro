@@ -166,6 +166,7 @@ class Stream:
         self.use_transition_model = False
         self.change_gate = OnlineLogisticGate(6, lr=0.1)
         self.use_change_gate = False
+        self.change_gate_threshold = 0.5
         self._since_change = 0
         self._last_change_prob = None
         self._prev_symbol = None
@@ -787,7 +788,8 @@ class Stream:
                             prevprev, prev, _scores, _trans_pred, predicted)
                         _p_change = self.change_gate.predict_proba(_gate_x)
                         self._last_change_prob = float(_p_change)
-                        if _p_change >= 0.5 and _trans_pred is not None:
+                        if (_p_change >= self.change_gate_threshold
+                                and _trans_pred is not None):
                             predicted = _trans_pred
                     elif _trans_pred is not None:
                         predicted = _trans_pred
