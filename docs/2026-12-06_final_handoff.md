@@ -60,6 +60,11 @@ Bayesian model averaging (persistence/self-model/transition; pre-quential):
   The posterior chooses persistence under the natural policy; the transition
   model is not selected as useful there.
 
+Successor representation (TD SR; alpha=0.1, gamma=0.9; pre-quential):
+natural top-1 0.9908, below persistence 0.9925 (effect -0.17 pp);
+forced-LEAVE 0.8375, below the transition model 0.9858. A different memory
+mechanism did not change the natural-policy conclusion.
+
 ## Limits
 
 - The natural policy has too few changes for a conditional top-1 estimate.
