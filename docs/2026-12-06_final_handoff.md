@@ -65,6 +65,22 @@ natural top-1 0.9908, below persistence 0.9925 (effect -0.17 pp);
 forced-LEAVE 0.8375, below the transition model 0.9858. A different memory
 mechanism did not change the natural-policy conclusion.
 
+Controlled POMDP A (high change + observation aliasing; 20,000 transitions;
+7,481 observed changes; not live):
+
+| predictor | top-1 |
+|---|---:|
+| persistence | 0.6260 |
+| transition model | 0.6669 |
+| TD SR | 0.3681 |
+| episodic kNN | 0.6341 |
+
+Transition conditional top-1 on changes 0.7705, Wilson 95% CI
+(0.7608, 0.7799). Under A, B has enough changes for a conditional estimate;
+C shows the transition model is better than SR/kNN on this task. The opposite
+ordering in the natural-policy condition is a task/distribution difference,
+not evidence that every memory mechanism helps.
+
 ## Limits
 
 - The natural policy has too few changes for a conditional top-1 estimate.
