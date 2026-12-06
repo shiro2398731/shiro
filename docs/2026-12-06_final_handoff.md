@@ -52,6 +52,14 @@ Epsilon-greedy behavior policy (epsilon=0.1), 13 seeds:
 Probability metrics (natural): transition Brier 0.0126/log-loss 0.0490 vs
 persistence 0.0150/0.1036. Probability quality is better; top-1 is not.
 
+Bayesian model averaging (persistence/self-model/transition; pre-quential):
+
+- natural: final posterior [0.9996, 0.0, 0.0004]; BMA top-1 0.9925,
+  equal to persistence; effect 0.0 pp.
+- forced-LEAVE: final posterior [0.0, 0.0, 1.0]; BMA top-1 0.9867.
+  The posterior chooses persistence under the natural policy; the transition
+  model is not selected as useful there.
+
 ## Limits
 
 - The natural policy has too few changes for a conditional top-1 estimate.
