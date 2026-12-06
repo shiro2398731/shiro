@@ -32,6 +32,7 @@ from .focus import Focus
 from .growth import GrowthNeed
 from .change_gate import OnlineLogisticGate
 from .memory_prior import MemoryPrior
+from .episodic_knn import EpisodicKNN
 from .transition_model import InterpolatedTransitionModel
 from .recall_guidance import recalled_strength, recalled_target
 from .landscape import Landscape
@@ -167,6 +168,8 @@ class Stream:
         self.change_gate = OnlineLogisticGate(6, lr=0.1)
         self.use_change_gate = False
         self.change_gate_threshold = 0.5
+        self.episodic_knn = EpisodicKNN()
+        self.use_episodic_knn = False
         self._since_change = 0
         self._last_change_prob = None
         self._prev_symbol = None
@@ -793,6 +796,10 @@ class Stream:
                             predicted = _trans_pred
                     elif _trans_pred is not None:
                         predicted = _trans_pred
+                elif self.use_episodic_knn:
+                    _knn_pred = self.episodic_knn.predict(prevprev, prev)
+                    if _knn_pred is not None:
+                        predicted = _knn_pred
                 if predicted is None and self.use_memory_prior:
                     _prior_top = self.memory_prior.peak()
                     if _prior_top is not None:
@@ -807,6 +814,8 @@ class Stream:
                     self._last_prediction_hit = _pred_hit
                 self.transition_model.update(prevprev, prev, _cur_uid)
                 self.self_model.observe(prev, _cur_uid)
+                if self.use_episodic_knn:
+                    self.episodic_knn.update(prevprev, prev, _cur_uid)
                 if self.use_change_gate and _gate_x is not None:
                     _changed = int(int(_cur_uid) != int(prev))
                     self.change_gate.update(_gate_x, _changed)

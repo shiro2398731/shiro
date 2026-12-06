@@ -138,6 +138,13 @@ Long stationary natural trajectory (seed 4501, 20,000 steps):
 - persistence top-1 0.9996; the stationary trajectory cannot estimate a
   conditional top-1. The multi-init result does not transfer to this setting.
 
+Stream integration (optional, default off): transition, change gate, and
+episodic kNN prediction sources were added and A/B tested. Transition lowered
+self_gain (0.8736 to 0.8124); change gate lowered it (0.865 to 0.852); kNN
+produced identical actions/self_gain (0.8088) and was not enabling a new
+prediction. None was enabled by default.
+
+
 
 
 ## Verification
