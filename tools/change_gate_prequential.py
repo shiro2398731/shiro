@@ -183,6 +183,7 @@ def main() -> int:
                        if args.epsilon > 0 else
                        (f"natural_seed_{args.seed}" if args.seed != 2601
                         else "natural")))
+    condition = f"{condition}_t{args.threshold:g}"
     out = {
         "protocol": "pre_quential",
         "condition": condition,
