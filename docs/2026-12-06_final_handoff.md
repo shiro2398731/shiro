@@ -110,6 +110,21 @@ conditional result under natural-policy transitions, but the data come from
 many independent initializations (mostly initial transients), not one long
 stationary live run. It should not be reported as a live natural-policy gain.
 
+Cross-seed validation (first 50 seeds train, last 50 seeds frozen test):
+
+| predictor | top-1 | conditional top-1 |
+|---|---:|---:|
+| persistence | 0.9550 | 0.0 |
+| self-model | 0.9650 | 0.3333 |
+| transition | 0.9900 | 0.8889 |
+| TD SR | 0.9550 | 0.2222 |
+| episodic kNN | 0.9850 | 0.8889 |
+
+Transition conditional CI (0.8565, 0.9147). Full pre-quential on all 100
+seeds: transition 0.8811 vs kNN 0.8822, SR 0.2278. Learning curve on
+conditional transition top-1: 0.8111 (10 seeds) to 0.8811 (100 seeds).
+
+
 ## Verification
 
 - Full suite: 114/114 at last run.
