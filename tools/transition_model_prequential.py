@@ -86,6 +86,10 @@ def main() -> int:
     brier_transition = 0.0
     logloss_transition = 0.0
     loss_n = 0
+    brier_persistence = 0.0
+    logloss_persistence = 0.0
+    brier_self = 0.0
+    logloss_self = 0.0
     for _ in range(1200):
         cur = st.detector.current_attractor
         if cur is None:
@@ -115,6 +119,16 @@ def main() -> int:
                 brier_transition += _b
                 logloss_transition += _l
                 loss_n += 1
+            _bp, _lp = _distribution_loss({int(cur): 1.0}, actual, [int(cur)])
+            _bs, _ls = (_distribution_loss({int(self_pred): 1.0}, actual,
+                                           [int(self_pred)])
+                        if self_pred is not None else (None, None))
+            if _bp is not None:
+                brier_persistence += _bp
+                logloss_persistence += _lp
+            if _bs is not None:
+                brier_self += _bs
+                logloss_self += _ls
         model.update(prev, cur, actual)
         prev = cur
     out = {
@@ -134,6 +148,14 @@ def main() -> int:
         "brier_transition": (round(brier_transition / loss_n, 6)
                              if loss_n else None),
         "logloss_transition": (round(logloss_transition / loss_n, 6)
+                               if loss_n else None),
+        "brier_persistence": (round(brier_persistence / loss_n, 6)
+                              if loss_n else None),
+        "logloss_persistence": (round(logloss_persistence / loss_n, 6)
+                                if loss_n else None),
+        "brier_self_model": (round(brier_self / loss_n, 6)
+                             if loss_n else None),
+        "logloss_self_model": (round(logloss_self / loss_n, 6)
                                if loss_n else None),
     }
     dest = pathlib.Path(
