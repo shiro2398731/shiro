@@ -29,6 +29,7 @@ from typing import Optional
 from .dynamics import DynamicState, Dynamics
 from .focus import Focus
 from .growth import GrowthNeed
+from .memory_prior import MemoryPrior
 from .recall_guidance import recalled_strength, recalled_target
 from .landscape import Landscape
 from .terrain import StateSpace
@@ -156,6 +157,8 @@ class Stream:
         self._last_prediction_hit: bool = False
         self.action_values = ActionValues((HOLD, LEAVE, RECALL))
         self.use_action_values = False
+        self.memory_prior = MemoryPrior()
+        self._memory_prior_used: Optional[int] = None
         self.focus = Focus()
         self.use_focus = False
         self._recent_recall_targets: list[int] = []
@@ -735,6 +738,11 @@ class Stream:
             prev, self._last_symbol = self._last_symbol, _cur_uid
             if prev is not None:
                 predicted = self.self_model.predict(prev)
+                if predicted is None:
+                    _prior_top = self.memory_prior.peak()
+                    if _prior_top is not None:
+                        predicted = _prior_top
+                        self._memory_prior_used = _prior_top
                 if predicted is not None:
                     self.self_gain.observe(predicted == _cur_uid)
                     self._last_prediction_hit = bool(predicted == _cur_uid)
@@ -745,6 +753,8 @@ class Stream:
         self._last_recall = self.recaller.by_cue(
             self.landscape.state_space, self.graph, self._st.x
         )
+        self.memory_prior.step()
+        self.memory_prior.update(self._last_recall)
 
         # L4: recompute the tension field for the next step.
         #

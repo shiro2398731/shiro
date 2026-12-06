@@ -52,6 +52,12 @@ def snapshot(stream) -> dict:
         "recall_rewired": int(getattr(stream, "_last_recall_rewired", 0)),
         "focus": round(float(getattr(getattr(stream, "focus", None),
                                     "level", 0.0)), 4),
+        "memory_prior_top": getattr(getattr(stream, "memory_prior", None),
+                                    "peak", lambda: None)(),
+        "memory_prior_hit": bool(getattr(
+            getattr(stream, "memory_prior", None), "hit", lambda _x: False)(
+                getattr(stream, "detector", None) and
+                getattr(stream.detector, "current_attractor", None))),
         "action_values": ({str(k): round(float(v), 5)
                            for k, v in getattr(
                                getattr(stream, "action_values", None),
