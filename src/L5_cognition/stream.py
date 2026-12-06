@@ -170,6 +170,8 @@ class Stream:
         self.change_gate_threshold = 0.5
         self.episodic_knn = EpisodicKNN()
         self.use_episodic_knn = False
+        self.use_memory_target = False
+        self._last_memory_target: Optional[int] = None
         self._since_change = 0
         self._last_change_prob = None
         self._prev_symbol = None
@@ -1199,6 +1201,12 @@ class Stream:
         recall_candidate = None
         if self._leave_target is None:
             self._last_recall_target = None
+        if self.use_memory_target and self._leave_target is None:
+            _mp = self.transition_model.best_next(self._prev_symbol, node)
+            if (_mp is not None and int(_mp) != int(node)
+                    and space.uid_row().get(int(_mp)) is not None):
+                self._leave_target = int(_mp)
+                self._last_memory_target = int(_mp)
         if self._leave_target is None and self.use_recall_guidance:
             _rt = recalled_target(self._last_recall, attrs, node,
                                   avoid=self._recent_recall_targets)
