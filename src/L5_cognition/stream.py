@@ -19,6 +19,7 @@ exposed, not by convention.
 from __future__ import annotations
 
 import collections
+import math
 import os
 
 import numpy as np
@@ -29,6 +30,7 @@ from typing import Optional
 from .dynamics import DynamicState, Dynamics
 from .focus import Focus
 from .growth import GrowthNeed
+from .change_gate import OnlineLogisticGate
 from .memory_prior import MemoryPrior
 from .transition_model import InterpolatedTransitionModel
 from .recall_guidance import recalled_strength, recalled_target
@@ -162,6 +164,10 @@ class Stream:
         self.use_memory_prior = True
         self.transition_model = InterpolatedTransitionModel()
         self.use_transition_model = False
+        self.change_gate = OnlineLogisticGate(6, lr=0.1)
+        self.use_change_gate = False
+        self._since_change = 0
+        self._last_change_prob = None
         self._prev_symbol = None
         self._memory_prior_used: Optional[int] = None
         self.focus = Focus()
@@ -490,6 +496,34 @@ class Stream:
             applied += 1
         return applied
 
+    def _change_features(self, prevprev, prev, scores, trans_pred,
+                         self_pred) -> list[float]:
+        """Features for the online change gate; all are available before the transition."""
+        if scores:
+            _total = 0.0
+            _best = 0.0
+            for _q in scores.values():
+                _total += float(_q)
+                if float(_q) > _best:
+                    _best = float(_q)
+            _ent = 0.0
+            if _total > 0:
+                for _q in scores.values():
+                    _p = float(_q) / _total
+                    if _p > 0:
+                        _ent -= _p * math.log(_p)
+                if len(scores) > 1:
+                    _ent /= math.log(len(scores))
+            _conf = _best / _total if _total > 0 else 0.0
+            _support = len(scores)
+        else:
+            _conf, _ent, _support = 0.0, 0.0, 0
+        _agree = (1.0 if (trans_pred is not None and self_pred is not None
+                          and int(trans_pred) == int(self_pred)) else 0.0)
+        return [1.0, math.log1p(float(self._since_change)),
+                float(_conf), float(_ent), math.log1p(float(_support)),
+                float(_agree)]
+
     def step(self) -> Optional[Transition]:
         """
         Advance one integration step.
@@ -744,9 +778,18 @@ class Stream:
             prevprev = self._prev_symbol
             if prev is not None:
                 predicted = self.self_model.predict(prev)
-                if self.use_transition_model and prevprev is not None:
+                _gate_x = None
+                if self.use_change_gate or self.use_transition_model:
+                    _scores = self.transition_model.predict(prevprev, prev)
                     _trans_pred = self.transition_model.best_next(prevprev, prev)
-                    if _trans_pred is not None:
+                    if self.use_change_gate:
+                        _gate_x = self._change_features(
+                            prevprev, prev, _scores, _trans_pred, predicted)
+                        _p_change = self.change_gate.predict_proba(_gate_x)
+                        self._last_change_prob = float(_p_change)
+                        if _p_change >= 0.5 and _trans_pred is not None:
+                            predicted = _trans_pred
+                    elif _trans_pred is not None:
                         predicted = _trans_pred
                 if predicted is None and self.use_memory_prior:
                     _prior_top = self.memory_prior.peak()
@@ -762,6 +805,10 @@ class Stream:
                     self._last_prediction_hit = _pred_hit
                 self.transition_model.update(prevprev, prev, _cur_uid)
                 self.self_model.observe(prev, _cur_uid)
+                if self.use_change_gate and _gate_x is not None:
+                    _changed = int(int(_cur_uid) != int(prev))
+                    self.change_gate.update(_gate_x, _changed)
+                    self._since_change = 0 if _changed else self._since_change + 1
                 self._prev_symbol = prev
 
         # L3: which attractors the current state co-activates.
