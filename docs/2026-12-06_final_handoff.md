@@ -91,6 +91,25 @@ that every memory mechanism helps.
   self_gain (0.8736 to 0.8124); it is not enabled.
 - No evidence for a natural-policy gain.
 
+## B: natural-policy transition collection
+
+100 independent seeds x 200 steps from the same fixture (natural policy only,
+no forced action): 20,000 transitions, 900 observed changes (4.5%).
+
+Pre-quential:
+
+| predictor | top-1 |
+|---|---:|
+| persistence | 0.9550 |
+| first-order Markov self-model | 0.9648 |
+| transition model | 0.9894 |
+
+Conditional top-1 on changes: transition **0.8811**, Wilson 95% CI
+(0.8583, 0.9007); self-model 0.3322, CI (0.3022, 0.3637). This is a positive
+conditional result under natural-policy transitions, but the data come from
+many independent initializations (mostly initial transients), not one long
+stationary live run. It should not be reported as a live natural-policy gain.
+
 ## Verification
 
 - Full suite: 114/114 at last run.
