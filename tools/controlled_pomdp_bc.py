@@ -35,6 +35,34 @@ def _obs(latent: int) -> int:
     return int(latent) // 2
 
 
+class FirstOrderMarkov:
+    """First-order Markov self-model baseline: p(next | current)."""
+
+    def __init__(self):
+        self.counts: dict[int, dict[int, int]] = {}
+
+    def predict(self, cur):
+        if cur is None:
+            return None
+        row = self.counts.get(int(cur))
+        if not row:
+            return None
+        best = None
+        best_q = -1
+        for z, q in row.items():
+            if q > best_q:
+                best = int(z)
+                best_q = int(q)
+        return best
+
+    def update(self, cur, nxt) -> None:
+        if cur is None or nxt is None:
+            return
+        c, z = int(cur), int(nxt)
+        self.counts.setdefault(c, {})
+        self.counts[c][z] = self.counts[c].get(z, 0) + 1
+
+
 class EpisodicKNN:
     """Episodic memory with exact context distance and recency window."""
 
@@ -94,8 +122,11 @@ def main() -> int:
     transition = InterpolatedTransitionModel(kappa=3.0)
     sr = SuccessorRepresentation(alpha=0.1, gamma=0.9)
     knn = EpisodicKNN()
-    hits = {"persistence": 0, "transition": 0, "sr": 0, "knn": 0}
-    change_hits = {"persistence": 0, "transition": 0, "sr": 0, "knn": 0}
+    self_model = FirstOrderMarkov()
+    hits = {"persistence": 0, "self_model": 0, "transition": 0,
+            "sr": 0, "knn": 0}
+    change_hits = {"persistence": 0, "self_model": 0, "transition": 0,
+                   "sr": 0, "knn": 0}
     n = 0
     changes = 0
     for _ in range(N):
@@ -107,20 +138,24 @@ def main() -> int:
         p_trans = transition.best_next(prev_obs, cur_obs)
         p_sr = sr.predict(cur_obs)
         p_knn = knn.predict(prev_obs, cur_obs)
+        p_self = self_model.predict(cur_obs)
         if actual is not None:
             n += 1
             y_change = int(actual != cur_obs)
             changes += y_change
             hits["persistence"] += int(cur_obs == actual)
+            hits["self_model"] += int(p_self == actual)
             hits["transition"] += int(p_trans == actual)
             hits["sr"] += int(p_sr == actual)
             hits["knn"] += int(p_knn == actual)
             if y_change:
                 change_hits["persistence"] += int(cur_obs == actual)
+                change_hits["self_model"] += int(p_self == actual)
                 change_hits["transition"] += int(p_trans == actual)
                 change_hits["sr"] += int(p_sr == actual)
                 change_hits["knn"] += int(p_knn == actual)
         transition.update(prev_obs, cur_obs, actual)
+        self_model.update(cur_obs, actual)
         sr.update(cur_obs, actual)
         knn.update(prev_obs, cur_obs, actual)
         prev_obs, cur_obs = cur_obs, actual
@@ -131,6 +166,7 @@ def main() -> int:
         "n_observed_changes": changes,
         "change_rate": round(changes / n, 4),
         "top1_persistence": round(hits["persistence"] / n, 4),
+        "top1_self_model": round(hits["self_model"] / n, 4),
         "top1_transition_model": round(hits["transition"] / n, 4),
         "top1_successor_representation": round(hits["sr"] / n, 4),
         "top1_episodic_knn": round(hits["knn"] / n, 4),
@@ -142,12 +178,16 @@ def main() -> int:
             round(100 * (hits["knn"] - hits["persistence"]) / n, 2),
         "conditional_top1_transition":
             round(change_hits["transition"] / changes, 4),
+        "conditional_top1_self_model":
+            round(change_hits["self_model"] / changes, 4),
         "conditional_top1_sr":
             round(change_hits["sr"] / changes, 4),
         "conditional_top1_knn":
             round(change_hits["knn"] / changes, 4),
         "ci95_transition_on_changes":
             _wilson(change_hits["transition"], changes),
+        "ci95_self_model_on_changes":
+            _wilson(change_hits["self_model"], changes),
         "ci95_sr_on_changes":
             _wilson(change_hits["sr"], changes),
         "ci95_knn_on_changes":

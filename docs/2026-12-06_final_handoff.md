@@ -71,15 +71,17 @@ Controlled POMDP A (high change + observation aliasing; 20,000 transitions;
 | predictor | top-1 |
 |---|---:|
 | persistence | 0.6260 |
+| first-order Markov self-model | 0.6256 |
 | transition model | 0.6669 |
 | TD SR | 0.3681 |
 | episodic kNN | 0.6341 |
 
 Transition conditional top-1 on changes 0.7705, Wilson 95% CI
-(0.7608, 0.7799). Under A, B has enough changes for a conditional estimate;
-C shows the transition model is better than SR/kNN on this task. The opposite
-ordering in the natural-policy condition is a task/distribution difference,
-not evidence that every memory mechanism helps.
+(0.7608, 0.7799); self-model conditional top-1 0.0004, CI (0.0001, 0.0012).
+Under A, B has enough changes for a conditional estimate; C shows the
+transition model is better than SR/kNN on this task. The opposite ordering in
+the natural-policy condition is a task/distribution difference, not evidence
+that every memory mechanism helps.
 
 ## Limits
 
