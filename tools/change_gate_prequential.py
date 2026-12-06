@@ -57,17 +57,34 @@ def _top1(pred, actual) -> int:
     return int(pred is not None and actual is not None and int(pred) == int(actual))
 
 
+def _wilson(k: int, n: int, z: float = 1.96):
+    """95% Wilson score interval for a binomial proportion."""
+    if n <= 0:
+        return None
+    p = k / n
+    denom = 1.0 + z * z / n
+    centre = (p + z * z / (2 * n)) / denom
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denom
+    return (round(max(0.0, centre - half), 4),
+            round(min(1.0, centre + half), 4))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--forced-leave", action="store_true")
     ap.add_argument("--threshold", type=float, default=0.5)
+    ap.add_argument("--steps", type=int, default=1200)
+    ap.add_argument("--epsilon", type=float, default=0.0,
+                    help="epsilon-greedy behavior policy for evaluation only")
+    ap.add_argument("--seed", type=int, default=2601)
     args = ap.parse_args()
     st = Stream()
     assert persist.load_l5(st, name=FIXTURE.name)
     st.use_growth_drive = False
     if args.forced_leave:
         st.force_action = 1
-    st.rng = np.random.default_rng(2601)
+    st.rng = np.random.default_rng(args.seed)
+    policy_rng = np.random.default_rng(args.seed + 1)
     model = InterpolatedTransitionModel(kappa=5.0)
     gate = OnlineLogisticGate(N_FEATURES, lr=0.1)
     prev = None
@@ -82,7 +99,9 @@ def main() -> int:
     change_n = 0
     change_hits = {"persistence": 0, "self_model": 0,
                    "transition": 0, "gate": 0}
-    for _ in range(1200):
+    mcn_b = 0
+    mcn_c = 0
+    for _ in range(args.steps):
         cur = st.detector.current_attractor
         if cur is None:
             st.landscape.set_noise_amplitude(0.02 * st.exploration_gain)
@@ -97,6 +116,11 @@ def main() -> int:
         chosen = trans_pred if p_change >= args.threshold else cur
         if p_change >= args.threshold:
             pred_changes += 1
+        if args.epsilon > 0.0:
+            if policy_rng.random() < args.epsilon:
+                st.force_action = int(policy_rng.integers(0, 3))
+            else:
+                st.force_action = None
         st.landscape.set_noise_amplitude(0.02 * st.exploration_gain)
         st.step()
         actual = st.detector.current_attractor
@@ -118,6 +142,12 @@ def main() -> int:
             hits["self_model"] += _top1(self_pred, actual)
             hits["transition"] += _top1(trans_pred, actual)
             hits["gate"] += _top1(chosen, actual)
+            _p_correct = _top1(cur, actual)
+            _g_correct = _top1(chosen, actual)
+            if _g_correct and not _p_correct:
+                mcn_b += 1
+            elif _p_correct and not _g_correct:
+                mcn_c += 1
             if y_change:
                 change_n += 1
                 change_hits["persistence"] += _top1(cur, actual)
@@ -128,9 +158,15 @@ def main() -> int:
             since_change = since_change + 1 if y_change == 0 else 0
         model.update(prev, cur, actual)
         prev = cur
+    condition = ("forced_leave" if args.forced_leave
+                 else (f"epsilon_{args.epsilon:g}_seed_{args.seed}"
+                       if args.epsilon > 0 else
+                       (f"natural_seed_{args.seed}" if args.seed != 2601
+                        else "natural")))
     out = {
         "protocol": "pre_quential",
-        "condition": "forced_leave" if args.forced_leave else "natural",
+        "condition": condition,
+        "epsilon_behavior_policy": args.epsilon,
         "n": n,
         "gate_threshold": args.threshold,
         "observed_change_rate": round(changes / n, 4) if n else None,
@@ -155,6 +191,21 @@ def main() -> int:
             round(change_hits["transition"] / change_n, 4) if change_n else None,
         "top1_gate_on_changes":
             round(change_hits["gate"] / change_n, 4) if change_n else None,
+        "ci95_transition_on_changes":
+            _wilson(change_hits["transition"], change_n),
+        "ci95_self_model_on_changes":
+            _wilson(change_hits["self_model"], change_n),
+        "ci95_gate_on_changes":
+            _wilson(change_hits["gate"], change_n),
+        "mcnemar_b_gate_only": mcn_b,
+        "mcnemar_c_persistence_only": mcn_c,
+        "mcnemar_chi2": (round((abs(mcn_b - mcn_c) - 1.0) ** 2 /
+                               (mcn_b + mcn_c), 4)
+                         if (mcn_b + mcn_c) else None),
+        "mcnemar_p": (round(math.erfc(math.sqrt(
+            ((abs(mcn_b - mcn_c) - 1.0) ** 2 /
+             (mcn_b + mcn_c)) / 2.0)), 6)
+            if (mcn_b + mcn_c) else None),
     }
     dest = pathlib.Path(
         f"data/exp/change_gate_prequential_{out['condition']}.json")
