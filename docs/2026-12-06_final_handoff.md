@@ -144,6 +144,12 @@ self_gain (0.8736 to 0.8124); change gate lowered it (0.865 to 0.852); kNN
 produced identical actions/self_gain (0.8088) and was not enabling a new
 prediction. None was enabled by default.
 
+Second-order transition model (context prev2/prev1/current, Jelinek-Mercer
+backoff): frozen cross-seed conditional top-1 0.8889, identical to the
+first-order model; full pre-quential 0.8867 vs 0.8850 (+0.17 pp), not a
+material gain. No Stream integration.
+
+
 
 
 
