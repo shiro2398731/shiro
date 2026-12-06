@@ -761,6 +761,8 @@ class Stream:
         self.memory_prior.step()
         if self.use_memory_prior:
             self.memory_prior.update(self._last_recall)
+            self.memory_prior.update_graph(self.graph,
+                                          self.detector.current_attractor)
         # L4: recompute the tension field for the next step.
         #
         # Placed after the graph has been updated. It used to run before

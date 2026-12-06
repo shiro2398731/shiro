@@ -46,6 +46,26 @@ class MemoryPrior:
                           reverse=True)[:self.capacity]
             self.weights = dict(keep)
 
+    def update_graph(self, graph, current_uid) -> None:
+        """Add transition prior p(next | current) from trace-graph edges."""
+        if graph is None or current_uid is None:
+            return
+        try:
+            cur = int(current_uid)
+            neigh = graph.neighbors(cur)
+        except (AttributeError, TypeError, ValueError):
+            return
+        for uid, w in neigh:
+            try:
+                u, v = int(uid), float(w)
+            except (TypeError, ValueError):
+                continue
+            if v <= 0:
+                continue
+            _old = self.weights.get(u, 0.0)
+            if v > _old:
+                self.weights[u] = v
+
     def peak(self):
         if not self.weights:
             return None
