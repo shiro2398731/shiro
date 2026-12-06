@@ -44,6 +44,24 @@ Epsilon-greedy behavior policy (ε=0.1), 5 seeds:
 - McNemar p < 0.01 in each seed;
 - effect magnitude tracked the observed change rate (218–1846 changes).
 
+Probability metrics (1200-step natural / forced conditions):
+
+| metric | natural | forced-LEAVE |
+|---|---:|---:|
+| transition Brier | 0.0126 | 0.0221 |
+| persistence Brier | 0.0150 | 1.7367 |
+| transition log-loss | 0.0490 | 0.0812 |
+| persistence log-loss | 0.1036 | 11.9965 |
+
+The transition model has better probability quality than one-hot baselines,
+but better Brier/log-loss did not translate into higher natural-policy top-1.
+
+Controlled POMDP benchmark (5000 steps; observation aliasing; not live):
+transition 0.6602 vs persistence 0.6300 top-1 (+3.02 pp). This shows the
+mechanism can help when changes/aliasing are frequent; it is not evidence for
+the natural policy.
+
+
 ## Interpretation
 
 - The transition model has high top-1 under forced-LEAVE and under
