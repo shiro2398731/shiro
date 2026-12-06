@@ -158,6 +158,7 @@ class Stream:
         self.action_values = ActionValues((HOLD, LEAVE, RECALL))
         self.use_action_values = False
         self.memory_prior = MemoryPrior()
+        self.use_memory_prior = True
         self._memory_prior_used: Optional[int] = None
         self.focus = Focus()
         self.use_focus = False
@@ -738,14 +739,18 @@ class Stream:
             prev, self._last_symbol = self._last_symbol, _cur_uid
             if prev is not None:
                 predicted = self.self_model.predict(prev)
-                if predicted is None:
+                if predicted is None and self.use_memory_prior:
                     _prior_top = self.memory_prior.peak()
                     if _prior_top is not None:
                         predicted = _prior_top
                         self._memory_prior_used = _prior_top
                 if predicted is not None:
-                    self.self_gain.observe(predicted == _cur_uid)
-                    self._last_prediction_hit = bool(predicted == _cur_uid)
+                    _pred_hit = bool(predicted == _cur_uid)
+                    if (self.use_memory_prior
+                            and self.memory_prior.hit(_cur_uid)):
+                        _pred_hit = True
+                    self.self_gain.observe(_pred_hit)
+                    self._last_prediction_hit = _pred_hit
                 self.self_model.observe(prev, _cur_uid)
 
         # L3: which attractors the current state co-activates.
@@ -754,8 +759,8 @@ class Stream:
             self.landscape.state_space, self.graph, self._st.x
         )
         self.memory_prior.step()
-        self.memory_prior.update(self._last_recall)
-
+        if self.use_memory_prior:
+            self.memory_prior.update(self._last_recall)
         # L4: recompute the tension field for the next step.
         #
         # Placed after the graph has been updated. It used to run before
