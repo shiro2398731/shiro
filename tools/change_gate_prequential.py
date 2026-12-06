@@ -69,6 +69,24 @@ def _wilson(k: int, n: int, z: float = 1.96):
             round(min(1.0, centre + half), 4))
 
 
+def _ece(pairs, bins: int = 10) -> float:
+    """Expected calibration error for p(change) with equal-width bins."""
+    if not pairs:
+        return 0.0
+    buckets = [[] for _ in range(bins)]
+    for p, y in pairs:
+        idx = min(bins - 1, max(0, int(float(p) * bins)))
+        buckets[idx].append((float(p), float(y)))
+    total = float(len(pairs))
+    ece = 0.0
+    for b in buckets:
+        if b:
+            mean_p = sum(x[0] for x in b) / len(b)
+            mean_y = sum(x[1] for x in b) / len(b)
+            ece += (len(b) / total) * abs(mean_p - mean_y)
+    return ece
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--forced-leave", action="store_true")
@@ -101,6 +119,7 @@ def main() -> int:
                    "transition": 0, "gate": 0}
     mcn_b = 0
     mcn_c = 0
+    calibration_pairs = []
     for _ in range(args.steps):
         cur = st.detector.current_attractor
         if cur is None:
@@ -138,6 +157,7 @@ def main() -> int:
             else:
                 tn += 1
             brier += (float(p_change) - float(y_change)) ** 2
+            calibration_pairs.append((float(p_change), float(y_change)))
             hits["persistence"] += _top1(cur, actual)
             hits["self_model"] += _top1(self_pred, actual)
             hits["transition"] += _top1(trans_pred, actual)
@@ -174,6 +194,7 @@ def main() -> int:
         "change_detection_precision": round(tp / (tp + fp), 4) if (tp + fp) else None,
         "change_detection_recall": round(tp / (tp + fn), 4) if (tp + fn) else None,
         "brier_score_change": round(brier / n, 6) if n else None,
+        "ece_change_10bins": round(_ece(calibration_pairs, 10), 6),
         "top1_persistence": round(hits["persistence"] / n, 4) if n else None,
         "top1_self_model": round(hits["self_model"] / n, 4) if n else None,
         "top1_transition_model": round(hits["transition"] / n, 4) if n else None,
