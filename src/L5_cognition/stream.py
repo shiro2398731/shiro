@@ -30,6 +30,7 @@ from .dynamics import DynamicState, Dynamics
 from .focus import Focus
 from .growth import GrowthNeed
 from .memory_prior import MemoryPrior
+from .transition_model import InterpolatedTransitionModel
 from .recall_guidance import recalled_strength, recalled_target
 from .landscape import Landscape
 from .terrain import StateSpace
@@ -159,6 +160,9 @@ class Stream:
         self.use_action_values = False
         self.memory_prior = MemoryPrior()
         self.use_memory_prior = True
+        self.transition_model = InterpolatedTransitionModel()
+        self.use_transition_model = False
+        self._prev_symbol = None
         self._memory_prior_used: Optional[int] = None
         self.focus = Focus()
         self.use_focus = False
@@ -737,8 +741,13 @@ class Stream:
             # prediction produces no error: counting that as a miss would make
             # the gain read "exploration" as "being wrong about myself".
             prev, self._last_symbol = self._last_symbol, _cur_uid
+            prevprev = self._prev_symbol
             if prev is not None:
                 predicted = self.self_model.predict(prev)
+                if self.use_transition_model and prevprev is not None:
+                    _trans_pred = self.transition_model.best_next(prevprev, prev)
+                    if _trans_pred is not None:
+                        predicted = _trans_pred
                 if predicted is None and self.use_memory_prior:
                     _prior_top = self.memory_prior.peak()
                     if _prior_top is not None:
@@ -751,7 +760,9 @@ class Stream:
                         _pred_hit = True
                     self.self_gain.observe(_pred_hit)
                     self._last_prediction_hit = _pred_hit
+                self.transition_model.update(prevprev, prev, _cur_uid)
                 self.self_model.observe(prev, _cur_uid)
+                self._prev_symbol = prev
 
         # L3: which attractors the current state co-activates.
         # Read-only: it does not modify the state space or the graph.
