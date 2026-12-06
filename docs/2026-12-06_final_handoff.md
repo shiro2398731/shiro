@@ -1,0 +1,73 @@
+# Final handoff: episodic-memory prediction (2026-12-06)
+
+All terms are used in the standard AI/cognitive-science sense.
+
+## Question
+
+Does an episodic-memory transition prior improve next-state prediction over
+the persistence and self-model baselines under pre-quential evaluation?
+
+## Implementation
+
+- `src/L5_cognition/transition_model.py`: interpolated transition model
+  (Jelinek-Mercer backoff).
+- `src/L5_cognition/change_gate.py`: online logistic regression for
+  `P(change | features)`.
+- `src/L5_cognition/stream.py`: optional transition prediction source
+  (default off).
+- Tools: `tools/transition_model_prequential.py`,
+  `tools/change_gate_prequential.py`, `tools/synthetic_pomdp_memory.py`.
+
+## Results
+
+Natural policy:
+
+| predictor | top-1 |
+|---|---:|
+| persistence | 0.9925 |
+| self-model | 0.9842 |
+| transition model | 0.9908 |
+| mixture (lambda=0.5) | 0.9917 |
+
+Natural change rate was 0.0075 in 1200 steps; a 20,000-step run still had
+only 9 observed changes. The transition model did not beat persistence.
+
+Forced-LEAVE ablation:
+
+| predictor | top-1 |
+|---|---:|
+| persistence | 0.1317 |
+| transition model | 0.9858 |
+| mixture | 0.9867 |
+
+This is an ablation, not natural behavior.
+
+Epsilon-greedy behavior policy (epsilon=0.1), 13 seeds:
+
+- mean effect 10.16 pp, SD 9.38, t-based 95% CI (4.49, 15.83);
+- effect size correlates with observed change count r=0.9926;
+- the advantage is explained by the change base rate, not a fixed natural
+  gain; the effect range is outside the natural change-rate range.
+
+Probability metrics (natural): transition Brier 0.0126/log-loss 0.0490 vs
+persistence 0.0150/0.1036. Probability quality is better; top-1 is not.
+
+## Limits
+
+- The natural policy has too few changes for a conditional top-1 estimate.
+- Forced-LEAVE and epsilon-greedy are behavior-policy evaluations.
+- The optional Stream prediction source changed actions but lowered
+  self_gain (0.8736 to 0.8124); it is not enabled.
+- No evidence for a natural-policy gain.
+
+## Verification
+
+- Full suite: 114/114 at last run.
+- Live: step guard and health checked; no change to shiro/shiromo.
+- No forced recall, no reward shaping, no health/energy threshold criterion.
+
+## Next options
+
+A. Use a task/environment with frequent state changes.
+B. Collect enough natural changes before fitting conditional models.
+C. Move to a different memory mechanism.
