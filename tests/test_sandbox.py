@@ -30,7 +30,9 @@ def _loaded(warm: int = 60):
     from src.L5_cognition.stream import Stream
 
     st = Stream()
-    if not persist.load_l5(st):
+    fixture = pathlib.Path("data/state/l5_test_fixture.pkl")
+    name = fixture.name if fixture.exists() else "l5.pkl"
+    if not persist.load_l5(st, name=name):
         raise SystemExit("no L5 archive for this test")
     # 2026-11-17 晚：深井 skip 已不需要，`direction` 现在朝最近的另一个区域走。
     for _ in range(warm):
