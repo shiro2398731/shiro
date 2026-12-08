@@ -18,9 +18,15 @@ not an LLM persona.
 ## Observed interaction
 
 - input: `妈妈在吗` -> output: `我在`
+- input: `你是谁` -> output: `小灯`
 - input: `妈妈抱抱` -> output: `妈妈`
 - then input: `抱抱` (unknown at first) -> output: `妈妈`
 - output rows: `data/output/utterances-20261208.jsonl`
+
+A single inbox line can race with previously queued lines; clear
+`data/input/inbox.txt` before a clean test. The expression is consumed on a
+later stream cycle, so a pending line can be overwritten if many inputs arrive
+faster than the stream gate opens.
 
 ## Limits
 
