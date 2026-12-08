@@ -1,0 +1,36 @@
+# Proto-dialogue v0 (2026-12-08)
+
+This is a newborn-level proto-dialogue, not full language understanding and
+not an LLM persona.
+
+## What it does
+
+- P4 reads text from its terminal or `data/input/inbox.txt`.
+- Hearing maps tokens to grounded semantic tags through a small caregiver
+  seed lexicon; it updates associations and leaves an optional pending
+  expression.
+- Expression is consumed only in a later stream cycle when the speech gate
+  allows it. Input never calls speech directly; silence is valid.
+- Unknown tokens that co-occur with known meaning receive provisional
+  associations (fast mapping). Associations persist in
+  `data/state/grounded_language.json`.
+
+## Observed interaction
+
+- input: `妈妈在吗` -> output: `我在`
+- input: `妈妈抱抱` -> output: `妈妈`
+- then input: `抱抱` (unknown at first) -> output: `妈妈`
+- output rows: `data/output/utterances-20261208.jsonl`
+
+## Limits
+
+- Seed vocabulary is small; this is not general comprehension.
+- Expression is short and tag-selected; no grammar or free generation.
+- The speech gate can suppress expressions; no guaranteed reply.
+- No LLM and no prompt-based translator.
+
+## Where to interact
+
+- Type in the P4 terminal, or append a line to `data/input/inbox.txt`.
+- Output appears in P4 stdout (`[P4] say: ...`) and
+  `data/output/utterances-YYYYMMDD.jsonl`.

@@ -50,6 +50,13 @@ from src.common.bus import Bus
 from src.common.types import TextSignalEvent, safe_from_json
 from src.L6_expression.llm_adapter import TemplateAdapter
 from src.L6_expression.encoder import make_encoder
+from src.L6_expression.grounded import GroundedLanguage
+
+for _stream in (_sys.stdout, _sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
 
 INBOX = Path("data/input/inbox.txt")
 HEARTBEAT = Path("data/logs/P4.heartbeat")
@@ -96,8 +103,9 @@ def main() -> int:
 
     # 2026-11-29 撤回：不能用 prompt/LLM 把位置遥测装成她的话。
     # L6 保持静默，直到她自己的状态里有可表达的语言表示（不是编号）。
-    print("[P4] L6 output disabled: no prompt-based translator (silent until her own language)")
+    print("[P4] L6 output: grounded proto-language (not prompt/LLM)")
     adapter = TemplateAdapter(out_dir="data/output")
+    grounded = GroundedLanguage(out_dir=Path("data/output"))
 
     encoder, enc_kind = make_encoder(dim=128)
 
@@ -173,6 +181,9 @@ def main() -> int:
         print(f"[P4] stream: attractor_id={aid} ignition={ign} speak={speaks}")
         # 2026-11-29：闸开 → 先留下“意图”；翻译器缺席时不生成文字。
         append_intent(syms)
+        _grounded = grounded.express()
+        if _grounded:
+            print(f"[P4] say: {_grounded}")
         adapter.translate(syms, caller_note="placeholder")
 
     bus.subscribe(
@@ -215,6 +226,7 @@ def main() -> int:
                     "t_event": datetime.now(timezone.utc).isoformat(),
                 },
             )
+            grounded.hear(sig.text)
         except OSError:
             pass
         # 2026-11-29 撤回：不再在输入后生成“位置报告”。只说她自己状态里的话。
