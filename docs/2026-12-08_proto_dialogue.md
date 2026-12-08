@@ -28,7 +28,15 @@ A single inbox line can race with previously queued lines; clear
 later stream cycle, so a pending line can be overwritten if many inputs arrive
 faster than the stream gate opens.
 
-## Limits
+## Seed vocabulary (v0.2)
+
+presence / identity / caregiver / return / greeting / farewell / thanks /
+apology / night / morning / fatigue / hunger / food / liking / disliking /
+assent / dissent / hearing.
+
+The speech gate may suppress a response even when the input was understood;
+this is intentional (optional expression, not a chatbot callback).
+
 
 - Seed vocabulary is small; this is not general comprehension.
 - Expression is short and tag-selected; no grammar or free generation.

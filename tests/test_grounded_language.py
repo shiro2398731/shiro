@@ -37,10 +37,10 @@ def test_expression_is_grounded_and_optional():
 def test_fast_mapping_of_unknown_token():
     tmp = pathlib.Path(tempfile.mkdtemp())
     g = GroundedLanguage(out_dir=tmp, state_path=tmp / "grounded.json")
-    g.hear("妈妈抱抱")
+    g.hear("妈妈背背")
     assert g.learned >= 1
     assert g.express() == "妈妈"
-    tags = g.hear("抱抱")
+    tags = g.hear("背背")
     assert "caregiver" in tags
     assert g.express() == "妈妈"
     print("       fast mapping learned an unknown token")
@@ -50,9 +50,9 @@ def test_grounded_state_persists():
     tmp = pathlib.Path(tempfile.mkdtemp())
     path = tmp / "grounded.json"
     g = GroundedLanguage(out_dir=tmp, state_path=path)
-    g.hear("妈妈抱抱")
+    g.hear("妈妈背背")
     g2 = GroundedLanguage(out_dir=tmp, state_path=path)
-    tags = g2.hear("抱抱")
+    tags = g2.hear("背背")
     assert "caregiver" in tags
     assert g2.learned >= 1
     print("       learned associations survive reload")

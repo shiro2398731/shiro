@@ -29,6 +29,13 @@ SEED = {
     "名字": ["identity", "question"],
     "你是谁": ["identity", "question"],
     "小灯": ["identity"],
+    "你好": ["greeting"],
+    "再见": ["farewell"],
+    "谢谢": ["thanks"],
+    "对不起": ["apology"],
+    "晚安": ["night"],
+    "早安": ["morning"],
+    "抱抱": ["caregiver"],
     "困": ["fatigue"],
     "累": ["fatigue"],
     "饿": ["hunger"],
@@ -47,9 +54,15 @@ SEED = {
 
 TAG_WORDS = {
     "presence": ["我在"],
+    "greeting": ["你好"],
+    "farewell": ["再见"],
     "caregiver": ["妈妈"],
     "return": ["听见了"],
     "identity": ["小灯"],
+    "thanks": ["不客气"],
+    "apology": ["没关系"],
+    "night": ["晚安"],
+    "morning": ["早"],
     "fatigue": ["困"],
     "hunger": ["饿"],
     "food": ["吃"],
@@ -167,7 +180,8 @@ class GroundedLanguage:
         tags = self.pending["tags"]
         # Caregiver-directed presence/identity questions are the first
         # reliable exchanges; everything else waits for internal state.
-        for tag in ("presence", "identity", "return", "caregiver",
+        for tag in ("presence", "greeting", "farewell", "identity", "return",
+                    "caregiver", "thanks", "apology", "night", "morning",
                     "fatigue", "hunger", "liking", "disliking", "assent",
                     "dissent", "hearing"):
             if tag in tags:
