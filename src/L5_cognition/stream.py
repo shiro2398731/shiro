@@ -172,6 +172,8 @@ class Stream:
         self.use_episodic_knn = False
         self.use_memory_target = False
         self._last_memory_target: Optional[int] = None
+        self.use_attention_target = False
+        self._last_attention_target: Optional[int] = None
         self._since_change = 0
         self._last_change_prob = None
         self._prev_symbol = None
@@ -1201,6 +1203,12 @@ class Stream:
         recall_candidate = None
         if self._leave_target is None:
             self._last_recall_target = None
+        if self.use_attention_target and self._leave_target is None:
+            _au, _ac = self.attention.predict()
+            if (_au is not None and int(_au) != int(node)
+                    and space.uid_row().get(int(_au)) is not None):
+                self._leave_target = int(_au)
+                self._last_attention_target = int(_au)
         if self.use_memory_target and self._leave_target is None:
             _mp = self.transition_model.best_next(self._prev_symbol, node)
             if (_mp is not None and int(_mp) != int(node)
