@@ -32,6 +32,7 @@ task per round; commit; update this board.
 - [x] Concern lifecycle: correct prediction auto-resolves; EXPRESS closes
       when the concern resolves.
 - [x] Concern capacity/forgetting: pool bounded (default 16; test 8).
+- [x] Loaded concern pool also trimmed to capacity.
 - [ ] Stop honestly when no concrete task remains; do not busy-loop.
 - [ ] Connect concern to mental actions; expression remains optional.
 - [ ] Update docs with evidence and limits.
