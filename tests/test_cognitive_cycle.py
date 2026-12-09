@@ -47,9 +47,20 @@ def test_actions_are_not_a_fixed_sequence():
     print("       mental actions compete:", sorted(set(actions)))
 
 
+def test_cycle_uses_global_workspace():
+    c = CognitiveCycle(seed=5)
+    c.observe("a", "x", tags=("t",), activation=1.0)
+    c.observe("b", "y", tags=("t",), activation=0.9)
+    r = c.step()
+    assert c.last_broadcast is not None
+    assert r["broadcast"] is not None
+    print("       cycle broadcasts a coalition:", r["broadcast"])
+
+
 if __name__ == "__main__":
     test_input_does_not_force_output()
     test_no_express_action()
     test_repetition_changes_representation()
     test_actions_are_not_a_fixed_sequence()
-    print("\n4/4 passed")
+    test_cycle_uses_global_workspace()
+    print("\n5/5 passed")

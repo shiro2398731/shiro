@@ -58,6 +58,7 @@ class CognitiveCycle:
         self.enable_express = bool(enable_express)
         self.last_action: MentalAction | None = None
         self.last_output = None
+        self.last_broadcast = None
 
     # ----- observation is not a command to answer -----
 
@@ -80,6 +81,24 @@ class CognitiveCycle:
                 best = item
                 best_a = float(item.activation)
         return best
+
+    def _broadcast(self):
+        nodes = []
+        for item in self._items():
+            nodes.append(ContentNode(str(item.key), item.content,
+                                     float(item.activation), tuple(item.tags)))
+        if not nodes:
+            return None
+        return self.workspace.compete(nodes)
+
+    def _active(self):
+        """Items in the last broadcast, or the top item as a fallback."""
+        if self.last_broadcast is not None:
+            return list(self.last_broadcast.nodes)
+        top = self._top()
+        return [] if top is None else [ContentNode(str(top.key), top.content,
+                                                   float(top.activation),
+                                                   tuple(top.tags))]
 
     def _uncertainty(self) -> float:
         items = self._items()
@@ -108,30 +127,32 @@ class CognitiveCycle:
     # ----- mental actions; each is a state transformation, not a response -----
 
     def _attend(self) -> None:
-        top = self._top()
-        if top is not None:
-            top.activation = min(1.0, float(top.activation) + 0.2)
+        for node in self._active():
+            for item in self._items():
+                if item.key == node.key:
+                    item.activation = min(1.0, float(item.activation) + 0.2)
 
     def _encode(self) -> None:
-        top = self._top()
-        if top is None:
-            return
-        key = str(top.content)
-        row = self.episodes.get(key)
-        if row is None:
-            self.episodes[key] = {"content": top.content, "hits": 1,
-                                  "tags": tuple(top.tags)}
-        else:
-            row["hits"] = int(row.get("hits", 0)) + 1
+        for node in self._active():
+            key = str(node.content)
+            row = self.episodes.get(key)
+            if row is None:
+                self.episodes[key] = {"content": node.content, "hits": 1,
+                                      "tags": tuple(node.tags)}
+            else:
+                row["hits"] = int(row.get("hits", 0)) + 1
 
     def _retrieve(self) -> None:
-        top = self._top()
-        if top is None or not self.episodes:
+        active = self._active()
+        if not active or not self.episodes:
             return
+        active_tags = set()
+        for node in active:
+            active_tags.update(node.tags)
         best = None
         best_overlap = -1
         for key, row in self.episodes.items():
-            overlap = len(set(row.get("tags", ())) & set(top.tags))
+            overlap = len(set(row.get("tags", ())) & active_tags)
             if overlap > best_overlap:
                 best = row
                 best_overlap = overlap
@@ -141,12 +162,12 @@ class CognitiveCycle:
                         self.step_count)
 
     def _appraise(self) -> None:
-        top = self._top()
-        if top is None:
-            return
-        tags = set(top.tags)
-        tags.add("appraised")
-        top.tags = tuple(tags)
+        for node in self._active():
+            for item in self._items():
+                if item.key == node.key:
+                    tags = set(item.tags)
+                    tags.add("appraised")
+                    item.tags = tuple(tags)
 
     def _simulate(self) -> None:
         # Project a copy; no write-back.
@@ -155,13 +176,15 @@ class CognitiveCycle:
         # state; it is included so the action can be selected and learned about.
 
     def _inhibit(self) -> None:
-        top = self._top()
-        if top is not None:
-            top.activation = max(0.0, float(top.activation) * 0.5)
+        for node in self._active():
+            for item in self._items():
+                if item.key == node.key:
+                    item.activation = max(0.0, float(item.activation) * 0.5)
 
     def step(self) -> dict:
         self.step_count += 1
         self.wm.decay(self.step_count)
+        self.last_broadcast = self._broadcast()
         before = self._uncertainty()
         action = self.values.choose(self.available_actions(), self.rng)
         if action == MentalAction.ATTEND:
@@ -188,5 +211,7 @@ class CognitiveCycle:
             "uncertainty_after": round(after, 6),
             "workspace_items": len(self._items()),
             "episodes": len(self.episodes),
+            "broadcast": (None if self.last_broadcast is None else
+                          len(self.last_broadcast.nodes)),
             "output": None,
         }

@@ -14,11 +14,16 @@ prompt pipeline and not the P4 speech gate.
   mechanism yet;
 - action selection uses `ActionValues`; the consequence is the change in
   workspace uncertainty (no external reward);
+- mental actions operate on the coalition broadcast from
+  `CoalitionWorkspace`, not only a single top item;
 - no text output; silence is valid.
 
 `Stream` has an optional `use_cognitive_cycle` sidecar (default off). It adds
 the current region to the cycle and runs one mental action; it does not change
 L5 action selection and renders no language.
+
+The P4 preset phrase table is disabled in the runtime: `expression disabled:
+no learned expression yet`. P4 is an effector, not a speech gate.
 
 ## Tests
 
