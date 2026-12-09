@@ -45,8 +45,9 @@ this is intentional (optional expression, not a chatbot callback).
 
 ## Where to interact
 
-- The P4 console window is titled `小灯｜和她说话（P4）`.
-- Type there, or append a line to `data/input/inbox.txt`.
-- Output appears in P4 stdout (`[P4] say: ...`) and
+- Double-click `chat.bat` in the project root; a window titled
+  `小灯｜和她说话` opens.
+- Type there; the UI appends to `data/input/inbox.txt` and tails
   `data/output/utterances-YYYYMMDD.jsonl`.
+- The four P1-P4 black windows are background logs; do not type in them.
 
