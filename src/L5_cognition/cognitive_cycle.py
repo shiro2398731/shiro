@@ -211,11 +211,18 @@ class CognitiveCycle:
             row["resolved"] = False
 
     def observe_prediction(self, key: str, expected, actual) -> None:
-        """Register a prediction error without forcing any expression."""
+        """Register prediction errors; a correct prediction closes the concern."""
         if expected is None or actual is None:
             return
-        if expected != actual:
-            self._raise_concern(str(key), expected, actual)
+        cid = "prediction:" + str(key)
+        if expected == actual:
+            row = self.concerns.get(cid)
+            if row is not None and not bool(row.get("resolved", False)):
+                row["resolved"] = True
+                row["resolved_step"] = self.step_count
+                row["expected"] = str(actual)
+            return
+        self._raise_concern(str(key), expected, actual)
 
     def unresolved_concerns(self) -> list[dict]:
         return [row for row in self.concerns.values()

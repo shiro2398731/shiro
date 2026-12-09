@@ -59,7 +59,9 @@ def test_expression_requires_concern():
     assert MentalAction.EXPRESS not in c.available_actions()
     c.observe_prediction("region", 1, 2)
     assert MentalAction.EXPRESS in c.available_actions()
-    print("       expression becomes available only with a concern")
+    c.observe_prediction("region", 2, 2)
+    assert MentalAction.EXPRESS not in c.available_actions()
+    print("       expression is closed again when the concern resolves")
 
 
 if __name__ == "__main__":

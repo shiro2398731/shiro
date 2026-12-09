@@ -66,10 +66,21 @@ def test_reconcile_resolves_highest_concern():
     print("       reconcile accepted the observed state")
 
 
+def test_correct_prediction_auto_resolves():
+    c = CognitiveCycle(seed=17)
+    c.observe_prediction("region", 10, 12)
+    assert len(c.unresolved_concerns()) == 1
+    c.observe_prediction("region", 12, 12)
+    assert not c.unresolved_concerns()
+    assert c.concerns["prediction:region"]["resolved"] is True
+    print("       correct prediction auto-resolved the concern")
+
+
 if __name__ == "__main__":
     test_conflict_creates_concern()
+    test_prediction_api_does_not_create_false_concern()
     test_concern_survives_reload()
     test_concern_does_not_force_speech()
-    test_prediction_api_does_not_create_false_concern()
     test_reconcile_resolves_highest_concern()
-    print("\n5/5 passed")
+    test_correct_prediction_auto_resolves()
+    print("\n6/6 passed")
