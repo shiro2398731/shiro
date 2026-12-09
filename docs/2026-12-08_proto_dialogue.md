@@ -45,6 +45,8 @@ this is intentional (optional expression, not a chatbot callback).
 
 ## Where to interact
 
-- Type in the P4 terminal, or append a line to `data/input/inbox.txt`.
+- The P4 console window is titled `小灯｜和她说话（P4）`.
+- Type there, or append a line to `data/input/inbox.txt`.
 - Output appears in P4 stdout (`[P4] say: ...`) and
   `data/output/utterances-YYYYMMDD.jsonl`.
+

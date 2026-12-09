@@ -58,6 +58,14 @@ for _stream in (_sys.stdout, _sys.stderr):
     except (AttributeError, ValueError):
         pass
 
+
+def _set_console_title() -> None:
+    try:
+        import ctypes
+        ctypes.windll.kernel32.SetConsoleTitleW("小灯｜和她说话（P4）")
+    except (AttributeError, OSError):
+        pass
+
 INBOX = Path("data/input/inbox.txt")
 HEARTBEAT = Path("data/logs/P4.heartbeat")
 BOOT = Path("data/logs/P4.boot.json")
@@ -86,6 +94,7 @@ def append_intent(symbols: dict, path: Path = INTENTS, max_lines: int = MAX_INTE
 
 
 def main() -> int:
+    _set_console_title()
     log_dir = Path("data/logs")
     log_dir.mkdir(parents=True, exist_ok=True)
     INBOX.parent.mkdir(parents=True, exist_ok=True)
