@@ -11,9 +11,12 @@ selection, uncertainty, episodic memory, metacognition (monitoring only).
 from __future__ import annotations
 
 import copy
+import json
 import math
 import random
+import time
 from enum import IntEnum
+from pathlib import Path
 
 from .action_values import ActionValues
 from .coalition import CoalitionWorkspace, ContentNode
@@ -51,14 +54,17 @@ class CognitiveCycle:
                  enable_express: bool = False,
                  action_cost: float = 0.01,
                  temperature: float = 0.25,
-                 express_refractory: int = 40):
+                 express_refractory: int = 40,
+                 express_cooldown_s: float = 12.0):
         self.wm = WorkingMemory(capacity=capacity)
         self.workspace = CoalitionWorkspace()
         self.language = LanguageLearner()
         self.action_cost = float(action_cost)
         self.temperature = float(temperature)
         self.express_refractory = int(express_refractory)
+        self.express_cooldown_s = float(express_cooldown_s)
         self.last_express_step = -10**9
+        self.last_express_time = -10**9
         self.values = ActionValues(
             [MentalAction.ATTEND, MentalAction.ENCODE, MentalAction.RETRIEVE,
              MentalAction.APPRAISE, MentalAction.SIMULATE, MentalAction.INHIBIT,
@@ -72,6 +78,98 @@ class CognitiveCycle:
         self.last_output = None
         self.last_broadcast = None
         self.last_monitor = None
+
+    # ----- persistence: a lifeform's cognition does not reset on restart -----
+
+    def to_dict(self) -> dict:
+        wm_rows = []
+        for item in self._items():
+            content = item.content
+            try:
+                json.dumps(content)
+            except (TypeError, ValueError):
+                content = str(content)
+            wm_rows.append({
+                "key": item.key, "content": content,
+                "activation": float(item.activation),
+                "tags": list(item.tags), "born": int(item.born),
+                "last": int(item.last), "hits": int(item.hits),
+            })
+        episodes = {}
+        for key, row in self.episodes.items():
+            content = row.get("content")
+            try:
+                json.dumps(content)
+            except (TypeError, ValueError):
+                content = str(content)
+            episodes[key] = {"content": content,
+                             "hits": int(row.get("hits", 0)),
+                             "tags": list(row.get("tags", ()))}
+        elapsed = max(0.0, time.monotonic() - float(self.last_express_time))
+        return {
+            "step_count": int(self.step_count),
+            "wm": wm_rows,
+            "episodes": episodes,
+            "language": self.language.to_dict(),
+            "values": self.values.to_dict(),
+            "last_express_step": int(self.last_express_step),
+            "express_elapsed_s": elapsed,
+            "last_action": (None if self.last_action is None
+                            else int(self.last_action)),
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict, capacity: int = 16,
+                  enable_express: bool = False,
+                  action_cost: float = 0.01,
+                  temperature: float = 0.25,
+                  express_refractory: int = 40,
+                  express_cooldown_s: float = 12.0) -> "CognitiveCycle":
+        obj = cls(capacity=capacity, enable_express=enable_express,
+                  action_cost=action_cost, temperature=temperature,
+                  express_refractory=express_refractory,
+                  express_cooldown_s=express_cooldown_s)
+        obj.step_count = int(data.get("step_count", 0))
+        for row in data.get("wm") or []:
+            item = obj.wm.add(
+                str(row.get("key", "")), row.get("content"),
+                float(row.get("activation", 0.0)),
+                tuple(row.get("tags") or ()),
+                int(row.get("born", 0)))
+            item.last = int(row.get("last", item.last))
+            item.hits = int(row.get("hits", item.hits))
+        obj.episodes = dict(data.get("episodes") or {})
+        obj.language = LanguageLearner.from_dict(data.get("language") or {})
+        try:
+            from .action_values import ActionValues
+            obj.values = ActionValues.from_dict(data.get("values") or {})
+        except (TypeError, ValueError):
+            pass
+        obj.last_express_step = int(data.get("last_express_step", -10**9))
+        elapsed = float(data.get("express_elapsed_s", 10**9))
+        obj.last_express_time = time.monotonic() - elapsed
+        last_action = data.get("last_action")
+        obj.last_action = None if last_action is None else MentalAction(int(last_action))
+        return obj
+
+    def save(self, path) -> None:
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(path.suffix + ".tmp")
+        tmp.write_text(json.dumps(self.to_dict(), ensure_ascii=False),
+                       encoding="utf-8")
+        tmp.replace(path)
+
+    @classmethod
+    def load(cls, path, **kwargs) -> "CognitiveCycle | None":
+        path = Path(path)
+        if not path.exists():
+            return None
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            return cls.from_dict(data, **kwargs)
+        except (OSError, ValueError, TypeError, KeyError):
+            return None
 
     # ----- observation is not a command to answer -----
 
@@ -154,7 +252,8 @@ class CognitiveCycle:
         if not actions:
             actions.append(MentalAction.MONITOR)
         if (self.enable_express and self.language.has_support()
-                and self.step_count - self.last_express_step >= self.express_refractory):
+                and self.step_count - self.last_express_step >= self.express_refractory
+                and time.monotonic() - self.last_express_time >= self.express_cooldown_s):
             actions.append(MentalAction.EXPRESS)
         return tuple(actions)
 
@@ -229,6 +328,7 @@ class CognitiveCycle:
         self.last_output = self.language.sample(self.rng)
         if self.last_output is not None:
             self.last_express_step = self.step_count
+            self.last_express_time = time.monotonic()
 
     def _choose_action(self, available):
         acts = [int(a) for a in available]

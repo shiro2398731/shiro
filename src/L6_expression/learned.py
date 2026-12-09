@@ -33,6 +33,23 @@ class LanguageLearner:
     def has_support(self) -> bool:
         return self.total >= 2 and any(self.bigram.values())
 
+    def to_dict(self) -> dict:
+        return {
+            "unigram": dict(self.unigram),
+            "bigram": {k: dict(v) for k, v in self.bigram.items()},
+            "total": int(self.total),
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "LanguageLearner":
+        obj = cls()
+        for k, v in (data.get("unigram") or {}).items():
+            obj.unigram[str(k)] = int(v)
+        for k, row in (data.get("bigram") or {}).items():
+            obj.bigram[str(k)] = {str(a): int(b) for a, b in (row or {}).items()}
+        obj.total = int(data.get("total", 0))
+        return obj
+
     def _pick(self, counts: dict[str, int], rng) -> str | None:
         total = sum(int(v) for v in counts.values())
         if total <= 0:

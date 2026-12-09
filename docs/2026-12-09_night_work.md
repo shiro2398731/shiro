@@ -1,0 +1,56 @@
+# Night work board — 2026-12-09
+
+## Mission
+
+Keep building a no-LLM, restart-continuous cognitive system in `shiro_alice`
+until the user wakes, the machine stops, or the tasks complete. One verified
+task per round; commit; update this board.
+
+## Battery / environment
+
+- 2026-12-09 23:06: `EstimatedChargeRemaining=100`, `BatteryStatus=2` (AC).
+- It will not naturally die from battery while plugged in. Do not claim a
+  battery-death run.
+
+## Must do (ordered)
+
+- [x] Verify live cognitive persistence: P2 saves, restarts, loads
+      `data/state/cognitive_cycle.json`.
+- [ ] Run full suite; commit persistence.
+- [ ] Run a no-input continuous probe (minutes-scale, not fabricated hours):
+      internal steps continue, no forced speech, no LLM calls.
+- [ ] Implement a first `concern` representation from prediction error /
+      unresolved input, not from prompts or health thresholds.
+- [ ] Add tests: concern survives restart; input alone does not force output.
+- [ ] Connect concern to mental actions; expression remains optional.
+- [ ] Update docs with evidence and limits.
+
+## Reference only (read, do not copy code)
+
+- `C:\Users\杨\Documents\digital-life-core-review`: state/gap lifecycle,
+  approval/sandbox engineering. It is TypeScript/DSH and LLM-driven; do not
+  port its LLM action executor.
+- `C:\neolaunchertest\3\bot-3021443116\shiromo\developed\方向_长线总纲.md`:
+  continuous spontaneous, brain/body split, 余响. AGPL; reference concepts only.
+- `C:\neolaunchertest\3\bot-3021443116\shiromo\plugins\cognitive_core\意识.txt`:
+  philosophical reference, not implementation.
+- Current shiro_alice docs:
+  - `docs/2026-12-09_cognitive_cycle.md`
+  - `docs/2026-12-09_cognitive_route.md`
+  - `docs/2026-12-09_learned_expression_plan.md`
+
+## Stop rules
+
+- Never introduce an LLM as identity or dependency.
+- Never use energy/health thresholds as the success criterion.
+- Never call preset phrases "her speech".
+- Only modify `shiro_alice`; never `shiro` or `shiromo`.
+- If a test fails, record it; do not hide it.
+- Keep `keeper.hold` only during controlled tests; remove it afterward.
+- If no concrete task remains, stop honestly; do not busy-loop.
+
+## Next on resume
+
+1. Read this file.
+2. Check `git status`, battery, P2/P4 processes, `data/state/cognitive_cycle.json`.
+3. Continue the first unchecked item.

@@ -213,7 +213,15 @@ def main() -> int:
     # 昨晚加的「绑定失败等 15 秒」不够：占端口的是**自己上一次**，它不退出就等不到。
     _CURRENT_BUS = bus
     stream = Stream(dim=128, gamma=0.05, dt=0.01, read_config=True)
-    cognitive = CognitiveCycle(enable_express=True, seed=0)
+    _cognitive_path = Path("data/state/cognitive_cycle.json")
+    cognitive = CognitiveCycle.load(_cognitive_path, enable_express=True)
+    if cognitive is None:
+        cognitive = CognitiveCycle(enable_express=True, seed=0)
+        print("[P2] cognitive: new")
+    else:
+        print(f"[P2] cognitive: restored step={cognitive.step_count} "
+              f"tokens={len(cognitive.language.unigram)}")
+    last_cognitive_save = time.monotonic()
     last_expression = {"text": None}
     ledger = ExperienceLedger()
     runner = L5Runner(dim=128)
@@ -538,6 +546,12 @@ def main() -> int:
                     print(f"[P2] cognitive expression: {cognitive.last_output!r}",
                           flush=True)
                 except Exception:  # noqa: BLE001
+                    pass
+            if time.monotonic() - last_cognitive_save >= 60.0:
+                try:
+                    cognitive.save(_cognitive_path)
+                    last_cognitive_save = time.monotonic()
+                except OSError:
                     pass
             _exp_post = experience_snapshot(stream)
             # E1：只记录状态→动作→后果；写失败不影响她走路。
