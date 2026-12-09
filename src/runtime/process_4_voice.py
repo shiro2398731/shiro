@@ -165,19 +165,16 @@ def main() -> int:
         # 没点火时是 -1（她的 workspace 只在超过阈值时才点火，见 workspace.py）。
         ign = getattr(obj, "ignition", -1)
         last_view["aid"] = int(aid)
-        if aid == last_published["k"]:
+        if aid == last_published["k"] and grounded.pending is None:
             return
         last_published["k"] = aid
         # The region must be passed: without it the gate sees `None` for every
         # transition and `should_speak()` always answers "no_transition", so she
-        # could never speak. Measured on a 2000-step id sequence (211 real
-        # transitions): without the argument 0 utterances / 211 suppressed,
-        # last_reason "no_transition" every time; with it 200 utterances / 11
-        # suppressed.
+        # could never speak.
         gate.note_transition(aid)
         speaks = gate.should_speak()
         save_gate()
-        if not speaks:
+        if not speaks and grounded.pending is None:
             return
         syms = {
             "trace": str(aid),
@@ -188,11 +185,15 @@ def main() -> int:
         # 2026-11-24 17:00：验证用。广播里 `ignition` 到底有没有值、变成什么，
         # 不能只靠「代码路径通」——打出来才算。
         print(f"[P4] stream: attractor_id={aid} ignition={ign} speak={speaks}")
-        # 2026-11-29：闸开 → 先留下“意图”；翻译器缺席时不生成文字。
-        append_intent(syms)
+        # Grounded proto-language has its own pending check; identity questions
+        # remain silent (no name is assigned). It is consumed in the stream
+        # cycle, not in the input callback.
         _grounded = grounded.express()
         if _grounded:
             print(f"[P4] say: {_grounded}")
+            return
+        # 2026-11-29：闸开 → 先留下“意图”；翻译器缺席时不生成文字。
+        append_intent(syms)
         adapter.translate(syms, caller_note="placeholder")
 
     bus.subscribe(

@@ -25,7 +25,7 @@ def _setup_console() -> None:
         k = ctypes.windll.kernel32
         k.SetConsoleOutputCP(65001)
         k.SetConsoleCP(65001)
-        k.SetConsoleTitleW("小灯｜和她说话")
+        k.SetConsoleTitleW("和她说话")
     except (AttributeError, OSError):
         pass
     for stream in (sys.stdout, sys.stderr):
@@ -60,13 +60,11 @@ def main() -> int:
     _setup_console()
     INBOX.parent.mkdir(parents=True, exist_ok=True)
     INBOX.touch(exist_ok=True)
-    print("小灯 proto-dialogue")
+    print("和她说话")
     print("输入一行，按 Enter；她说的话会自动出现。输入 退出 离开。")
     print("她可以不回；这是 gate 的选择，不是掉线。\n")
     path = _today_path()
-    seen, recent = _read_new(path, 0)
-    for text in recent[-3:]:
-        print(f"小灯：{text}")
+    seen, _ = _read_new(path, 0)
     while True:
         try:
             line = input("你：").strip()
@@ -84,7 +82,7 @@ def main() -> int:
         seen, new = _read_new(path, seen)
         for text in new:
             if text:
-                print(f"小灯：{text}")
+                print(f"她：{text}")
         time.sleep(0.05)
 
 

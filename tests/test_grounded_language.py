@@ -34,6 +34,22 @@ def test_expression_is_grounded_and_optional():
     print("       grounded phrase, then silence")
 
 
+def test_greeting_is_short_and_grounded():
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    g = GroundedLanguage(out_dir=tmp, state_path=tmp / "grounded.json")
+    g.hear("你好？")
+    assert g.express() == "你好"
+    print("       greeting -> 你好")
+
+
+def test_identity_is_silent():
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    g = GroundedLanguage(out_dir=tmp, state_path=tmp / "grounded.json")
+    g.hear("你是谁")
+    assert g.express() is None
+    print("       identity question is silent (no name yet)")
+
+
 def test_fast_mapping_of_unknown_token():
     tmp = pathlib.Path(tempfile.mkdtemp())
     g = GroundedLanguage(out_dir=tmp, state_path=tmp / "grounded.json")
@@ -61,6 +77,8 @@ def test_grounded_state_persists():
 if __name__ == "__main__":
     test_hearing_does_not_speak()
     test_expression_is_grounded_and_optional()
+    test_greeting_is_short_and_grounded()
+    test_identity_is_silent()
     test_fast_mapping_of_unknown_token()
     test_grounded_state_persists()
-    print("\n4/4 passed")
+    print("\n6/6 passed")

@@ -28,7 +28,6 @@ SEED = {
     "听到": ["hearing"],
     "名字": ["identity", "question"],
     "你是谁": ["identity", "question"],
-    "小灯": ["identity"],
     "你好": ["greeting"],
     "再见": ["farewell"],
     "谢谢": ["thanks"],
@@ -58,7 +57,7 @@ TAG_WORDS = {
     "farewell": ["再见"],
     "caregiver": ["妈妈"],
     "return": ["听见了"],
-    "identity": ["小灯"],
+    # No proper name yet: identity questions stay silent.
     "thanks": ["不客气"],
     "apology": ["没关系"],
     "night": ["晚安"],
@@ -99,6 +98,13 @@ class GroundedLanguage:
             self.heard = int(data.get("heard", 0))
             self.spoken = int(data.get("spoken", 0))
             self.learned = int(data.get("learned", 0))
+            # Seed vocabulary is the caregiver curriculum: persisted
+            # associations may add tags, but must not erase a newly added
+            # seed meaning.
+            for word, tags in SEED.items():
+                self.assoc.setdefault(word, {})
+                for tag in tags:
+                    self.assoc[word][tag] = max(self.assoc[word].get(tag, 0), 1)
         except (OSError, ValueError, TypeError):
             pass
 
@@ -180,7 +186,7 @@ class GroundedLanguage:
         tags = self.pending["tags"]
         # Caregiver-directed presence/identity questions are the first
         # reliable exchanges; everything else waits for internal state.
-        for tag in ("presence", "greeting", "farewell", "identity", "return",
+        for tag in ("presence", "greeting", "farewell", "return",
                     "caregiver", "thanks", "apology", "night", "morning",
                     "fatigue", "hunger", "liking", "disliking", "assent",
                     "dissent", "hearing"):
