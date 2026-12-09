@@ -163,6 +163,7 @@ class CognitiveCycle:
         last_action = data.get("last_action")
         obj.last_action = None if last_action is None else MentalAction(int(last_action))
         obj.concerns = dict(data.get("concerns") or {})
+        obj._trim_concerns()
         return obj
 
     def save(self, path) -> None:

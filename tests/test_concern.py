@@ -84,6 +84,19 @@ def test_concern_capacity_trims_lowest():
     print("       concern pool bounded:", len(c.concerns))
 
 
+def test_loaded_concern_pool_is_trimmed():
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    path = tmp / "cognitive.json"
+    c = CognitiveCycle(seed=19, concern_capacity=100)
+    for i in range(20):
+        c.observe_prediction(f"key{i}", 1, 2)
+    c.save(path)
+    d = CognitiveCycle.load(path, concern_capacity=8)
+    assert d is not None
+    assert len(d.concerns) <= 8
+    print("       loaded concern pool bounded:", len(d.concerns))
+
+
 if __name__ == "__main__":
     test_conflict_creates_concern()
     test_prediction_api_does_not_create_false_concern()
@@ -92,4 +105,5 @@ if __name__ == "__main__":
     test_reconcile_resolves_highest_concern()
     test_correct_prediction_auto_resolves()
     test_concern_capacity_trims_lowest()
-    print("\n7/7 passed")
+    test_loaded_concern_pool_is_trimmed()
+    print("\n8/8 passed")
