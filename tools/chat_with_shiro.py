@@ -61,8 +61,8 @@ def main() -> int:
     INBOX.parent.mkdir(parents=True, exist_ok=True)
     INBOX.touch(exist_ok=True)
     print("和她说话")
-    print("输入一行，按 Enter；她说的话会自动出现。输入 退出 离开。")
-    print("她可以不回；这是 gate 的选择，不是掉线。\n")
+    print("表达层暂未启用：她可以听见、进入工作记忆，但不会用预设台词回复。")
+    print("输入一行，按 Enter；输入 退出 离开。\n")
     path = _today_path()
     seen, _ = _read_new(path, 0)
     while True:
