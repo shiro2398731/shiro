@@ -1,0 +1,65 @@
+"""Prediction-error concern tests (2026-12-09)."""
+from __future__ import annotations
+
+import os
+import pathlib
+import sys
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+os.chdir(ROOT)
+
+from src.L5_cognition.cognitive_cycle import CognitiveCycle  # noqa: E402
+
+
+def test_conflict_creates_concern():
+    c = CognitiveCycle(seed=12)
+    c.observe("place:1", 10, tags=("place",))
+    assert not c.unresolved_concerns()
+    c.observe("place:1", 12, tags=("place",))
+    rows = c.unresolved_concerns()
+    assert len(rows) == 1
+    assert rows[0]["key"] == "place:1"
+    assert rows[0]["tension"] >= 0.5
+    print("       prediction conflict:", rows[0]["id"], rows[0]["tension"])
+
+
+def test_concern_survives_reload():
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    path = tmp / "cognitive.json"
+    c = CognitiveCycle(seed=13)
+    c.observe("place:1", 10)
+    c.observe("place:1", 12)
+    c.save(path)
+    d = CognitiveCycle.load(path)
+    assert d is not None
+    assert len(d.unresolved_concerns()) == 1
+    print("       concern persisted:", d.unresolved_concerns()[0]["id"])
+
+
+def test_concern_does_not_force_speech():
+    c = CognitiveCycle(enable_express=False, seed=14)
+    c.observe("place:1", 10)
+    c.observe("place:1", 12)
+    for _ in range(20):
+        c.step()
+    assert c.last_output is None
+    print("       concern present, output still None")
+
+
+def test_prediction_api_does_not_create_false_concern():
+    c = CognitiveCycle(seed=15)
+    c.observe_prediction("region", 10, 10)
+    assert not c.unresolved_concerns()
+    c.observe_prediction("region", 10, 12)
+    assert len(c.unresolved_concerns()) == 1
+    print("       prediction API only fires on mismatch")
+
+
+if __name__ == "__main__":
+    test_conflict_creates_concern()
+    test_concern_survives_reload()
+    test_concern_does_not_force_speech()
+    test_prediction_api_does_not_create_false_concern()
+    print("\n4/4 passed")

@@ -222,6 +222,7 @@ def main() -> int:
         print(f"[P2] cognitive: restored step={cognitive.step_count} "
               f"tokens={len(cognitive.language.unigram)}")
     last_cognitive_save = time.monotonic()
+    last_cognitive_uid = {"uid": None}
     last_expression = {"text": None}
     ledger = ExperienceLedger()
     runner = L5Runner(dim=128)
@@ -533,6 +534,17 @@ def main() -> int:
             _exp_pre = experience_snapshot(stream)
             ev = stream.step()
             cognitive.step()
+            try:
+                _uid = getattr(stream.detector, "current_attractor", None)
+                if (_uid is not None and last_cognitive_uid["uid"] is not None
+                        and getattr(stream, "self_model", None) is not None):
+                    _pred = stream.self_model.predict(int(last_cognitive_uid["uid"]))
+                    if _pred is not None:
+                        cognitive.observe_prediction(
+                            "region", int(_pred), int(_uid))
+                last_cognitive_uid["uid"] = None if _uid is None else int(_uid)
+            except (TypeError, ValueError, AttributeError):
+                pass
             if cognitive.last_output and cognitive.last_output != last_expression["text"]:
                 last_expression["text"] = cognitive.last_output
                 try:

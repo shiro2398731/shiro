@@ -17,11 +17,12 @@ task per round; commit; update this board.
 - [x] Verify live cognitive persistence: P2 saves, restarts, loads
       `data/state/cognitive_cycle.json`.
 - [ ] Run full suite; commit persistence.
-- [ ] Run a no-input continuous probe (minutes-scale, not fabricated hours):
+- [x] Run a no-input continuous probe (minutes-scale, not fabricated hours):
       internal steps continue, no forced speech, no LLM calls.
-- [ ] Implement a first `concern` representation from prediction error /
+- [x] Implement a first `concern` representation from prediction error /
       unresolved input, not from prompts or health thresholds.
-- [ ] Add tests: concern survives restart; input alone does not force output.
+- [x] Add tests: concern survives restart; input alone does not force output.
+- [x] Connect concern to P2 prediction errors (live `prediction:region`).
 - [ ] Connect concern to mental actions; expression remains optional.
 - [ ] Update docs with evidence and limits.
 

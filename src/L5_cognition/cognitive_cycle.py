@@ -78,6 +78,7 @@ class CognitiveCycle:
         self.last_output = None
         self.last_broadcast = None
         self.last_monitor = None
+        self.concerns: dict[str, dict] = {}
 
     # ----- persistence: a lifeform's cognition does not reset on restart -----
 
@@ -116,6 +117,7 @@ class CognitiveCycle:
             "express_elapsed_s": elapsed,
             "last_action": (None if self.last_action is None
                             else int(self.last_action)),
+            "concerns": dict(self.concerns),
         }
 
     @classmethod
@@ -150,6 +152,7 @@ class CognitiveCycle:
         obj.last_express_time = time.monotonic() - elapsed
         last_action = data.get("last_action")
         obj.last_action = None if last_action is None else MentalAction(int(last_action))
+        obj.concerns = dict(data.get("concerns") or {})
         return obj
 
     def save(self, path) -> None:
@@ -174,9 +177,43 @@ class CognitiveCycle:
     # ----- observation is not a command to answer -----
 
     def observe(self, key: str, content, tags=(), activation: float = 1.0) -> None:
+        old = None
+        for item in self._items():
+            if item.key == str(key):
+                old = item
+                break
+        if old is not None and old.content != content:
+            self._raise_concern(str(key), old.content, content)
         self.wm.add(str(key), content, float(activation), tuple(tags),
                     self.step_count)
         self.step_count += 1
+
+    def _raise_concern(self, key: str, expected, actual) -> None:
+        cid = "prediction:" + key
+        row = self.concerns.get(cid)
+        if row is None:
+            self.concerns[cid] = {
+                "id": cid, "key": key, "expected": str(expected),
+                "actual": str(actual), "tension": 0.5,
+                "hits": 1, "created_step": self.step_count,
+                "resolved": False,
+            }
+        else:
+            row["actual"] = str(actual)
+            row["hits"] = int(row.get("hits", 0)) + 1
+            row["tension"] = min(1.0, float(row["tension"]) + 0.25)
+            row["resolved"] = False
+
+    def observe_prediction(self, key: str, expected, actual) -> None:
+        """Register a prediction error without forcing any expression."""
+        if expected is None or actual is None:
+            return
+        if expected != actual:
+            self._raise_concern(str(key), expected, actual)
+
+    def unresolved_concerns(self) -> list[dict]:
+        return [row for row in self.concerns.values()
+                if not bool(row.get("resolved", False))]
 
     def observe_text(self, text: str) -> None:
         self.language.hear(text)
@@ -388,6 +425,7 @@ class CognitiveCycle:
             "uncertainty_after": round(after, 6),
             "workspace_items": len(self._items()),
             "episodes": len(self.episodes),
+            "concerns": len(self.unresolved_concerns()),
             "broadcast": (None if self.last_broadcast is None else
                           len(self.last_broadcast.nodes)),
             "output": None,
