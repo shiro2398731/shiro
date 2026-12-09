@@ -210,6 +210,7 @@ class CognitiveCycle:
                 "resolved": False,
             }
         else:
+            row["expected"] = str(expected)
             row["actual"] = str(actual)
             row["hits"] = int(row.get("hits", 0)) + 1
             row["tension"] = min(1.0, float(row["tension"]) + 0.25)

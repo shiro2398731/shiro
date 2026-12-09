@@ -97,6 +97,18 @@ def test_loaded_concern_pool_is_trimmed():
     print("       loaded concern pool bounded:", len(d.concerns))
 
 
+def test_repeated_error_updates_expected():
+    c = CognitiveCycle(seed=19)
+    c.observe_prediction("region", 10, 12)
+    c.observe_prediction("region", 11, 13)
+    row = c.concerns["prediction:region"]
+    assert row["expected"] == "11"
+    assert row["actual"] == "13"
+    c.observe_prediction("region", 13, 13)
+    assert not c.unresolved_concerns()
+    print("       repeated error keeps latest expected; match resolves")
+
+
 if __name__ == "__main__":
     test_conflict_creates_concern()
     test_prediction_api_does_not_create_false_concern()
@@ -106,4 +118,5 @@ if __name__ == "__main__":
     test_correct_prediction_auto_resolves()
     test_concern_capacity_trims_lowest()
     test_loaded_concern_pool_is_trimmed()
-    print("\n8/8 passed")
+    test_repeated_error_updates_expected()
+    print("\n9/9 passed")
