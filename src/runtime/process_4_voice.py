@@ -112,7 +112,7 @@ def main() -> int:
 
     # 2026-11-29 撤回：不能用 prompt/LLM 把位置遥测装成她的话。
     # L6 保持静默，直到她自己的状态里有可表达的语言表示（不是编号）。
-    print("[P4] L6 output: grounded proto-language (not prompt/LLM)")
+    print("[P4] expression disabled: no learned expression yet (P4 is an effector)")
     adapter = TemplateAdapter(out_dir="data/output")
     grounded = GroundedLanguage(out_dir=Path("data/output"))
 
@@ -185,13 +185,9 @@ def main() -> int:
         # 2026-11-24 17:00：验证用。广播里 `ignition` 到底有没有值、变成什么，
         # 不能只靠「代码路径通」——打出来才算。
         print(f"[P4] stream: attractor_id={aid} ignition={ign} speak={speaks}")
-        # Grounded proto-language has its own pending check; identity questions
-        # remain silent (no name is assigned). It is consumed in the stream
-        # cycle, not in the input callback.
-        _grounded = grounded.express()
-        if _grounded:
-            print(f"[P4] say: {_grounded}")
-            return
+        # 2026-12-09: no preset phrase table in the runtime. Expression is
+        # disabled until it becomes a learned mental action; P4 is an effector,
+        # not a speech gate.
         # 2026-11-29：闸开 → 先留下“意图”；翻译器缺席时不生成文字。
         append_intent(syms)
         adapter.translate(syms, caller_note="placeholder")
