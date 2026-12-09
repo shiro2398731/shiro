@@ -23,6 +23,9 @@ task per round; commit; update this board.
       unresolved input, not from prompts or health thresholds.
 - [x] Add tests: concern survives restart; input alone does not force output.
 - [x] Connect concern to P2 prediction errors (live `prediction:region`).
+- [x] Add `RECONCILE` mental action: accepts observed state, resolves the
+      highest-tension concern, does not speak.
+- [ ] Connect concern to expression? Not yet: expression remains independent.
 - [ ] Connect concern to mental actions; expression remains optional.
 - [ ] Update docs with evidence and limits.
 

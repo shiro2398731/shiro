@@ -57,9 +57,19 @@ def test_prediction_api_does_not_create_false_concern():
     print("       prediction API only fires on mismatch")
 
 
+def test_reconcile_resolves_highest_concern():
+    c = CognitiveCycle(seed=16)
+    c.observe_prediction("region", 10, 12)
+    assert len(c.unresolved_concerns()) == 1
+    c._reconcile()
+    assert not c.unresolved_concerns()
+    print("       reconcile accepted the observed state")
+
+
 if __name__ == "__main__":
     test_conflict_creates_concern()
     test_concern_survives_reload()
     test_concern_does_not_force_speech()
     test_prediction_api_does_not_create_false_concern()
-    print("\n4/4 passed")
+    test_reconcile_resolves_highest_concern()
+    print("\n5/5 passed")

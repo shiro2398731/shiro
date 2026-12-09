@@ -33,6 +33,7 @@ class MentalAction(IntEnum):
     INHIBIT = 5
     MONITOR = 6
     EXPRESS = 7
+    RECONCILE = 8
 
 
 NAMES = {
@@ -44,6 +45,7 @@ NAMES = {
     MentalAction.INHIBIT: "inhibit",
     MentalAction.MONITOR: "monitor",
     MentalAction.EXPRESS: "express",
+    MentalAction.RECONCILE: "reconcile",
 }
 
 
@@ -68,7 +70,7 @@ class CognitiveCycle:
         self.values = ActionValues(
             [MentalAction.ATTEND, MentalAction.ENCODE, MentalAction.RETRIEVE,
              MentalAction.APPRAISE, MentalAction.SIMULATE, MentalAction.INHIBIT,
-             MentalAction.MONITOR],
+             MentalAction.MONITOR, MentalAction.RECONCILE],
             alpha=0.2, explore=0.2)
         self.episodes: dict[str, dict] = {}
         self.step_count = 0
@@ -286,6 +288,8 @@ class CognitiveCycle:
             actions.append(MentalAction.SIMULATE)
         if self._uncertainty() > 0.0:
             actions.append(MentalAction.MONITOR)
+        if self.unresolved_concerns():
+            actions.append(MentalAction.RECONCILE)
         if not actions:
             actions.append(MentalAction.MONITOR)
         if (self.enable_express and self.language.has_support()
@@ -358,7 +362,20 @@ class CognitiveCycle:
             "uncertainty": round(self._uncertainty(), 6),
             "broadcast": (0 if self.last_broadcast is None
                           else len(self.last_broadcast.nodes)),
+            "concerns": len(self.unresolved_concerns()),
         }
+
+    def _reconcile(self) -> None:
+        """Accept the observed state for the highest-tension concern."""
+        rows = self.unresolved_concerns()
+        if not rows:
+            return
+        top = rows[0]
+        for row in rows[1:]:
+            if float(row.get("tension", 0.0)) > float(top.get("tension", 0.0)):
+                top = row
+        top["expected"] = top.get("actual")
+        top["resolved"] = True
 
     def _express(self) -> None:
         """Internal learned expression; no renderer is attached here."""
@@ -390,6 +407,8 @@ class CognitiveCycle:
         self.last_broadcast = self._broadcast()
         self.last_output = None
         before = self._uncertainty()
+        concern_before = sum(float(r.get("tension", 0.0))
+                             for r in self.unresolved_concerns())
         action = self._choose_action(self.available_actions())
         if action is None:
             return {"step": self.step_count, "action": "idle",
@@ -412,10 +431,15 @@ class CognitiveCycle:
             self._inhibit()
         elif action == MentalAction.MONITOR:
             self._monitor()
+        elif action == MentalAction.RECONCILE:
+            self._reconcile()
         elif action == MentalAction.EXPRESS:
             self._express()
         after = self._uncertainty()
-        reward = (before - after) - self.action_cost
+        concern_after = sum(float(r.get("tension", 0.0))
+                            for r in self.unresolved_concerns())
+        reward = ((before - after) + (concern_before - concern_after)
+                  - self.action_cost)
         self.values.observe(int(action), float(reward))
         self.last_action = MentalAction(int(action))
         return {
