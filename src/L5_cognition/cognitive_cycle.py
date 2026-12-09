@@ -18,6 +18,7 @@ from enum import IntEnum
 from .action_values import ActionValues
 from .coalition import CoalitionWorkspace, ContentNode
 from .working_memory import WorkingMemory
+from src.L6_expression.learned import LanguageLearner
 
 
 class MentalAction(IntEnum):
@@ -52,6 +53,7 @@ class CognitiveCycle:
                  temperature: float = 0.25):
         self.wm = WorkingMemory(capacity=capacity)
         self.workspace = CoalitionWorkspace()
+        self.language = LanguageLearner()
         self.action_cost = float(action_cost)
         self.temperature = float(temperature)
         self.values = ActionValues(
@@ -74,6 +76,9 @@ class CognitiveCycle:
         self.wm.add(str(key), content, float(activation), tuple(tags),
                     self.step_count)
         self.step_count += 1
+
+    def observe_text(self, text: str) -> None:
+        self.language.hear(text)
 
     def _items(self):
         return self.wm.items()
@@ -145,7 +150,7 @@ class CognitiveCycle:
             actions.append(MentalAction.MONITOR)
         if not actions:
             actions.append(MentalAction.MONITOR)
-        if self.enable_express:
+        if self.enable_express and self.language.has_support():
             actions.append(MentalAction.EXPRESS)
         return tuple(actions)
 
@@ -215,6 +220,10 @@ class CognitiveCycle:
                           else len(self.last_broadcast.nodes)),
         }
 
+    def _express(self) -> None:
+        """Internal learned expression; no renderer is attached here."""
+        self.last_output = self.language.sample(self.rng)
+
     def _choose_action(self, available):
         acts = [int(a) for a in available]
         if not acts:
@@ -259,6 +268,8 @@ class CognitiveCycle:
             self._inhibit()
         elif action == MentalAction.MONITOR:
             self._monitor()
+        elif action == MentalAction.EXPRESS:
+            self._express()
         after = self._uncertainty()
         reward = (before - after) - self.action_cost
         self.values.observe(int(action), float(reward))

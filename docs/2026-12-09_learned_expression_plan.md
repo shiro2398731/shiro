@@ -30,5 +30,12 @@ runtime has `expression disabled: no learned expression yet`.
 
 ## Status
 
-Not implemented yet. The cognitive cycle has ATTEND/ENCODE/RETRIEVE/APPRAISE/
-SIMULATE/INHIBIT/MONITOR; EXPRESS is defined but unavailable.
+Implemented a scaffold, not a renderer:
+
+- `src/L6_expression/learned.py`: token unigram/bigram from heard text only;
+  no response table;
+- `CognitiveCycle.observe_text()` learns tokens;
+- EXPRESS is available only when the learner has support; `_express()` sets
+  `last_output` from sampled tokens;
+- sample from `妈妈抱抱` was `妈抱抱抱` (babble, not a preset phrase);
+- P4 is still silent and does not call this scaffold.
