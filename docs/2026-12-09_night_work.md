@@ -29,7 +29,9 @@ task per round; commit; update this board.
 - [x] Live concern-gated check: restored step=998, `prediction:region`
       unresolved, P2 expressed `抱抱抱抱`; no stderr.
 - [x] Full suite after persistence/concern changes: 124/124.
-- [x] No-input probe: 600 steps, 0 outputs, support=False.
+- [x] Concern lifecycle: correct prediction auto-resolves; EXPRESS closes
+      when the concern resolves.
+- [x] Concern capacity/forgetting: pool bounded (default 16; test 8).
 - [ ] Stop honestly when no concrete task remains; do not busy-loop.
 - [ ] Connect concern to mental actions; expression remains optional.
 - [ ] Update docs with evidence and limits.

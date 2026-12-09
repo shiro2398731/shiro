@@ -76,6 +76,14 @@ def test_correct_prediction_auto_resolves():
     print("       correct prediction auto-resolved the concern")
 
 
+def test_concern_capacity_trims_lowest():
+    c = CognitiveCycle(seed=18, concern_capacity=8)
+    for i in range(20):
+        c.observe_prediction(f"key{i}", 1, 2)
+    assert len(c.concerns) <= 8
+    print("       concern pool bounded:", len(c.concerns))
+
+
 if __name__ == "__main__":
     test_conflict_creates_concern()
     test_prediction_api_does_not_create_false_concern()
@@ -83,4 +91,5 @@ if __name__ == "__main__":
     test_concern_does_not_force_speech()
     test_reconcile_resolves_highest_concern()
     test_correct_prediction_auto_resolves()
-    print("\n6/6 passed")
+    test_concern_capacity_trims_lowest()
+    print("\n7/7 passed")

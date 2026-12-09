@@ -58,7 +58,8 @@ class CognitiveCycle:
                  temperature: float = 0.25,
                  express_refractory: int = 40,
                  express_cooldown_s: float = 12.0,
-                 express_requires_concern: bool = True):
+                 express_requires_concern: bool = True,
+                 concern_capacity: int = 16):
         self.wm = WorkingMemory(capacity=capacity)
         self.workspace = CoalitionWorkspace()
         self.language = LanguageLearner()
@@ -67,6 +68,7 @@ class CognitiveCycle:
         self.express_refractory = int(express_refractory)
         self.express_cooldown_s = float(express_cooldown_s)
         self.express_requires_concern = bool(express_requires_concern)
+        self.concern_capacity = int(concern_capacity)
         self.last_express_step = -10**9
         self.last_express_time = -10**9
         self.values = ActionValues(
@@ -131,12 +133,14 @@ class CognitiveCycle:
                   temperature: float = 0.25,
                   express_refractory: int = 40,
                   express_cooldown_s: float = 12.0,
-                  express_requires_concern: bool = True) -> "CognitiveCycle":
+                  express_requires_concern: bool = True,
+                  concern_capacity: int = 16) -> "CognitiveCycle":
         obj = cls(capacity=capacity, enable_express=enable_express,
                   action_cost=action_cost, temperature=temperature,
                   express_refractory=express_refractory,
                   express_cooldown_s=express_cooldown_s,
-                  express_requires_concern=express_requires_concern)
+                  express_requires_concern=express_requires_concern,
+                  concern_capacity=concern_capacity)
         obj.step_count = int(data.get("step_count", 0))
         for row in data.get("wm") or []:
             item = obj.wm.add(
@@ -209,6 +213,17 @@ class CognitiveCycle:
             row["hits"] = int(row.get("hits", 0)) + 1
             row["tension"] = min(1.0, float(row["tension"]) + 0.25)
             row["resolved"] = False
+        self._trim_concerns()
+
+    def _trim_concerns(self) -> None:
+        if len(self.concerns) <= self.concern_capacity:
+            return
+        rows = list(self.concerns.values())
+        rows.sort(key=lambda r: (bool(r.get("resolved", False)),
+                                 float(r.get("tension", 0.0)),
+                                 int(r.get("created_step", 0))))
+        keep = {str(r.get("id")) for r in rows[-self.concern_capacity:]}
+        self.concerns = {k: v for k, v in self.concerns.items() if k in keep}
 
     def observe_prediction(self, key: str, expected, actual) -> None:
         """Register prediction errors; a correct prediction closes the concern."""
