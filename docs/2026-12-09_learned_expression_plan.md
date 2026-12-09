@@ -30,12 +30,13 @@ runtime has `expression disabled: no learned expression yet`.
 
 ## Status
 
-Implemented a scaffold, not a renderer:
+Implemented scaffold:
 
 - `src/L6_expression/learned.py`: token unigram/bigram from heard text only;
   no response table;
 - `CognitiveCycle.observe_text()` learns tokens;
-- EXPRESS is available only when the learner has support; `_express()` sets
-  `last_output` from sampled tokens;
-- sample from `妈妈抱抱` was `妈抱抱抱` (babble, not a preset phrase);
-- P4 is still silent and does not call this scaffold.
+- EXPRESS is available only with support and after a refractory period;
+- P4 runs an independent cognitive tick; it renders `last_output` and does not
+  use SpeechGate/TAG_WORDS;
+- live output from `妈妈抱抱` was `妈抱抱抱` / `抱抱抱抱` (babble, learned
+  tokens). The speech is short and not semantic; P4 is an effector.

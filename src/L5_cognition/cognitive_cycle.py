@@ -50,12 +50,15 @@ class CognitiveCycle:
     def __init__(self, capacity: int = 16, seed: int = 0,
                  enable_express: bool = False,
                  action_cost: float = 0.01,
-                 temperature: float = 0.25):
+                 temperature: float = 0.25,
+                 express_refractory: int = 40):
         self.wm = WorkingMemory(capacity=capacity)
         self.workspace = CoalitionWorkspace()
         self.language = LanguageLearner()
         self.action_cost = float(action_cost)
         self.temperature = float(temperature)
+        self.express_refractory = int(express_refractory)
+        self.last_express_step = -10**9
         self.values = ActionValues(
             [MentalAction.ATTEND, MentalAction.ENCODE, MentalAction.RETRIEVE,
              MentalAction.APPRAISE, MentalAction.SIMULATE, MentalAction.INHIBIT,
@@ -150,7 +153,8 @@ class CognitiveCycle:
             actions.append(MentalAction.MONITOR)
         if not actions:
             actions.append(MentalAction.MONITOR)
-        if self.enable_express and self.language.has_support():
+        if (self.enable_express and self.language.has_support()
+                and self.step_count - self.last_express_step >= self.express_refractory):
             actions.append(MentalAction.EXPRESS)
         return tuple(actions)
 
@@ -223,6 +227,8 @@ class CognitiveCycle:
     def _express(self) -> None:
         """Internal learned expression; no renderer is attached here."""
         self.last_output = self.language.sample(self.rng)
+        if self.last_output is not None:
+            self.last_express_step = self.step_count
 
     def _choose_action(self, available):
         acts = [int(a) for a in available]
@@ -245,6 +251,7 @@ class CognitiveCycle:
         self.step_count += 1
         self.wm.decay(self.step_count)
         self.last_broadcast = self._broadcast()
+        self.last_output = None
         before = self._uncertainty()
         action = self._choose_action(self.available_actions())
         if action is None:
@@ -274,7 +281,6 @@ class CognitiveCycle:
         reward = (before - after) - self.action_cost
         self.values.observe(int(action), float(reward))
         self.last_action = MentalAction(int(action))
-        self.last_output = None
         return {
             "step": self.step_count,
             "action": NAMES[self.last_action],

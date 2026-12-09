@@ -43,6 +43,7 @@ _sys.path.insert(0, _os.path.abspath(_os.path.join(_os.path.dirname(__file__), "
 
 import signal
 import threading
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -50,7 +51,7 @@ from src.common.bus import Bus
 from src.common.types import TextSignalEvent, safe_from_json
 from src.L6_expression.llm_adapter import TemplateAdapter
 from src.L6_expression.encoder import make_encoder
-from src.L6_expression.grounded import GroundedLanguage
+from src.L5_cognition.cognitive_cycle import CognitiveCycle
 
 for _stream in (_sys.stdout, _sys.stderr):
     try:
@@ -112,9 +113,9 @@ def main() -> int:
 
     # 2026-11-29 撤回：不能用 prompt/LLM 把位置遥测装成她的话。
     # L6 保持静默，直到她自己的状态里有可表达的语言表示（不是编号）。
-    print("[P4] expression disabled: no learned expression yet (P4 is an effector)")
+    print("[P4] effector: cognitive cycle decides expression (no preset)")
     adapter = TemplateAdapter(out_dir="data/output")
-    grounded = GroundedLanguage(out_dir=Path("data/output"))
+    cognitive = CognitiveCycle(enable_express=True, seed=0)
 
     encoder, enc_kind = make_encoder(dim=128)
 
@@ -147,6 +148,16 @@ def main() -> int:
     last_published = {"k": None}
     last_view = {"aid": -1}
     seen = {"n": 0}
+    last_said = {"text": None}
+
+    def append_utterance(text: str) -> None:
+        day = datetime.now(timezone.utc).strftime("%Y%m%d")
+        path = Path("data/output") / f"utterances-{day}.jsonl"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        row = {"t": datetime.now(timezone.utc).isoformat(),
+               "text": text, "ok": True, "note": "learned-express"}
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
 
     def save_gate() -> None:
         try:
@@ -160,43 +171,31 @@ def main() -> int:
 
     def on_stream(topic, obj):
         aid = getattr(obj, "attractor_id", -1)
-        # 2026-11-24 15:40：GWT 接 L6——「她此刻注意什么」（点火 uid）。
-        # `attractor_id` 是她「在哪」；`ignition` 是「这一刻全系统可见的东西」。
-        # 没点火时是 -1（她的 workspace 只在超过阈值时才点火，见 workspace.py）。
         ign = getattr(obj, "ignition", -1)
         last_view["aid"] = int(aid)
-        if aid == last_published["k"] and grounded.pending is None:
-            return
         last_published["k"] = aid
-        # The region must be passed: without it the gate sees `None` for every
-        # transition and `should_speak()` always answers "no_transition", so she
-        # could never speak.
-        gate.note_transition(aid)
-        speaks = gate.should_speak()
-        save_gate()
-        if not speaks and grounded.pending is None:
-            return
-        syms = {
-            "trace": str(aid),
-            "sequence": [str(aid)],
-            "intent": "state" if aid >= 0 else "silent",
-            "ignition": str(ign),
-        }
-        # 2026-11-24 17:00：验证用。广播里 `ignition` 到底有没有值、变成什么，
-        # 不能只靠「代码路径通」——打出来才算。
-        print(f"[P4] stream: attractor_id={aid} ignition={ign} speak={speaks}")
-        # 2026-12-09: no preset phrase table in the runtime. Expression is
-        # disabled until it becomes a learned mental action; P4 is an effector,
-        # not a speech gate.
-        # 2026-11-29：闸开 → 先留下“意图”；翻译器缺席时不生成文字。
-        append_intent(syms)
-        adapter.translate(syms, caller_note="placeholder")
+
+    def cognitive_tick() -> None:
+        """Endogenous cycle: not driven by an input callback or a bus event."""
+        while not stop.is_set():
+            try:
+                cognitive.step()
+                text = cognitive.last_output
+                if text and text != last_said["text"]:
+                    print(f"[P4] say: {text}")
+                    last_said["text"] = text
+                    append_utterance(text)
+            except Exception:  # noqa: BLE001
+                pass
+            stop.wait(0.5)
 
     bus.subscribe(
         "l5.state.stream", on_stream,
         parser=lambda s: safe_from_json(_StreamView, s),
         owner_module="src.L6_expression.gate",
     )
+    threading.Thread(target=cognitive_tick, daemon=True,
+                     name="cognitive-tick").start()
 
     # ---------- input path ----------
 
@@ -232,7 +231,7 @@ def main() -> int:
                     "t_event": datetime.now(timezone.utc).isoformat(),
                 },
             )
-            grounded.hear(sig.text)
+            cognitive.observe_text(sig.text)
         except OSError:
             pass
         # 2026-11-29 撤回：不再在输入后生成“位置报告”。只说她自己状态里的话。

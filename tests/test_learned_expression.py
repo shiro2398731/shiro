@@ -40,8 +40,21 @@ def test_learning_changes_sample_space():
     print("       learned vocabulary grows:", sorted(lm.unigram))
 
 
+def test_step_preserves_learned_output():
+    c = CognitiveCycle(enable_express=True, seed=9)
+    c.observe_text("妈妈抱抱")
+    for _ in range(30):
+        r = c.step()
+        if r["action"] == "express":
+            assert c.last_output is not None
+            print("       step preserves output:", c.last_output)
+            return
+    raise AssertionError("EXPRESS was not selected")
+
+
 if __name__ == "__main__":
     test_no_support_silent()
     test_expression_uses_heard_tokens_only()
     test_learning_changes_sample_space()
-    print("\n3/3 passed")
+    test_step_preserves_learned_output()
+    print("\n4/4 passed")
