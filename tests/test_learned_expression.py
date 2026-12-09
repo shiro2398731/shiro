@@ -9,7 +9,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)
 
-from src.L5_cognition.cognitive_cycle import CognitiveCycle  # noqa: E402
+from src.L5_cognition.cognitive_cycle import CognitiveCycle, MentalAction  # noqa: E402
 from src.L6_expression.learned import LanguageLearner, tokens  # noqa: E402
 
 
@@ -41,7 +41,8 @@ def test_learning_changes_sample_space():
 
 
 def test_step_preserves_learned_output():
-    c = CognitiveCycle(enable_express=True, seed=9)
+    c = CognitiveCycle(enable_express=True, seed=9,
+                       express_requires_concern=False)
     c.observe_text("妈妈抱抱")
     for _ in range(30):
         r = c.step()
@@ -52,9 +53,19 @@ def test_step_preserves_learned_output():
     raise AssertionError("EXPRESS was not selected")
 
 
+def test_expression_requires_concern():
+    c = CognitiveCycle(enable_express=True, seed=10)
+    c.observe_text("妈妈抱抱")
+    assert MentalAction.EXPRESS not in c.available_actions()
+    c.observe_prediction("region", 1, 2)
+    assert MentalAction.EXPRESS in c.available_actions()
+    print("       expression becomes available only with a concern")
+
+
 if __name__ == "__main__":
     test_no_support_silent()
     test_expression_uses_heard_tokens_only()
     test_learning_changes_sample_space()
     test_step_preserves_learned_output()
-    print("\n4/4 passed")
+    test_expression_requires_concern()
+    print("\n5/5 passed")

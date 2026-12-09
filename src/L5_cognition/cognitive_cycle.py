@@ -57,7 +57,8 @@ class CognitiveCycle:
                  action_cost: float = 0.01,
                  temperature: float = 0.25,
                  express_refractory: int = 40,
-                 express_cooldown_s: float = 12.0):
+                 express_cooldown_s: float = 12.0,
+                 express_requires_concern: bool = True):
         self.wm = WorkingMemory(capacity=capacity)
         self.workspace = CoalitionWorkspace()
         self.language = LanguageLearner()
@@ -65,6 +66,7 @@ class CognitiveCycle:
         self.temperature = float(temperature)
         self.express_refractory = int(express_refractory)
         self.express_cooldown_s = float(express_cooldown_s)
+        self.express_requires_concern = bool(express_requires_concern)
         self.last_express_step = -10**9
         self.last_express_time = -10**9
         self.values = ActionValues(
@@ -128,11 +130,13 @@ class CognitiveCycle:
                   action_cost: float = 0.01,
                   temperature: float = 0.25,
                   express_refractory: int = 40,
-                  express_cooldown_s: float = 12.0) -> "CognitiveCycle":
+                  express_cooldown_s: float = 12.0,
+                  express_requires_concern: bool = True) -> "CognitiveCycle":
         obj = cls(capacity=capacity, enable_express=enable_express,
                   action_cost=action_cost, temperature=temperature,
                   express_refractory=express_refractory,
-                  express_cooldown_s=express_cooldown_s)
+                  express_cooldown_s=express_cooldown_s,
+                  express_requires_concern=express_requires_concern)
         obj.step_count = int(data.get("step_count", 0))
         for row in data.get("wm") or []:
             item = obj.wm.add(
@@ -293,6 +297,8 @@ class CognitiveCycle:
         if not actions:
             actions.append(MentalAction.MONITOR)
         if (self.enable_express and self.language.has_support()
+                and (not self.express_requires_concern
+                     or bool(self.unresolved_concerns()))
                 and self.step_count - self.last_express_step >= self.express_refractory
                 and time.monotonic() - self.last_express_time >= self.express_cooldown_s):
             actions.append(MentalAction.EXPRESS)

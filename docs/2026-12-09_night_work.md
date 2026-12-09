@@ -25,6 +25,7 @@ task per round; commit; update this board.
 - [x] Connect concern to P2 prediction errors (live `prediction:region`).
 - [x] Add `RECONCILE` mental action: accepts observed state, resolves the
       highest-tension concern, does not speak.
+- [x] Gate EXPRESS on an unresolved concern: no concern, no expression.
 - [ ] Connect concern to expression? Not yet: expression remains independent.
 - [ ] Connect concern to mental actions; expression remains optional.
 - [ ] Update docs with evidence and limits.
