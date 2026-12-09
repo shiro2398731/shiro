@@ -26,7 +26,11 @@ task per round; commit; update this board.
 - [x] Add `RECONCILE` mental action: accepts observed state, resolves the
       highest-tension concern, does not speak.
 - [x] Gate EXPRESS on an unresolved concern: no concern, no expression.
-- [ ] Connect concern to expression? Not yet: expression remains independent.
+- [x] Live concern-gated check: restored step=998, `prediction:region`
+      unresolved, P2 expressed `抱抱抱抱`; no stderr.
+- [x] Full suite after persistence/concern changes: 124/124.
+- [x] No-input probe: 600 steps, 0 outputs, support=False.
+- [ ] Stop honestly when no concrete task remains; do not busy-loop.
 - [ ] Connect concern to mental actions; expression remains optional.
 - [ ] Update docs with evidence and limits.
 
