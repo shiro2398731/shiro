@@ -31,6 +31,7 @@ from .dynamics import DynamicState, Dynamics
 from .focus import Focus
 from .growth import GrowthNeed
 from .change_gate import OnlineLogisticGate
+from .cognitive_cycle import CognitiveCycle
 from .memory_prior import MemoryPrior
 from .episodic_knn import EpisodicKNN
 from .transition_model import InterpolatedTransitionModel
@@ -211,6 +212,8 @@ class Stream:
         # ---- AST：她对自己注意力的模型（只读，2026-11-26 加）----
         # 学的是「上一次点火 → 下一次点火」的转移；不参与选择、不写回动力学。
         self.attention = AttentionSchema()
+        self.cognitive = CognitiveCycle(seed=0)
+        self.use_cognitive_cycle = False
         self._last_symbol: Optional[int] = None
 
         # ---- L6 grounding: what a region has meant, in her own terms ----
@@ -355,6 +358,8 @@ class Stream:
                 self.use_self_valuation = bool(_g.get("self_valuation", False))
                 self.use_action_values = bool(_g.get("action_values", False))
                 self.use_focus = bool(_g.get("focus", False))
+                self.use_cognitive_cycle = bool(
+                    _g.get("cognitive_cycle", False))
                 if "home_radius_sigmas" in _g:
                     self.home_radius_sigmas = float(_g["home_radius_sigmas"])
             except (OSError, ValueError, TypeError):
@@ -1400,6 +1405,20 @@ class Stream:
                 self._arrival_hist.append(int(_arr))
         except Exception:  # noqa: BLE001
             pass
+
+        # Optional cognitive sidecar: observe the current region, then let one
+        # mental action compete. It does not decide L5 action and renders no
+        # text; EXPRESS is unavailable in the cycle by default.
+        if self.use_cognitive_cycle:
+            try:
+                _cu = getattr(self.detector, "current_attractor", None)
+                if _cu is not None:
+                    self.cognitive.observe(
+                        f"place:{int(_cu)}", int(_cu),
+                        tags=("place",), activation=1.0)
+                self.cognitive.step()
+            except Exception:  # noqa: BLE001
+                pass
 
     @property
     def action_name(self) -> str:
