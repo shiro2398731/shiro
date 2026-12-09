@@ -37,6 +37,9 @@ no learned expression yet`. P4 is an effector, not a speech gate.
 ## Limits
 
 - This scaffold does not yet control L5 action selection or language.
+- A 500-step sidecar probe still selected ATTEND 438/500; the action values
+  are not yet a meaningful attention policy. Softmax selection and
+  precondition/processing-cost changes reduced but did not remove the skew.
 - EXPRESS must later be a learned mental action; a fixed phrase table is not
   her expression.
 - The cycle is a sidecar, not a claimed self or consciousness.

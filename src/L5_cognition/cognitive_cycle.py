@@ -47,9 +47,13 @@ class CognitiveCycle:
     """A minimal, optional cognitive layer; it never renders text."""
 
     def __init__(self, capacity: int = 16, seed: int = 0,
-                 enable_express: bool = False):
+                 enable_express: bool = False,
+                 action_cost: float = 0.01,
+                 temperature: float = 0.25):
         self.wm = WorkingMemory(capacity=capacity)
         self.workspace = CoalitionWorkspace()
+        self.action_cost = float(action_cost)
+        self.temperature = float(temperature)
         self.values = ActionValues(
             [MentalAction.ATTEND, MentalAction.ENCODE, MentalAction.RETRIEVE,
              MentalAction.APPRAISE, MentalAction.SIMULATE, MentalAction.INHIBIT,
@@ -121,10 +125,26 @@ class CognitiveCycle:
         return float(entropy / math.log(len(items)))
 
     def available_actions(self) -> tuple:
-        actions = [MentalAction.ATTEND, MentalAction.ENCODE,
-                   MentalAction.RETRIEVE, MentalAction.APPRAISE,
-                   MentalAction.SIMULATE, MentalAction.INHIBIT,
-                   MentalAction.MONITOR]
+        items = self._items()
+        top = self._top()
+        actions = []
+        if items:
+            if top is not None and float(top.activation) < 1.0:
+                actions.append(MentalAction.ATTEND)
+            if top is not None and "appraised" not in top.tags:
+                actions.append(MentalAction.APPRAISE)
+            if top is not None and float(top.activation) > 0.2:
+                actions.append(MentalAction.INHIBIT)
+        if top is not None and str(top.content) not in self.episodes:
+            actions.append(MentalAction.ENCODE)
+        if items and self.episodes:
+            actions.append(MentalAction.RETRIEVE)
+        if len(items) >= 2:
+            actions.append(MentalAction.SIMULATE)
+        if self._uncertainty() > 0.0:
+            actions.append(MentalAction.MONITOR)
+        if not actions:
+            actions.append(MentalAction.MONITOR)
         if self.enable_express:
             actions.append(MentalAction.EXPRESS)
         return tuple(actions)
@@ -195,12 +215,36 @@ class CognitiveCycle:
                           else len(self.last_broadcast.nodes)),
         }
 
+    def _choose_action(self, available):
+        acts = [int(a) for a in available]
+        if not acts:
+            return None
+        temp = max(1e-6, float(self.temperature))
+        scores = [self.values.value.get(a, 0.0) / temp for a in acts]
+        top = max(scores)
+        weights = [math.exp(s - top) for s in scores]
+        total = sum(weights)
+        pick = self.rng.random() * total
+        acc = 0.0
+        for a, w in zip(acts, weights):
+            acc += w
+            if pick <= acc:
+                return a
+        return acts[-1]
+
     def step(self) -> dict:
         self.step_count += 1
         self.wm.decay(self.step_count)
         self.last_broadcast = self._broadcast()
         before = self._uncertainty()
-        action = self.values.choose(self.available_actions(), self.rng)
+        action = self._choose_action(self.available_actions())
+        if action is None:
+            return {"step": self.step_count, "action": "idle",
+                    "uncertainty_before": round(before, 6),
+                    "uncertainty_after": round(before, 6),
+                    "workspace_items": len(self._items()),
+                    "episodes": len(self.episodes),
+                    "broadcast": None, "output": None}
         if action == MentalAction.ATTEND:
             self._attend()
         elif action == MentalAction.ENCODE:
@@ -216,7 +260,7 @@ class CognitiveCycle:
         elif action == MentalAction.MONITOR:
             self._monitor()
         after = self._uncertainty()
-        reward = before - after
+        reward = (before - after) - self.action_cost
         self.values.observe(int(action), float(reward))
         self.last_action = MentalAction(int(action))
         self.last_output = None
