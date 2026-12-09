@@ -57,10 +57,20 @@ def test_cycle_uses_global_workspace():
     print("       cycle broadcasts a coalition:", r["broadcast"])
 
 
+def test_monitor_is_read_only():
+    c = CognitiveCycle(seed=6)
+    c.observe("a", "x", tags=("t",), activation=1.0)
+    c._monitor()
+    assert c.last_monitor is not None
+    assert c.last_output is None
+    print("       monitor records load/uncertainty without output")
+
+
 if __name__ == "__main__":
     test_input_does_not_force_output()
     test_no_express_action()
     test_repetition_changes_representation()
     test_actions_are_not_a_fixed_sequence()
     test_cycle_uses_global_workspace()
-    print("\n5/5 passed")
+    test_monitor_is_read_only()
+    print("\n6/6 passed")

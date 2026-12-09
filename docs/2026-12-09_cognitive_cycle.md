@@ -9,8 +9,8 @@ prompt pipeline and not the P4 speech gate.
 
 - working memory (`WorkingMemory`) with decay/capacity;
 - coalition workspace (`CoalitionWorkspace` export);
-- mental actions: ATTEND, ENCODE, RETRIEVE, APPRAISE, SIMULATE, INHIBIT;
-- EXPRESS is defined but unavailable: there is no learned expression
+- mental actions: ATTEND, ENCODE, RETRIEVE, APPRAISE, SIMULATE, INHIBIT,
+  MONITOR; EXPRESS is defined but unavailable: there is no learned expression
   mechanism yet;
 - action selection uses `ActionValues`; the consequence is the change in
   workspace uncertainty (no external reward);

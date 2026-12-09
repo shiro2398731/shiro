@@ -27,7 +27,8 @@ class MentalAction(IntEnum):
     APPRAISE = 3
     SIMULATE = 4
     INHIBIT = 5
-    EXPRESS = 6
+    MONITOR = 6
+    EXPRESS = 7
 
 
 NAMES = {
@@ -37,6 +38,7 @@ NAMES = {
     MentalAction.APPRAISE: "appraise",
     MentalAction.SIMULATE: "simulate",
     MentalAction.INHIBIT: "inhibit",
+    MentalAction.MONITOR: "monitor",
     MentalAction.EXPRESS: "express",
 }
 
@@ -50,7 +52,8 @@ class CognitiveCycle:
         self.workspace = CoalitionWorkspace()
         self.values = ActionValues(
             [MentalAction.ATTEND, MentalAction.ENCODE, MentalAction.RETRIEVE,
-             MentalAction.APPRAISE, MentalAction.SIMULATE, MentalAction.INHIBIT],
+             MentalAction.APPRAISE, MentalAction.SIMULATE, MentalAction.INHIBIT,
+             MentalAction.MONITOR],
             alpha=0.2, explore=0.2)
         self.episodes: dict[str, dict] = {}
         self.step_count = 0
@@ -59,6 +62,7 @@ class CognitiveCycle:
         self.last_action: MentalAction | None = None
         self.last_output = None
         self.last_broadcast = None
+        self.last_monitor = None
 
     # ----- observation is not a command to answer -----
 
@@ -119,7 +123,8 @@ class CognitiveCycle:
     def available_actions(self) -> tuple:
         actions = [MentalAction.ATTEND, MentalAction.ENCODE,
                    MentalAction.RETRIEVE, MentalAction.APPRAISE,
-                   MentalAction.SIMULATE, MentalAction.INHIBIT]
+                   MentalAction.SIMULATE, MentalAction.INHIBIT,
+                   MentalAction.MONITOR]
         if self.enable_express:
             actions.append(MentalAction.EXPRESS)
         return tuple(actions)
@@ -181,6 +186,15 @@ class CognitiveCycle:
                 if item.key == node.key:
                     item.activation = max(0.0, float(item.activation) * 0.5)
 
+    def _monitor(self) -> None:
+        """Metacognitive read-only observation of load and uncertainty."""
+        self.last_monitor = {
+            "load": len(self._items()),
+            "uncertainty": round(self._uncertainty(), 6),
+            "broadcast": (0 if self.last_broadcast is None
+                          else len(self.last_broadcast.nodes)),
+        }
+
     def step(self) -> dict:
         self.step_count += 1
         self.wm.decay(self.step_count)
@@ -199,6 +213,8 @@ class CognitiveCycle:
             self._simulate()
         elif action == MentalAction.INHIBIT:
             self._inhibit()
+        elif action == MentalAction.MONITOR:
+            self._monitor()
         after = self._uncertainty()
         reward = before - after
         self.values.observe(int(action), float(reward))
