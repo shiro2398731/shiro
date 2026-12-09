@@ -43,8 +43,10 @@ import numpy as np
 from src.common import atomics
 from src.common.bus import Bus
 from src.common.observe import Observer
-from src.common.types import StreamState, StateVector, SurpriseSignal, safe_from_json
+from src.common.types import (StreamState, StateVector, SurpriseSignal,
+                              TextSignalEvent, safe_from_json)
 from src.L5_cognition.stream import Stream
+from src.L5_cognition.cognitive_cycle import CognitiveCycle
 from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 import src.common.persist as persist
@@ -211,6 +213,8 @@ def main() -> int:
     # 昨晚加的「绑定失败等 15 秒」不够：占端口的是**自己上一次**，它不退出就等不到。
     _CURRENT_BUS = bus
     stream = Stream(dim=128, gamma=0.05, dt=0.01, read_config=True)
+    cognitive = CognitiveCycle(enable_express=True, seed=0)
+    last_expression = {"text": None}
     ledger = ExperienceLedger()
     runner = L5Runner(dim=128)
 
@@ -345,6 +349,18 @@ def main() -> int:
         "l2.state.field", on_field,
         parser=lambda s: safe_from_json(StateVector, s),
         owner_module="src.L2_state.field",
+    )
+
+    def on_text(topic, obj) -> None:
+        text = getattr(obj, "text", "")
+        if text:
+            cognitive.observe_text(text)
+            print(f"[P2] cognitive heard: {text[:40]!r}", flush=True)
+
+    bus.subscribe(
+        "l3.heard.text", on_text,
+        parser=lambda s: safe_from_json(TextSignalEvent, s),
+        owner_module="src.L3_memory.heard",
     )
 
     # 恢复她此刻的形状（不是重放历史）
@@ -508,6 +524,21 @@ def main() -> int:
             _prev_ign = int(stream.workspace.total_ignitions)
             _exp_pre = experience_snapshot(stream)
             ev = stream.step()
+            cognitive.step()
+            if cognitive.last_output and cognitive.last_output != last_expression["text"]:
+                last_expression["text"] = cognitive.last_output
+                try:
+                    bus.publish("l6.expression", TextSignalEvent(
+                        vector=[0.0] * 128,
+                        tags={},
+                        text=cognitive.last_output,
+                        encoder="learned",
+                        t_event=datetime.now(timezone.utc).isoformat(),
+                    ))
+                    print(f"[P2] cognitive expression: {cognitive.last_output!r}",
+                          flush=True)
+                except Exception:  # noqa: BLE001
+                    pass
             _exp_post = experience_snapshot(stream)
             # E1：只记录状态→动作→后果；写失败不影响她走路。
             try:

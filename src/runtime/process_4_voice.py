@@ -51,7 +51,6 @@ from src.common.bus import Bus
 from src.common.types import TextSignalEvent, safe_from_json
 from src.L6_expression.llm_adapter import TemplateAdapter
 from src.L6_expression.encoder import make_encoder
-from src.L5_cognition.cognitive_cycle import CognitiveCycle
 
 for _stream in (_sys.stdout, _sys.stderr):
     try:
@@ -113,9 +112,9 @@ def main() -> int:
 
     # 2026-11-29 撤回：不能用 prompt/LLM 把位置遥测装成她的话。
     # L6 保持静默，直到她自己的状态里有可表达的语言表示（不是编号）。
-    print("[P4] effector: cognitive cycle decides expression (no preset)")
+    print("[P4] effector: renders l6.expression (no local cognition)")
     adapter = TemplateAdapter(out_dir="data/output")
-    cognitive = CognitiveCycle(enable_express=True, seed=0)
+    # P4 has no CognitiveCycle: decisions live in P2.
 
     encoder, enc_kind = make_encoder(dim=128)
 
@@ -175,27 +174,23 @@ def main() -> int:
         last_view["aid"] = int(aid)
         last_published["k"] = aid
 
-    def cognitive_tick() -> None:
-        """Endogenous cycle: not driven by an input callback or a bus event."""
-        while not stop.is_set():
-            try:
-                cognitive.step()
-                text = cognitive.last_output
-                if text and text != last_said["text"]:
-                    print(f"[P4] say: {text}")
-                    last_said["text"] = text
-                    append_utterance(text)
-            except Exception:  # noqa: BLE001
-                pass
-            stop.wait(0.5)
+    def on_expression(topic, obj):
+        text = getattr(obj, "text", "")
+        if text and text != last_said["text"]:
+            print(f"[P4] say: {text}")
+            last_said["text"] = text
+            append_utterance(text)
 
     bus.subscribe(
         "l5.state.stream", on_stream,
         parser=lambda s: safe_from_json(_StreamView, s),
         owner_module="src.L6_expression.gate",
     )
-    threading.Thread(target=cognitive_tick, daemon=True,
-                     name="cognitive-tick").start()
+    bus.subscribe(
+        "l6.expression", on_expression,
+        parser=lambda s: safe_from_json(TextSignalEvent, s),
+        owner_module="src.L6_expression.gate",
+    )
 
     # ---------- input path ----------
 
@@ -208,6 +203,14 @@ def main() -> int:
             print(f"[P4] encoder rejected input ({(encoder.last_error or 'unknown')})")
             return
         bus.publish("l6.text.signal", TextSignalEvent(
+            vector=[float(x) for x in sig.vector],
+            tags=dict(sig.tags),
+            text=sig.text,
+            encoder=enc_kind,
+            t_event=datetime.now(timezone.utc).isoformat(),
+        ))
+        # L3 route: P2 is allowed to subscribe l3.*, not l6.*.
+        bus.publish("l3.heard.text", TextSignalEvent(
             vector=[float(x) for x in sig.vector],
             tags=dict(sig.tags),
             text=sig.text,
@@ -231,7 +234,6 @@ def main() -> int:
                     "t_event": datetime.now(timezone.utc).isoformat(),
                 },
             )
-            cognitive.observe_text(sig.text)
         except OSError:
             pass
         # 2026-11-29 撤回：不再在输入后生成“位置报告”。只说她自己状态里的话。
