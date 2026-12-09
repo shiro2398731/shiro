@@ -187,7 +187,7 @@ def main() -> int:
         owner_module="src.L6_expression.gate",
     )
     bus.subscribe(
-        "l6.expression", on_expression,
+        "l5.expression", on_expression,
         parser=lambda s: safe_from_json(TextSignalEvent, s),
         owner_module="src.L6_expression.gate",
     )
@@ -203,14 +203,6 @@ def main() -> int:
             print(f"[P4] encoder rejected input ({(encoder.last_error or 'unknown')})")
             return
         bus.publish("l6.text.signal", TextSignalEvent(
-            vector=[float(x) for x in sig.vector],
-            tags=dict(sig.tags),
-            text=sig.text,
-            encoder=enc_kind,
-            t_event=datetime.now(timezone.utc).isoformat(),
-        ))
-        # L3 route: P2 is allowed to subscribe l3.*, not l6.*.
-        bus.publish("l3.heard.text", TextSignalEvent(
             vector=[float(x) for x in sig.vector],
             tags=dict(sig.tags),
             text=sig.text,

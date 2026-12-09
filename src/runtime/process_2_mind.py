@@ -358,9 +358,9 @@ def main() -> int:
             print(f"[P2] cognitive heard: {text[:40]!r}", flush=True)
 
     bus.subscribe(
-        "l3.heard.text", on_text,
+        "l6.text.signal", on_text,
         parser=lambda s: safe_from_json(TextSignalEvent, s),
-        owner_module="src.L3_memory.heard",
+        owner_module="src.L6_expression.encoder",
     )
 
     # 恢复她此刻的形状（不是重放历史）
@@ -528,7 +528,7 @@ def main() -> int:
             if cognitive.last_output and cognitive.last_output != last_expression["text"]:
                 last_expression["text"] = cognitive.last_output
                 try:
-                    bus.publish("l6.expression", TextSignalEvent(
+                    bus.publish("l5.expression", TextSignalEvent(
                         vector=[0.0] * 128,
                         tags={},
                         text=cognitive.last_output,

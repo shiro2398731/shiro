@@ -57,10 +57,11 @@ SUBSCRIBE_WHITELIST: Dict[str, Optional[List[str]]] = {
     # P2 的 l2. 前缀是**过渡期例外**：按架构 L2 应该在 P2 内部，
     # 不跨进程订阅。但 L2 目前还在 P1 中，拆进程完成前需要读取它的广播。
     # 拆完后删除 "l2."。
-    "P2": ["l0.", "l1.", "l2.state.field", "l3.", "l7.", "l8.state"],
+    "P2": ["l0.", "l1.", "l2.state.field", "l3.", "l7.", "l8.state",
+           "l6.text.signal"],
     "P3": ["l0.", "l1.state.surprise", "l2.", "l4.", "l5."],
     "P4": ["l5.state.stream", "l2.state", "l4.state", "l7.event",
-           "l6.expression"],
+           "l6.expression", "l5.expression"],
     "EXTERNAL": None,
 }
 
