@@ -39,8 +39,10 @@ task per round; commit; update this board.
       expression step 6454. This is a real finding: a persistent prediction
       error is not auto-resolving, so EXPRESS remains gated by a stale concern.
       Do not call this clean; next work is concern staleness/prediction source.
+- [x] Fix: repeated error now updates `expected` (not only `actual`), so a
+      later matching prediction can auto-resolve. Tests 9/9.
 - [x] Backup: `data/backup_night_20261210_0254` includes l5/cognitive/grounded.
-- [ ] Fix persistent concern behavior (next session).
+- [ ] Fix persistent concern behavior (real live still needs retest).
 - [ ] Stop honestly when no concrete task remains; do not busy-loop.
 - [ ] Connect concern to mental actions; expression remains optional.
 - [ ] Update docs with evidence and limits.
