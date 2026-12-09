@@ -33,6 +33,14 @@ task per round; commit; update this board.
       when the concern resolves.
 - [x] Concern capacity/forgetting: pool bounded (default 16; test 8).
 - [x] Loaded concern pool also trimmed to capacity.
+- [x] Full suite after load-trim: 124/124.
+- [!] Live concern observation at 2026-12-10 02:54: step 6456, one
+      `prediction:region` still unresolved, hits=1850, tension=1.0; last
+      expression step 6454. This is a real finding: a persistent prediction
+      error is not auto-resolving, so EXPRESS remains gated by a stale concern.
+      Do not call this clean; next work is concern staleness/prediction source.
+- [x] Backup: `data/backup_night_20261210_0254` includes l5/cognitive/grounded.
+- [ ] Fix persistent concern behavior (next session).
 - [ ] Stop honestly when no concrete task remains; do not busy-loop.
 - [ ] Connect concern to mental actions; expression remains optional.
 - [ ] Update docs with evidence and limits.
