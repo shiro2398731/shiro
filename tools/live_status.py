@@ -1,0 +1,55 @@
+"""Read-only live status: build, dialogue state, latest P2/P4 lines."""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+STATE = ROOT / "data" / "state" / "dialogue_status.json"
+LOGS = ROOT / "data" / "logs"
+
+
+def _latest(prefix: str) -> Path | None:
+    rows = sorted(LOGS.glob(f"{prefix}*.log"), key=lambda p: p.stat().st_mtime)
+    return rows[-1] if rows else None
+
+
+def _tail(path: Path | None, n: int = 3) -> list[str]:
+    if path is None or not path.exists():
+        return []
+    try:
+        return path.read_text(encoding="utf-8", errors="replace").splitlines()[-n:]
+    except OSError:
+        return []
+
+
+def main() -> int:
+    status = {}
+    if STATE.exists():
+        try:
+            status = json.loads(STATE.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            status = {}
+    p2 = _latest("P2")
+    p4 = _latest("P4")
+    out = {
+        "build": status.get("build", "unknown"),
+        "last_heard": status.get("last_heard", ""),
+        "last_candidate": status.get("last_candidate"),
+        "last_source": status.get("last_source", ""),
+        "last_ready": status.get("last_ready"),
+        "last_output": status.get("last_output"),
+        "spontaneous": status.get("spontaneous", 0),
+        "output_errors": status.get("output_errors", 0),
+        "p2_log": str(p2.name) if p2 else None,
+        "p2_tail": _tail(p2, 3),
+        "p4_log": str(p4.name) if p4 else None,
+        "p4_tail": _tail(p4, 3),
+    }
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

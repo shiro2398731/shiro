@@ -28,7 +28,7 @@
 # 她到底在不在走（心跳 + 步数增量 + 观测年龄）
 .\.venv\Scripts\python.exe tools\health_check.py
 
-# 连续性审计（断点只记在外部账本）
+# live 状态（build/候选/门控/P2/P4）\n.\.venv\Scripts\python.exe tools\live_status.py\n\n# 连续性审计（断点只记在外部账本）
 .\.venv\Scripts\python.exe tools\continuity_audit.py
 
 # 全量测试（她活着时必须用这个：低优先级 + keeper.hold，避免把心跳饿到 30s+）
