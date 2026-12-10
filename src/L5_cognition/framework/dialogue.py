@@ -91,6 +91,15 @@ class DialogueMemory:
             self.heard(text)
         return len(rows)
 
+    def accept_candidate(self, candidate: str | None,
+                         language: LanguageLearner) -> bool:
+        if not candidate or len(tokens(candidate)) < 2:
+            return False
+        if candidate == self.last_heard or candidate == self.last_output:
+            return False
+        current = set(tokens(self.last_heard)) & set(language.unigram)
+        return not current or bool(set(tokens(candidate)) & current)
+
     def sample_candidate(self, language: LanguageLearner, rng,
                          max_tokens: int = 4) -> str | None:
         # Blend previous and current heard. Prefer a phrase that is neither

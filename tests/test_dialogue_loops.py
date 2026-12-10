@@ -169,6 +169,15 @@ def test_candidate_keeps_leading_token():
     print("       leading-token candidate:", cand)
 
 
+def test_accept_rejects_offtopic_cycle_candidate():
+    mem = DialogueMemory()
+    lang = LanguageLearner()
+    lang.hear("晚安")
+    mem.heard("晚安")
+    assert not mem.accept_candidate("探针五", lang)
+    print("       offtopic cycle candidate rejected")
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -200,5 +209,6 @@ if __name__ == "__main__":
     test_candidate_must_share_current_token()
     test_clean_candidate_min_tokens()
     test_candidate_keeps_leading_token()
+    test_accept_rejects_offtopic_cycle_candidate()
     test_dialogue_memory_persists()
-    print("\n15/15 passed")
+    print("\n16/16 passed")

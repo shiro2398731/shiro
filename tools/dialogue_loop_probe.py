@@ -14,6 +14,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from src.L6_expression.learned import tokens  # noqa: E402
+
 INBOX = ROOT / "data" / "input" / "inbox.txt"
 LOGS = ROOT / "data" / "logs"
 
@@ -59,6 +63,13 @@ def main() -> int:
             "candidate_line": candidate_line,
             "no_raw_echo": bool(candidate_line) and text not in candidate_line,
             "gated": "ready=False" in candidate_line,
+            "candidate_len": len(tokens(candidate_line.split("'")[1]))
+            if "candidate:" in candidate_line and "'" in candidate_line
+            else 0,
+            "overlap": len(set(tokens(text)) &
+                           set(tokens(candidate_line.split("'")[1])))
+            if "candidate:" in candidate_line and "'" in candidate_line
+            else 0,
         }
         rows.append(row)
         if index == 0:

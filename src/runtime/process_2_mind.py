@@ -473,6 +473,9 @@ def main() -> int:
                         candidate = cognitive.expression_candidate()
                         source = "cycle" if candidate else "none"
                     candidate = clean_candidate(candidate, min_tokens=2)
+                    if candidate and not dialogue_memory.accept_candidate(
+                            candidate, cognitive.language):
+                        candidate = None
                     if not candidate:
                         source = "none"
                 except Exception as exc:  # noqa: BLE001
