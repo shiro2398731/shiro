@@ -46,6 +46,12 @@ class TransitionContract:
         issues = []
         if not bool(getattr(result, "ok", False)):
             issues.append("result is not ok")
+        state = getattr(result, "state", None)
+        if state is not None and self.produces:
+            actual = getattr(state.destination, "value", None)
+            if actual != self.produces:
+                issues.append(
+                    f"destination {actual!r} != produces {self.produces!r}")
         if self.post is not None and not self.post(inputs, result):
             issues.append("postcondition predicate failed")
         return issues

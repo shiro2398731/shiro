@@ -14,7 +14,7 @@ from .contracts import (ContractRegistry, ContractViolation,
                         default_registry)
 from .events import CognitiveEvent, EventSource
 from .exit import ExitKind, ExitRequest
-from .state import Destination, InfoState, Structure
+from .state import Destination, InfoState, Structure, TimePosition
 
 
 class OperatorError(Exception):
@@ -93,11 +93,28 @@ class OperatorExecutor:
                 raise ContractViolation("pre: " + "; ".join(issues))
         handler = getattr(self, f"_op_{record.op_class.name.lower()}")
         result = handler(record, rows, ctx)
+        if result.state is not None:
+            self._apply_record_factors(result.state, record)
         if self.strict_contracts and contract is not None:
             issues = contract.check_post(rows, result)
             if issues:
                 raise ContractViolation("post: " + "; ".join(issues))
         return result
+
+    @staticmethod
+    def _apply_record_factors(state: InfoState, record: OperatorRecord) -> None:
+        """Consume the five-tuple factors, not just log them."""
+        structure_values = {s.value for s in Structure}
+        time_values = {t.value for t in TimePosition}
+        destination_values = {d.value for d in Destination}
+        if record.structure in structure_values:
+            state.structure = Structure(record.structure)
+        if record.time_position in time_values:
+            state.time_position = TimePosition(record.time_position)
+        # "workspace" is the migration/default wildcard used by old records.
+        # An explicit destination must agree with the contract.
+        if record.destination in destination_values and record.destination != "workspace":
+            state.destination = Destination(record.destination)
 
     # ----- I gate -----
     def _op_gate(self, record, rows, ctx):
@@ -256,9 +273,11 @@ class OperatorExecutor:
                 event_id=f"interrupt:{ctx.step}",
                 step=ctx.step,
             )
+            state.destination = Destination.META
             return OperatorResult(True, state, record, emitted=(event,))
         else:
             return self._unsupported(record, state)
+        state.destination = Destination.META
         return OperatorResult(True, state, record)
 
     @staticmethod

@@ -74,6 +74,13 @@ CognitiveEvent(payload={record, inputs, context?})
 `OperatorExecutor(strict_contracts=True)` 是默认。前置失败抛
 `ContractViolation`；后置失败也抛。当前默认九类最小路径全部通过。
 
+### 五元组约束（新增）
+
+- `structure` / `time_position` 会写入输出 `InfoState`；
+- 显式 `destination` 必须与契约 `produces` 一致，否则 `ContractViolation`；
+- `workspace` 仅作为旧记录迁移通配，不覆盖 `language/long_term/meta`；
+- 输出后置检查同时验证实际 destination 与契约 produces。
+
 ## 5. 表征语法与所有权
 
 `framework/representation.py`：
@@ -109,15 +116,15 @@ test_operator_executor.py       5/5
 test_operator_contracts.py      4/4
 test_representation_grammar.py  5/5
 test_runtime_execution.py       4/4
-全量 tools/run_suite.py         130/130
+test_five_tuple_execution.py    4/4
+全量 tools/run_suite.py         131/131
 ```
 
 这些是契约/单元测试，不是 live 行为证明。
 
 ## 8. 未闭合点（按硬缺口排序）
 
-1. 五元组约束力：执行器主要按 class+operation 执行；structure/destination/
-   time_position 尚未真正约束路径。
+1. 五元组仍有剩余：structure/time/destination 已消费，但 `target` 仍只作为日志/标识，未参与算子语义。
 2. Composition 语义：时序、依赖、失败传播、回滚、部分成功未定义。
 3. 三闭合判据：覆盖矩阵、反例集、状态机性质尚未建立。
 4. 事件源完备性：六类事件未论证穷尽；内部时钟未接。
