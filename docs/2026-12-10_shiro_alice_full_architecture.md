@@ -432,7 +432,7 @@ output:  heard → candidate/memory/gate → OUTPUT language → P4
 | `data/state/l5.pkl` | L5 主状态 |
 | `data/state/l5_runner.json` | 惊讶/状态场历史 |
 | `data/state/cognitive_cycle.json` | 旧 cycle |
-| `data/state/stage.json` | P3 阶段 |
+| `data/state/stage.json` | P3 阶段 |\n| `data/state/dialogue_memory.json` | P2 回合记忆 |\n| `data/state/dialogue_status.json` | P2 候选/门控实时状态 |
 | `data/state/l6_gate.json` | 旧表达闸状态 |
 | `data/journal/l5.wal` | L5 journal |
 | `data/logs/*.heartbeat` | 进程心跳（工程标度） |

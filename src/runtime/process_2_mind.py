@@ -234,6 +234,28 @@ def main() -> int:
     framework_out_step = {"n": 0}
     framework_out_seen = {"n": 0}
     _dialogue_path = Path("data/state/dialogue_memory.json")
+    _status_path = Path("data/state/dialogue_status.json")
+    status = {"last_candidate": None, "last_ready": None}
+
+    def _save_status() -> None:
+        try:
+            _status_path.parent.mkdir(parents=True, exist_ok=True)
+            payload = {
+                "last_heard": dialogue_memory.last_heard,
+                "last_candidate": status["last_candidate"],
+                "last_ready": status["last_ready"],
+                "last_output": dialogue_memory.last_output,
+                "gate_pending": output_gate.pending,
+                "turns": len(dialogue_memory.turns),
+                "clock_events": clock_events["n"],
+            }
+            tmp = atomics.unique_tmp(_status_path)
+            tmp.write_text(json.dumps(payload, ensure_ascii=False),
+                           encoding="utf-8")
+            atomics.replace_with_retry(tmp, _status_path)
+        except OSError:
+            pass
+
     try:
         dialogue_memory = DialogueMemory.load(_dialogue_path)
         print(f"[P2] dialogue resumed: turns={len(dialogue_memory.turns)}",
@@ -430,6 +452,10 @@ def main() -> int:
                     print(f"[P2] candidate failed: {type(exc).__name__}: {exc}",
                           flush=True)
                 ready = output_gate.offer(candidate, time.monotonic())
+            with dialogue_lock:
+                status["last_candidate"] = candidate
+                status["last_ready"] = ready is not None
+                _save_status()
             if ready:
                 _submit_candidate(ready)
             shadow_step["n"] += 1
@@ -616,6 +642,8 @@ def main() -> int:
                 clock_arb = framework_output.poll_clock(time.monotonic())
                 if clock_arb is not None:
                     clock_events["n"] += 1
+                    with dialogue_lock:
+                        _save_status()
                     if clock_events["n"] == 1 or clock_events["n"] % 10 == 0:
                         print(f"[P2] clock events={clock_events['n']} "
                               f"route={clock_arb.route} "
