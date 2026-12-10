@@ -3,9 +3,19 @@
 Battery at handoff: **9%** (updated 2026-12-11). Goal remains active; this is a safe stop point,
 not a claim that the objective is complete.
 
-Last committed state: `9bfaf39` (`last_origin` status field). The running P2
-process is still r32 and predates that field; after restart it should show
-`last_origin` in `dialogue_status.json`.
+Last committed state: `9bfaf39` (`last_origin` status field). After restart and
+one live turn, `dialogue_status.json` now reports:
+
+```json
+"last_origin": "reply"
+```
+
+Live log also distinguishes:
+
+```text
+[P2] framework expression: '晚安' origin=spontaneous
+[P2] framework expression: '晚上' origin=reply
+```
 
 
 ## Current build
