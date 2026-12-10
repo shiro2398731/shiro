@@ -355,12 +355,22 @@ P2 的 `on_text` 现在：
 3. 候选优先取 `DialogueMemory.sample_candidate()`（用上一轮 heard 的 token），
    没有才取 `CognitiveCycle.expression_candidate()`；
 4. `OutputGate.offer(candidate)` 决定是否立即说；
-5. 旧 cycle 每步产生的 `last_output` 也作为自发候选进 `OutputGate`；\n6. shadow 继续记录 `TRANSFORM recode` trace。
+5. 旧 cycle 每步产生的 `last_output` 也作为自发候选进 `OutputGate`；
+6. shadow 继续记录 `TRANSFORM recode` trace。
 
 候选来自 `LanguageLearner` 的 unigram/bigram 采样与旧 cycle 的 concern token，
 **不再把输入原文直接当输出**。没有候选时沉默，不伪造一句。
 
-### 6.2 自发候选\n\n旧 cycle 的 `last_output` 也会被 `clean_candidate` + `OutputGate` 处理，\n因此表达不再只由输入触发。\n\nlive 空跑 25 秒未观察到自发候选（旧 cycle 没有 EXPRESS）；路径存在，\n但“她会自己开口”尚未被 live 证明。\n\n### 6.3 回合记忆
+### 6.2 自发候选
+
+旧 cycle 的 `last_output` 也会被 `clean_candidate` + `OutputGate` 处理，
+因此表达不再只由输入触发。
+
+内部 clock 每 12 秒允许一次自发候选；live 空跑 22 秒观测到
+`spontaneous candidate: '晚上好'`、`'累吗'`，并进入 framework expression/P4。
+仍是 token 采样，不冒充语义。
+
+### 6.3 回合记忆
 
 `DialogueMemory`：
 
@@ -432,7 +442,9 @@ output:  heard → candidate/memory/gate → OUTPUT language → P4
 | `data/state/l5.pkl` | L5 主状态 |
 | `data/state/l5_runner.json` | 惊讶/状态场历史 |
 | `data/state/cognitive_cycle.json` | 旧 cycle |
-| `data/state/stage.json` | P3 阶段 |\n| `data/state/dialogue_memory.json` | P2 回合记忆 |\n| `data/state/dialogue_status.json` | P2 候选/门控/来源实时状态|`data/state/dialogue_status.json` | P2 候选/门控/来源实时状态 |
+| `data/state/stage.json` | P3 阶段 |
+| `data/state/dialogue_memory.json` | P2 回合记忆 |
+| `data/state/dialogue_status.json` | P2 候选/门控/来源实时状态 |
 | `data/state/l6_gate.json` | 旧表达闸状态 |
 | `data/journal/l5.wal` | L5 journal |
 | `data/logs/*.heartbeat` | 进程心跳（工程标度） |
