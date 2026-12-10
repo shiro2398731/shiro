@@ -95,6 +95,19 @@ def test_seed_from_l3_heard():
     print("       seeded from L3 heard:", n)
 
 
+def test_current_candidate_retries_before_previous():
+    mem = DialogueMemory()
+    lang = LanguageLearner()
+    lang.hear("晚安")
+    lang.hear("妈妈在")
+    mem.heard("妈妈在")
+    mem.spoke("妈妈")
+    mem.heard("晚安")
+    cand = mem.sample_candidate(lang, __import__("random").Random(4))
+    assert cand and cand != "妈妈" and cand != "晚安"
+    print("       retry candidate:", cand)
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -119,5 +132,6 @@ if __name__ == "__main__":
     test_gate_silences_and_merges()
     test_candidate_repeat_is_trimmed()
     test_seed_from_l3_heard()
+    test_current_candidate_retries_before_previous()
     test_dialogue_memory_persists()
-    print("\n8/8 passed")
+    print("\n9/9 passed")

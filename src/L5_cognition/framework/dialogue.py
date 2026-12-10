@@ -67,11 +67,12 @@ class DialogueMemory:
                         prev_allowed):
             if not allowed:
                 continue
-            candidate = clean_candidate(
-                language.sample_tokens(allowed, rng, max_tokens))
-            if (candidate and candidate != self.last_heard
-                    and candidate != self.last_output):
-                return candidate
+            for _ in range(2):
+                candidate = clean_candidate(
+                    language.sample_tokens(allowed, rng, max_tokens))
+                if (candidate and candidate != self.last_heard
+                        and candidate != self.last_output):
+                    return candidate
         for _ in range(2):
             candidate = clean_candidate(language.sample(rng, max_tokens))
             if (candidate and candidate != self.last_heard
