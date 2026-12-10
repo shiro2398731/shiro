@@ -256,6 +256,7 @@ def main() -> int:
                 "clock_events": clock_events["n"],
                 "spontaneous": spontaneous["n"],
                 "output_errors": output_errors["n"],
+                "meta_interrupts": len(framework_output.meta.interrupts),
             }
             tmp = atomics.unique_tmp(_status_path)
             tmp.write_text(json.dumps(payload, ensure_ascii=False),
@@ -713,6 +714,14 @@ def main() -> int:
                 # may both be pending; scheduler priority decides; last_result
                 # must not be overwritten by a second clock tick.
                 framework_output.tick()
+                meta_pending = framework_output.scheduler.pending_count()
+                meta_capacity = framework_output.scheduler.capacity
+                meta_ev = framework_output.meta.request_if_pressured(
+                    meta_pending, meta_capacity, step=framework_output.step)
+                if meta_ev is not None:
+                    framework_output.submit(meta_ev)
+                    print(f"[P2] meta interrupt: pending="
+                          f"{meta_pending}/{meta_capacity}", flush=True)
                 with dialogue_lock:
                     pending = output_gate.tick(time.monotonic())
                 if pending:
