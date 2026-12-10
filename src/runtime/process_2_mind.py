@@ -252,6 +252,7 @@ def main() -> int:
                 "turns": len(dialogue_memory.turns),
                 "clock_events": clock_events["n"],
                 "spontaneous": spontaneous["n"],
+                "output_errors": output_errors["n"],
             }
             tmp = atomics.unique_tmp(_status_path)
             tmp.write_text(json.dumps(payload, ensure_ascii=False),
@@ -280,6 +281,7 @@ def main() -> int:
     clock_events = {"n": 0}
     spontaneous = {"n": 0}
     last_spontaneous = {"t": -1e9}
+    output_errors = {"n": 0}
     shadow_step = {"n": 0}
     shadow_seen = {"n": 0}
     last_cognitive_save = time.monotonic()
@@ -436,10 +438,22 @@ def main() -> int:
             return
         with dialogue_lock:
             framework_out_step["n"] += 1
+            try:
+                event = output_bridge.output_event(
+                    candidate, step=framework_out_step["n"])
+                accepted = framework_output.submit(event)
+            except Exception as exc:  # noqa: BLE001
+                accepted = False
+                print(f"[P2] output submit failed: "
+                      f"{type(exc).__name__}: {exc}", flush=True)
+            if not accepted:
+                output_errors["n"] += 1
+                print("[P2] output event dropped", flush=True)
+                _save_status()
+                return
             dialogue_memory.spoke(candidate)
             _save_dialogue()
-            framework_output.submit(output_bridge.output_event(
-                candidate, step=framework_out_step["n"]))
+            _save_status()
 
     def on_text(topic, obj) -> None:
         text = getattr(obj, "text", "")
