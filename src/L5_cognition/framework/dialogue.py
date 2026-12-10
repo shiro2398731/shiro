@@ -79,6 +79,7 @@ class DialogueMemory:
         current_allowed = tokens(self.last_heard)
         prior_allowed = tokens(prior)
         prev_allowed = tokens(previous)
+        output_allowed = tokens(self.last_output)
         self.last_source = "none"
 
         def acceptable(candidate: str | None) -> bool:
@@ -90,7 +91,8 @@ class DialogueMemory:
                 ("current", current_allowed),
                 ("prior", prior_allowed),
                 ("blend", prev_allowed + current_allowed),
-                ("previous", prev_allowed)):
+                ("previous", prev_allowed),
+                ("output", output_allowed)):
             if not allowed:
                 continue
             for _ in range(3):

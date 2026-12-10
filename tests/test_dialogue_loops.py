@@ -128,6 +128,20 @@ def test_candidate_is_phrase_not_single_token():
     print("       phrase candidate:", cand)
 
 
+def test_own_output_can_feed_next_candidate():
+    mem = DialogueMemory()
+    lang = LanguageLearner()
+    for text in ("抱抱你", "晚安"):
+        lang.hear(text)
+    mem.heard("晚安")
+    mem.spoke("抱抱你")
+    mem.heard("晚安")
+    cand = mem.sample_candidate(lang, __import__("random").Random(3))
+    assert cand and cand != "晚安" and cand != "抱抱你"
+    assert mem.last_source in ("output", "language_sample", "current")
+    print("       own-output context source:", mem.last_source)
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -155,5 +169,6 @@ if __name__ == "__main__":
     test_recall_prior_shares_token()
     test_current_candidate_retries_before_previous()
     test_candidate_is_phrase_not_single_token()
+    test_own_output_can_feed_next_candidate()
     test_dialogue_memory_persists()
-    print("\n11/11 passed")
+    print("\n12/12 passed")
