@@ -32,6 +32,15 @@ class TimePosition(str, Enum):
     COUNTERFACTUAL = "counterfactual"
 
 
+class RepresentationKind(str, Enum):
+    ATOM = "atom"
+    SEQUENCE = "sequence"
+    RELATION = "relation"
+    TRACE = "trace"
+    GOAL = "goal"
+    MARKER = "marker"
+
+
 @dataclass
 class InfoState:
     """The only thing operators may read/write."""
@@ -46,11 +55,19 @@ class InfoState:
     destination: Destination = Destination.WORKSPACE
     time_position: TimePosition = TimePosition.ONLINE
     structure: Structure = Structure.NONE
+    kind: RepresentationKind = RepresentationKind.ATOM
+    refs: tuple[str, ...] = ()
+    version: int = 1
+    mutable: bool = True
     meta: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return {
             "handle": self.handle,
+            "kind": self.kind.value,
+            "refs": list(self.refs),
+            "version": int(self.version),
+            "mutable": bool(self.mutable),
             "confidence": float(self.confidence),
             "valence": float(self.valence),
             "salience": float(self.salience),

@@ -6,6 +6,8 @@ from .executor import (EpisodicStore, OperatorContext, OperatorError,
                        OperatorExecutor, OperatorResult)
 from .exit import ExitKind, ExitLayer, ExitRequest
 from .meta import MetaLayer
+from .representation import (GrammarIssue, InvalidRepresentation, Owner,
+                             OwnershipError, StateStore, validate)
 from .runtime import CognitiveRuntime
 from .scheduler import Arbitration, Scheduler
 from .state import Destination, InfoState, Structure, TimePosition
@@ -17,4 +19,6 @@ __all__ = [
     "OperatorResult",
     "MetaLayer", "CognitiveRuntime", "Arbitration", "Scheduler",
     "InfoState", "Destination", "Structure", "TimePosition",
+    "GrammarIssue", "InvalidRepresentation", "Owner", "OwnershipError",
+    "StateStore", "validate",
 ]

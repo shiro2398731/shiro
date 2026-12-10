@@ -8,6 +8,7 @@
 ```text
 src/L5_cognition/framework/
   state.py       InfoState：表征层契约
+  representation.py  RepresentationKind/语法校验/Owner/StateStore
   events.py      六类 EventSource + CognitiveEvent
   scheduler.py   Scheduler.arbitrate()：优先级裁决 + workspace owner
   meta.py        MetaLayer：观察仲裁、发 META_REQUEST 打断
@@ -115,6 +116,13 @@ test_operator_executor.py: 5/5
   - EpisodicStore encode/retrieve 往返
   - 输出是结构化 ExitRequest
   - 未支持操作显式失败
+
+test_representation_grammar.py: 5/5
+  - atom/relation 语法
+  - 非法 handle 拒绝
+  - 错误 owner 写入拒绝
+  - version 递增
+  - snapshot 隔离
 ```
 
 全量：`tools/run_suite.py` 当前 **126/126**。
@@ -134,12 +142,14 @@ test_operator_executor.py: 5/5
 
 ## 8. 下一步（未做）
 
-1. 内部时钟 / 感知接线，让 Runtime 自己持续 tick；
-2. 补调度抢占/资源配额/取消/超时/饥饿策略；
-3. 元层独立循环 + 质量评估；明确“谁监控元层”的有限自检 + 外部看门狗；
-4. P4 只接结构化 `ExitRequest`，补 LLM 回流禁令测试；
-5. 三闭合的覆盖矩阵 + 反例集 + 状态机性质；
-6. 旧 `MentalAction` 只做迁移层，任务用 Composition。
+1. 九类算子的前置/后置/失败/幂等/可组合契约（当前执行器只有最小路径）；
+2. 五元组约束力：执行器目前按 class+operation 执行，尚未真正消费 structure/destination/time_position；
+3. 内部时钟 / 感知接线，让 Runtime 自己持续 tick；
+4. 补调度抢占/资源配额/取消/超时/饥饿策略；
+5. 元层独立循环 + 质量评估；明确“谁监控元层”的有限自检 + 外部看门狗；
+6. P4 只接结构化 `ExitRequest`，补 LLM 回流禁令测试；
+7. 三闭合的覆盖矩阵 + 反例集 + 状态机性质；
+8. 旧 `MentalAction` 只做迁移层，任务用 Composition。
 
 ## 9. 明确边界
 
