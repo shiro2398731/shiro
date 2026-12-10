@@ -59,7 +59,8 @@ class CognitiveCycle:
                  express_refractory: int = 40,
                  express_cooldown_s: float = 12.0,
                  express_requires_concern: bool = True,
-                 concern_capacity: int = 16):
+                 concern_capacity: int = 16,
+                 concern_habituation_hits: int = 12):
         self.wm = WorkingMemory(capacity=capacity)
         self.workspace = CoalitionWorkspace()
         self.language = LanguageLearner()
@@ -69,6 +70,7 @@ class CognitiveCycle:
         self.express_cooldown_s = float(express_cooldown_s)
         self.express_requires_concern = bool(express_requires_concern)
         self.concern_capacity = int(concern_capacity)
+        self.concern_habituation_hits = int(concern_habituation_hits)
         self.last_express_step = -10**9
         self.last_express_time = -10**9
         self.values = ActionValues(
@@ -134,13 +136,15 @@ class CognitiveCycle:
                   express_refractory: int = 40,
                   express_cooldown_s: float = 12.0,
                   express_requires_concern: bool = True,
-                  concern_capacity: int = 16) -> "CognitiveCycle":
+                  concern_capacity: int = 16,
+                  concern_habituation_hits: int = 12) -> "CognitiveCycle":
         obj = cls(capacity=capacity, enable_express=enable_express,
                   action_cost=action_cost, temperature=temperature,
                   express_refractory=express_refractory,
                   express_cooldown_s=express_cooldown_s,
                   express_requires_concern=express_requires_concern,
-                  concern_capacity=concern_capacity)
+                  concern_capacity=concern_capacity,
+                  concern_habituation_hits=concern_habituation_hits)
         obj.step_count = int(data.get("step_count", 0))
         for row in data.get("wm") or []:
             item = obj.wm.add(
@@ -213,6 +217,13 @@ class CognitiveCycle:
             row["expected"] = str(expected)
             row["actual"] = str(actual)
             row["hits"] = int(row.get("hits", 0)) + 1
+            if int(row["hits"]) >= self.concern_habituation_hits:
+                row["expected"] = str(actual)
+                row["resolved"] = True
+                row["resolution"] = "habituated"
+                row["resolved_step"] = self.step_count
+                self._trim_concerns()
+                return
             row["tension"] = min(1.0, float(row["tension"]) + 0.25)
             row["resolved"] = False
         self._trim_concerns()

@@ -44,6 +44,11 @@ task per round; commit; update this board.
 - [x] Read-only live-state check: concern hits=2001 unresolved; matching
       actual → `resolved=True`, unresolved list empty, EXPRESS still closed.
       No live-state file was modified.
+- [x] Habituation: repeated conflict (hits=12) accepts the latest actual as
+      expected and resolves, instead of staying permanent.
+- [x] Live after restart: step 8246 unresolved 1 → step 8274 unresolved 0,
+      resolved 1; no permanent gate.
+- [x] Read-only observer: `tools/observe_cognitive.py` (no writes).
 - [x] Backup: `data/backup_night_20261210_0254` includes l5/cognitive/grounded.
 - [ ] P2/P4 cold restart with the final code (deferred: low battery).
 - [ ] Stop honestly when no concrete task remains; do not busy-loop.

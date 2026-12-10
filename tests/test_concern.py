@@ -109,6 +109,17 @@ def test_repeated_error_updates_expected():
     print("       repeated error keeps latest expected; match resolves")
 
 
+def test_repeated_conflict_habituates():
+    c = CognitiveCycle(seed=20, concern_habituation_hits=4)
+    for i in range(4):
+        c.observe_prediction("region", 10 + i, 20 + i)
+    row = c.concerns["prediction:region"]
+    assert bool(row["resolved"]) is True
+    assert row.get("resolution") == "habituated"
+    assert not c.unresolved_concerns()
+    print("       repeated conflict habituated, not permanent")
+
+
 if __name__ == "__main__":
     test_conflict_creates_concern()
     test_prediction_api_does_not_create_false_concern()
@@ -119,4 +130,5 @@ if __name__ == "__main__":
     test_concern_capacity_trims_lowest()
     test_loaded_concern_pool_is_trimmed()
     test_repeated_error_updates_expected()
-    print("\n9/9 passed")
+    test_repeated_conflict_habituates()
+    print("\n10/10 passed")
