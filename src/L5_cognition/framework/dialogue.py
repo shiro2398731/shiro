@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import copy
+import json
 from collections import deque
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from src.L6_expression.learned import LanguageLearner, tokens
 
@@ -60,6 +62,18 @@ class DialogueMemory:
 
     def copy(self) -> "DialogueMemory":
         return copy.deepcopy(self)
+
+    def save(self, path) -> None:
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        Path(path).write_text(
+            json.dumps(self.to_dict(), ensure_ascii=False), encoding="utf-8")
+
+    @classmethod
+    def load(cls, path) -> "DialogueMemory":
+        p = Path(path)
+        if not p.exists():
+            return cls()
+        return cls.from_dict(json.loads(p.read_text(encoding="utf-8")))
 
 
 @dataclass

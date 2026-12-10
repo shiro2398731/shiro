@@ -367,7 +367,7 @@ P2 的 `on_text` 现在：
 - 记录 heard / said 轮次；
 - `previous_heard()` 取上一轮 heard；
 - 候选优先从上一轮 token 中采样；
-- 当前在 P2 进程内，不跨重启持久化。
+- 每轮 heard/spoke 后原子写 `data/state/dialogue_memory.json`，P2 启动恢复上一轮。
 
 ### 6.3 输出门控
 
@@ -457,7 +457,7 @@ output:  heard → candidate/memory/gate → OUTPUT language → P4
 
 当前证据：
 
-- 框架专项 **76** 用例；
+- 框架专项 **77** 用例；
 - 全量 **141/141 个测试文件**（2026-12-10 最近一次完整运行；`run_suite.py` 按文件计数，不是按用例）；
 - live：P2 `framework expression` → P4 `say` 已观察到；
 - live 探针：5/5，端到端约 1.2–2.3s（报告：`data/exp/framework_live_probe_20261210T135036Z.json`）（inbox → P2 framework output；P4 五条 say 均到）；

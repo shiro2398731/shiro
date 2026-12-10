@@ -54,8 +54,25 @@ def test_gate_silences_and_merges():
     print("       gate silence/merge/min-interval")
 
 
+def test_dialogue_memory_persists():
+    import tempfile
+    from pathlib import Path
+    mem = DialogueMemory()
+    mem.heard("妈妈抱抱")
+    mem.spoke("好")
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "dialogue.json"
+        mem.save(path)
+        loaded = DialogueMemory.load(path)
+    assert loaded.last_heard == "妈妈抱抱"
+    assert loaded.last_output == "好"
+    assert loaded.previous_heard() == ""
+    print("       dialogue memory persisted")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
     test_gate_silences_and_merges()
-    print("\n3/3 passed")
+    test_dialogue_memory_persists()
+    print("\n4/4 passed")

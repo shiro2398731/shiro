@@ -232,7 +232,14 @@ def main() -> int:
     framework_output = CognitiveRuntime()
     framework_out_step = {"n": 0}
     framework_out_seen = {"n": 0}
-    dialogue_memory = DialogueMemory()
+    _dialogue_path = Path("data/state/dialogue_memory.json")
+    try:
+        dialogue_memory = DialogueMemory.load(_dialogue_path)
+        print(f"[P2] dialogue resumed: turns={len(dialogue_memory.turns)}",
+              flush=True)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[P2] dialogue load failed: {exc}", flush=True)
+        dialogue_memory = DialogueMemory()
     output_gate = OutputGate(min_interval_s=2.0)
     shadow_step = {"n": 0}
     shadow_seen = {"n": 0}
@@ -375,11 +382,22 @@ def main() -> int:
         owner_module="src.L2_state.field",
     )
 
+    def _save_dialogue() -> None:
+        try:
+            _dialogue_path.parent.mkdir(parents=True, exist_ok=True)
+            tmp = atomics.unique_tmp(_dialogue_path)
+            tmp.write_text(json.dumps(dialogue_memory.to_dict(),
+                                      ensure_ascii=False), encoding="utf-8")
+            atomics.replace_with_retry(tmp, _dialogue_path)
+        except OSError:
+            pass
+
     def _submit_candidate(candidate: str | None) -> None:
         if not candidate:
             return
         framework_out_step["n"] += 1
         dialogue_memory.spoke(candidate)
+        _save_dialogue()
         framework_output.submit(output_bridge.output_event(
             candidate, step=framework_out_step["n"]))
 
@@ -388,6 +406,7 @@ def main() -> int:
         if text:
             cognitive.observe_text(text)
             dialogue_memory.heard(text)
+            _save_dialogue()
             candidate = dialogue_memory.sample_candidate(
                 cognitive.language, cognitive.rng)
             if not candidate:
