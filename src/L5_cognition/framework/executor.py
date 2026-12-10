@@ -65,6 +65,12 @@ class EpisodicStore:
         row = self._items.get(str(handle))
         return None if row is None else copy.deepcopy(row)
 
+    def snapshot(self) -> dict:
+        return {k: copy.deepcopy(v) for k, v in self._items.items()}
+
+    def restore(self, snapshot: dict) -> None:
+        self._items = {k: copy.deepcopy(v) for k, v in snapshot.items()}
+
     def __len__(self) -> int:
         return len(self._items)
 

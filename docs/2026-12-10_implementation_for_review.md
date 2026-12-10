@@ -133,6 +133,20 @@ event=gate operator=transform class=transform ok=True
 
 ## 7. 测试证据
 
+### Composition 语义（新增）
+
+`CompositionRunner`：
+
+- 线性有序执行，每步消费上一步输出；
+- 失败立即停止；
+- 返回 `completed/failed_step/error/rolled_back/results/exit_requests`；
+- `rolled_back=True` 时用 EpisodicStore snapshot/restore 回滚；
+- 首步失败保留 partial success。
+
+测试 `test_composition_semantics.py` **4/4**：成功链、失败停止、rollback、unsupported 传播。
+
+这仍只是**单线程线性组合**；依赖图、并行、部分提交语义未做。
+
 ```text
 test_cognitive_framework.py     6/6
 test_operators.py               6/6
@@ -145,7 +159,8 @@ test_scheduler_route.py         2/2
 test_legacy_adapter.py          2/2
 test_coverage_audit.py          5/5
 test_target_selection.py        3/3
-全量 tools/run_suite.py         135/135
+test_composition_semantics.py   4/4
+全量 tools/run_suite.py         139/139
 ```
 
 这些是契约/单元测试，不是 live 行为证明。
@@ -155,7 +170,8 @@ test_target_selection.py        3/3
 1. 覆盖审计器只验证**当前声明**：九类各一操作、六事件、route/operator 一致、
    5 个反例；它不是操作/事件/调度闭合的证明。缺完整覆盖矩阵、状态机性质、
    外部反例库。
-2. Composition 语义：时序、依赖、失败传播、回滚、部分成功未定义。
+2. Composition 只有**线性有序**语义：依赖图、并行、部分提交/回滚边界未做。
+3. target 已能选择 handle，但未覆盖所有算子（如 gate/retrieve 之外的语义）。
 3. 三闭合判据：覆盖矩阵、反例集、状态机性质尚未建立。
 4. 事件源完备性：六类事件未论证穷尽；内部时钟未接。
 5. 调度闭合：单次优先级裁决不等于抢占/取消/饥饿/优先级反转处理。
