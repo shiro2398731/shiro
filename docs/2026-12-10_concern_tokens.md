@@ -24,6 +24,13 @@ Observer after the round: unresolved 0, resolved 1.
 - concern tests 10/10
 - full suite 124/124
 
+## Added: self-model snapshot
+
+- `CognitiveCycle.self_model` records step, last action, unresolved concerns,
+  language token count, last expression and WM size.
+- It is persisted and restored; MONITOR remains read-only.
+- This is a state snapshot, not a claim of self-awareness.
+
 ## Limit
 
 The output is still a sampled token sequence, not semantic understanding.

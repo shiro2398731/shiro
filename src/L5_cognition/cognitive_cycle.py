@@ -87,6 +87,7 @@ class CognitiveCycle:
         self.last_broadcast = None
         self.last_monitor = None
         self.concerns: dict[str, dict] = {}
+        self.self_model: dict = {}
 
     # ----- persistence: a lifeform's cognition does not reset on restart -----
 
@@ -126,6 +127,7 @@ class CognitiveCycle:
             "last_action": (None if self.last_action is None
                             else int(self.last_action)),
             "concerns": dict(self.concerns),
+            "self_model": dict(self.self_model),
         }
 
     @classmethod
@@ -168,6 +170,7 @@ class CognitiveCycle:
         obj.last_action = None if last_action is None else MentalAction(int(last_action))
         obj.concerns = dict(data.get("concerns") or {})
         obj._trim_concerns()
+        obj.self_model = dict(data.get("self_model") or {})
         return obj
 
     def save(self, path) -> None:
@@ -190,6 +193,18 @@ class CognitiveCycle:
             return None
 
     # ----- observation is not a command to answer -----
+
+    def _update_self_model(self) -> None:
+        self.self_model = {
+            "step": int(self.step_count),
+            "last_action": (None if self.last_action is None
+                            else NAMES.get(self.last_action,
+                                           str(int(self.last_action)))),
+            "unresolved_concerns": len(self.unresolved_concerns()),
+            "language_tokens": len(self.language.unigram),
+            "last_expression": self.last_output,
+            "wm_items": len(self._items()),
+        }
 
     def observe(self, key: str, content, tags=(), activation: float = 1.0) -> None:
         old = None
@@ -500,6 +515,7 @@ class CognitiveCycle:
                   - self.action_cost)
         self.values.observe(int(action), float(reward))
         self.last_action = MentalAction(int(action))
+        self._update_self_model()
         return {
             "step": self.step_count,
             "action": NAMES[self.last_action],
