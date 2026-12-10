@@ -322,7 +322,7 @@ t=4.2  merged=1  priority=0.18
 t=10.0 merged=6  priority=0.08
 ```
 
-P2 主循环已调用 `framework_output.poll_clock()`；live 观测到 `clock events=1/10 route=maintain executable=False`。它只证明内部时间事件进入框架，不等于 L5 旧节拍。
+P2 主循环已调用 `framework_output.poll_clock()`；live 观测到 `clock events=1/10 route=maintain executable=False`。注意顺序：clock poll 必须在 output tick 之前，否则 `last_result` 会被无 record 的 clock tick 覆盖，ExitRequest 不发布。这是三闭环探针抓到并修复的回归。
 
 
 ### 5.7 覆盖审计

@@ -610,7 +610,6 @@ def main() -> int:
             cognitive.step()
             try:
                 shadow.tick()
-                framework_output.tick()
                 clock_arb = framework_output.poll_clock(time.monotonic())
                 if clock_arb is not None:
                     clock_events["n"] += 1
@@ -619,6 +618,9 @@ def main() -> int:
                               f"route={clock_arb.route} "
                               f"executable={clock_arb.executable}",
                               flush=True)
+                # Output tick MUST be after clock poll: last_result must belong
+                # to the ExitRequest, not to a no-record clock tick.
+                framework_output.tick()
                 pending = output_gate.tick(time.monotonic())
                 if pending:
                     _submit_candidate(pending)
