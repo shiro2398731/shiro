@@ -124,9 +124,9 @@ evidence_scope
 
 ## 8. 测试证据
 
-框架专项测试（15 个文件）合计 **68** 个用例；  
-全量 `tools/run_suite.py` 为 **139/139**，包含项目原有其他测试。
-数字不同不是矛盾：139 不是“框架专项计数”。
+框架专项测试（15 个文件）合计 **71** 个用例；  
+全量 `tools/run_suite.py` 本次 **138/139**（`test_no_senescence` timeout；targeted 单跑 5/5），包含项目原有其他测试。
+数字不同不是矛盾：139 是总测试数，不是“框架专项计数”；其中一项是已知 timeout。
 
 - 契约测试：contracts/executor/runtime/scheduler
 - 语义测试：composition/target/representation
