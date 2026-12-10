@@ -47,6 +47,8 @@ from src.common.types import (StreamState, StateVector, SurpriseSignal,
                               TextSignalEvent, safe_from_json)
 from src.L5_cognition.stream import Stream
 from src.L5_cognition.cognitive_cycle import CognitiveCycle
+from src.L5_cognition.framework.runtime import CognitiveRuntime
+from src.L5_cognition.framework.legacy_adapter import LegacyAdapter
 from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 import src.common.persist as persist
@@ -221,6 +223,10 @@ def main() -> int:
     else:
         print(f"[P2] cognitive: restored step={cognitive.step_count} "
               f"tokens={len(cognitive.language.unigram)}")
+    shadow = CognitiveRuntime()
+    shadow_adapter = LegacyAdapter()
+    shadow_step = {"n": 0}
+    shadow_seen = {"n": 0}
     last_cognitive_save = time.monotonic()
     last_cognitive_uid = {"uid": None}
     last_expression = {"text": None}
@@ -364,6 +370,12 @@ def main() -> int:
         text = getattr(obj, "text", "")
         if text:
             cognitive.observe_text(text)
+            shadow_step["n"] += 1
+            try:
+                shadow.submit(shadow_adapter.heard_event(
+                    text, step=shadow_step["n"]))
+            except (TypeError, ValueError):
+                pass
             print(f"[P2] cognitive heard: {text[:40]!r}", flush=True)
 
     bus.subscribe(
@@ -534,6 +546,17 @@ def main() -> int:
             _exp_pre = experience_snapshot(stream)
             ev = stream.step()
             cognitive.step()
+            try:
+                shadow.tick()
+                if len(shadow.trace) > shadow_seen["n"]:
+                    row = shadow.trace[-1]
+                    shadow_seen["n"] = len(shadow.trace)
+                    res = row.get("result") or {}
+                    print(f"[P2] shadow: event={row['arbitration']['operator']} "
+                          f"class={res.get('class')} ok={res.get('ok')}",
+                          flush=True)
+            except Exception:  # noqa: BLE001
+                pass
             try:
                 _uid = getattr(stream.detector, "current_attractor", None)
                 if (_uid is not None and last_cognitive_uid["uid"] is not None

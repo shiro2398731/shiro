@@ -14,6 +14,7 @@ src/L5_cognition/framework/
   meta.py              观察 + META_REQUEST 打断
   exit.py              ExitLayer + ExitRequest
   executor.py          OperatorExecutor + EpisodicStore
+  legacy_adapter.py    heard text → InfoState+CognitiveEvent（P2 shadow）
   contracts.py         TransitionContract + ContractRegistry
   composition.py       Composition：任务 = 算子记录组合
   runtime.py           事件→仲裁→执行→出口/trace
@@ -117,7 +118,8 @@ test_operator_contracts.py      4/4
 test_representation_grammar.py  5/5
 test_runtime_execution.py       4/4
 test_five_tuple_execution.py    4/4
-全量 tools/run_suite.py         131/131
+test_legacy_adapter.py          2/2
+全量 tools/run_suite.py         132/132
 ```
 
 这些是契约/单元测试，不是 live 行为证明。
@@ -135,7 +137,8 @@ test_five_tuple_execution.py    4/4
 
 ## 9. 明确边界
 
-- 这不是“她有认知”的证明；
-- 九类分类不等于操作闭合；
-- 现有 live P2/P4 仍跑旧扁平 cycle；
+- 这是“她有认知”的证明？不是。
+- 九类分类不等于操作闭合。
+- 现有 live P2/P4 仍跑旧扁平 cycle；六层 framework 只在 P2 shadow 中执行并写 trace。
 - 未接 LLM 身份或外部模型依赖。
+- Shadow 接入证据与限制见 `2026-12-10_legacy_shadow_integration.md`。
