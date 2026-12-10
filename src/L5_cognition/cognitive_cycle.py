@@ -21,7 +21,7 @@ from pathlib import Path
 from .action_values import ActionValues
 from .coalition import CoalitionWorkspace, ContentNode
 from .working_memory import WorkingMemory
-from src.L6_expression.learned import LanguageLearner
+from src.L6_expression.learned import LanguageLearner, tokens as _tokens
 
 
 class MentalAction(IntEnum):
@@ -203,7 +203,7 @@ class CognitiveCycle:
                     self.step_count)
         self.step_count += 1
 
-    def _raise_concern(self, key: str, expected, actual) -> None:
+    def _raise_concern(self, key: str, expected, actual, tokens=()) -> None:
         cid = "prediction:" + key
         row = self.concerns.get(cid)
         if row is None:
@@ -211,11 +211,13 @@ class CognitiveCycle:
                 "id": cid, "key": key, "expected": str(expected),
                 "actual": str(actual), "tension": 0.5,
                 "hits": 1, "created_step": self.step_count,
-                "resolved": False,
+                "resolved": False, "tokens": list(tokens),
             }
         else:
             row["expected"] = str(expected)
             row["actual"] = str(actual)
+            if tokens:
+                row["tokens"] = list(tokens)
             row["hits"] = int(row.get("hits", 0)) + 1
             if int(row["hits"]) >= self.concern_habituation_hits:
                 row["expected"] = str(actual)
@@ -257,7 +259,10 @@ class CognitiveCycle:
                 if not bool(row.get("resolved", False))]
 
     def observe_text(self, text: str) -> None:
+        novel = self.language.unseen(text)
         self.language.hear(text)
+        if novel:
+            self._raise_concern("language", text, text, tokens=novel)
 
     def _items(self):
         return self.wm.items()
@@ -419,8 +424,20 @@ class CognitiveCycle:
         top["resolved"] = True
 
     def _express(self) -> None:
-        """Internal learned expression; no renderer is attached here."""
-        self.last_output = self.language.sample(self.rng)
+        """Prefer tokens from the highest unresolved concern."""
+        rows = self.unresolved_concerns()
+        text = None
+        if rows:
+            top = rows[0]
+            for row in rows[1:]:
+                if float(row.get("tension", 0.0)) > float(top.get("tension", 0.0)):
+                    top = row
+            allowed = top.get("tokens") or ()
+            if allowed:
+                text = self.language.sample_tokens(allowed, self.rng)
+        if text is None:
+            text = self.language.sample(self.rng)
+        self.last_output = text
         if self.last_output is not None:
             self.last_express_step = self.step_count
             self.last_express_time = time.monotonic()

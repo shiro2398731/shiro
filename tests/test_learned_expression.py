@@ -55,7 +55,7 @@ def test_step_preserves_learned_output():
 
 def test_expression_requires_concern():
     c = CognitiveCycle(enable_express=True, seed=10)
-    c.observe_text("妈妈抱抱")
+    c.language.hear("妈妈抱抱")
     assert MentalAction.EXPRESS not in c.available_actions()
     c.observe_prediction("region", 1, 2)
     assert MentalAction.EXPRESS in c.available_actions()
@@ -64,10 +64,29 @@ def test_expression_requires_concern():
     print("       expression is closed again when the concern resolves")
 
 
+def test_unseen_tokens_create_language_concern():
+    c = CognitiveCycle(enable_express=True, seed=11)
+    c.observe_text("你好？")
+    rows = c.unresolved_concerns()
+    assert any(r["key"] == "language" for r in rows)
+    print("       unseen tokens created language concern")
+
+
+def test_expression_uses_concern_tokens():
+    c = CognitiveCycle(enable_express=True, seed=12)
+    c.observe_text("你好？")
+    c._express()
+    assert c.last_output is not None
+    assert set(c.last_output) <= set("你好")
+    print("       expression sampled from concern tokens:", c.last_output)
+
+
 if __name__ == "__main__":
     test_no_support_silent()
     test_expression_uses_heard_tokens_only()
     test_learning_changes_sample_space()
     test_step_preserves_learned_output()
     test_expression_requires_concern()
-    print("\n5/5 passed")
+    test_unseen_tokens_create_language_concern()
+    test_expression_uses_concern_tokens()
+    print("\n7/7 passed")

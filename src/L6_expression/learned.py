@@ -33,6 +33,28 @@ class LanguageLearner:
     def has_support(self) -> bool:
         return self.total >= 2 and any(self.bigram.values())
 
+    def unseen(self, text: str) -> list[str]:
+        return [t for t in tokens(text) if t not in self.unigram]
+
+    def sample_tokens(self, allowed, rng, max_tokens: int = 4) -> str | None:
+        allowed_set = {str(t) for t in allowed if str(t) in self.unigram}
+        if not allowed_set:
+            return None
+        first = self._pick({k: self.unigram[k] for k in allowed_set}, rng)
+        if first is None:
+            return None
+        out = [first]
+        cur = first
+        for _ in range(max(0, max_tokens - 1)):
+            row = {k: v for k, v in self.bigram.get(cur, {}).items()
+                   if k in allowed_set}
+            nxt = self._pick(row, rng)
+            if nxt is None:
+                break
+            out.append(nxt)
+            cur = nxt
+        return "".join(out)
+
     def to_dict(self) -> dict:
         return {
             "unigram": dict(self.unigram),
