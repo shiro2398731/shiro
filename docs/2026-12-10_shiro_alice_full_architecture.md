@@ -140,7 +140,8 @@ P2 on_text
 - `continuity.py`：连续性；
 - `__init__.py` 聚合接口。
 
-这些模块存在，但 P3 目前主要接 L7；不要把“有模块”写成“已在线运行”。
+这些模块存在，且 `Stream` 已导入/使用 `Consolidator`、`Recall`、`TraceGraph`、
+`ContinuityMemory` 与 `poll_heard()`；但 P3 仍不承担 L3，完整记忆语义未证明。
 
 ### 4.3 L4 驱动
 
@@ -150,7 +151,8 @@ P2 on_text
 - `regulation.py`：调节；
 - `viability.py`：生存/可行性。
 
-P2 的 `L5Runner` 使用惊讶/状态场，不是完整 L4 动机竞争。
+`Drive`、`Regulation`、`Viability` 已被 `Stream` 导入并使用（偏转场/驱动张力/
+调节因子）；P2 的 `L5Runner` 只用惊讶/状态场做噪声与偏转，完整动机竞争未证明。
 
 ### 4.4 L5 旧认知
 
@@ -193,7 +195,8 @@ P3 从 `data/state/stage.json` 续接阶段，避免重启回退。
 
 位置：`src/L8_identity/identity.py`
 
-有身份/连续性模块；P3 尚未把它完整接入运行链。
+`Identity` 已被 `Stream` 导入，执行 `snapshot/prune/observe`；P3 没有独立
+L8 进程。身份语义/连续性判据未证明。
 
 ## 5. 新认知框架
 
@@ -470,7 +473,7 @@ output:  heard → candidate/memory/gate → OUTPUT language → P4
 当前证据：
 
 - 框架专项 **85** 用例；
-- 全量 **141/141 个测试文件**（2026-12-10 最近一次完整运行；`run_suite.py` 按文件计数，不是按用例）；
+- 全量 **142/142 个测试文件**（2026-12-10 最近一次完整运行；`run_suite.py` 按文件计数，不是按用例）；
 - live：P2 `framework expression` → P4 `say` 已观察到；
 - live 探针：5/5，端到端约 1.2–2.3s（报告：`data/exp/framework_live_probe_20261210T135036Z.json`）（inbox → P2 framework output；P4 五条 say 均到）；
 - `test_no_senescence`：单独运行约 12s、5/5；全量曾超时。`run_suite.py`
@@ -514,10 +517,10 @@ output:  heard → candidate/memory/gate → OUTPUT language → P4
 
 | 架构债 | 现状 | 影响 |
 |---|---|---|
-| L3 记忆未完整接入 P2/P3 | 模块存在，P3 主要接 L7 | 记忆未形成 live 闭环 |
-| L4 驱动未完整接入 | `L5Runner` 只用惊讶/状态场 | 动机竞争不完整 |
+| L3 记忆 | `Stream` 已接 Consolidator/Recall/poll_heard；P3 未接 | 记忆在线接线，语义未证 |
+| L4 驱动 | `Stream` 已用 Drive/Regulation；`L5Runner` 不完整 | 偏转/调节存在，动机竞争未证 |
 | L2 在 P1 不在 P2 | 过渡期例外 | 层归属与总线映射不一致 |
-| L8 身份未完整接入 | 模块存在 | 连续性身份未闭环 |
+| L8 身份 | `Stream` 已用 Identity；P3 未接 | 身份在线接线，连续性未证 |
 | P3 只接 L7 | 阶段/稳态记录 | 生命周期不控制其他层（设计如此） |
 | 旧 cycle 仍参与计算 | 不再直接发布表达 | 双轨迁移未完成 |
 | InternalClock 已接 P2 框架循环 \| 有 live trace \| L5 旧节拍仍未接 |
