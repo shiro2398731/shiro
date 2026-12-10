@@ -52,13 +52,13 @@ from src.L5_cognition.framework.legacy_adapter import (
     FrameworkOutputBridge, LegacyAdapter,
 )
 from src.L5_cognition.framework.dialogue import (
-    DialogueMemory, OutputGate, clean_candidate,
+    DialogueMemory, OutputGate, SpontaneityPolicy, clean_candidate,
 )
 from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r26"
+P2_BUILD = "2026-12-11-r30"
 import src.common.persist as persist
 
 
@@ -281,10 +281,11 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001
             print(f"[P2] L3 heard seed failed: {exc}", flush=True)
     output_gate = OutputGate(min_interval_s=2.0)
+    spontaneity = SpontaneityPolicy(min_interval_s=12.0,
+                                     input_quiet_s=8.0)
     dialogue_lock = threading.RLock()
     clock_events = {"n": 0}
     spontaneous = {"n": 0}
-    last_spontaneous = {"t": -1e9}
     output_errors = {"n": 0}
     shadow_step = {"n": 0}
     shadow_seen = {"n": 0}
@@ -486,6 +487,7 @@ def main() -> int:
         if text:
             cognitive.observe_text(text)
             turn_seq["n"] += 1
+            spontaneity.note_input(time.monotonic())
             with dialogue_lock:
                 dialogue_memory.heard(text)
                 _save_dialogue()
@@ -719,7 +721,7 @@ def main() -> int:
                               f"route=maintain executable=False",
                               flush=True)
                     now = time.monotonic()
-                    if now - last_spontaneous["t"] >= 12.0:
+                    if spontaneity.allow(now):
                         with dialogue_lock:
                             candidate = dialogue_memory.sample_candidate(
                                 cognitive.language, cognitive.rng)
@@ -728,7 +730,7 @@ def main() -> int:
                             candidate = clean_candidate(candidate, min_tokens=2)
                             ready = output_gate.offer(candidate, now)
                         if ready:
-                            last_spontaneous["t"] = now
+                            spontaneity.mark_spoke(now)
                             spontaneous["n"] += 1
                             _submit_candidate(ready)
                             framework_output.tick()

@@ -11,7 +11,7 @@ os.chdir(ROOT)
 
 from src.L5_cognition.cognitive_cycle import CognitiveCycle  # noqa: E402
 from src.L5_cognition.framework.dialogue import (  # noqa: E402
-    DialogueMemory, OutputGate, clean_candidate,
+    DialogueMemory, OutputGate, SpontaneityPolicy, clean_candidate,
 )
 from src.L6_expression.learned import LanguageLearner  # noqa: E402
 
@@ -186,6 +186,17 @@ def test_input_priority_bypasses_spontaneous_window():
     print("       user input preempts spontaneous gate")
 
 
+def test_spontaneity_quiet_after_input():
+    p = SpontaneityPolicy(min_interval_s=12.0, input_quiet_s=8.0)
+    p.note_input(100.0)
+    assert not p.allow(105.0)
+    assert p.allow(108.0)
+    p.mark_spoke(108.0)
+    assert not p.allow(115.0)
+    assert p.allow(120.0)
+    print("       spontaneous quiet window enforced")
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -219,5 +230,6 @@ if __name__ == "__main__":
     test_candidate_keeps_leading_token()
     test_accept_rejects_offtopic_cycle_candidate()
     test_input_priority_bypasses_spontaneous_window()
+    test_spontaneity_quiet_after_input()
     test_dialogue_memory_persists()
-    print("\n17/17 passed")
+    print("\n18/18 passed")

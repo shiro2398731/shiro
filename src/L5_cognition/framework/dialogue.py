@@ -47,6 +47,25 @@ def sample_leading(language: LanguageLearner, rng, text: str,
 
 
 @dataclass
+class SpontaneityPolicy:
+    min_interval_s: float = 12.0
+    input_quiet_s: float = 8.0
+    last_spontaneous: float = -1e9
+    last_input: float = -1e9
+
+    def note_input(self, now: float) -> None:
+        self.last_input = float(now)
+
+    def allow(self, now: float) -> bool:
+        now = float(now)
+        return (now - self.last_spontaneous >= self.min_interval_s
+                and now - self.last_input >= self.input_quiet_s)
+
+    def mark_spoke(self, now: float) -> None:
+        self.last_spontaneous = float(now)
+
+
+@dataclass
 class DialogueMemory:
     capacity: int = 16
     turns: deque = field(default_factory=lambda: deque(maxlen=16))
