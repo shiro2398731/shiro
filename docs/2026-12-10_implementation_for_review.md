@@ -175,7 +175,7 @@ test_legacy_adapter.py          2/2
 test_coverage_audit.py          8/8
 test_target_selection.py        3/3
 test_composition_semantics.py   4/4
-全量 tools/run_suite.py         139/139
+全量 tools/run_suite.py         136/136
 ```
 
 这些是契约/单元测试，不是 live 行为证明。
