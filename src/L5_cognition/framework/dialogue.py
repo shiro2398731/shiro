@@ -10,6 +10,21 @@ from pathlib import Path
 from src.L6_expression.learned import LanguageLearner, tokens
 
 
+def clean_candidate(text: str | None, max_repeat: int = 2) -> str | None:
+    if not text:
+        return None
+    out = []
+    repeats = 0
+    for ch in str(text):
+        if out and ch == out[-1]:
+            repeats += 1
+        else:
+            repeats = 0
+        if repeats < max_repeat:
+            out.append(ch)
+    return "".join(out) or None
+
+
 @dataclass
 class DialogueMemory:
     capacity: int = 16
@@ -33,18 +48,29 @@ class DialogueMemory:
         return rows[-2] if len(rows) >= 2 else ""
 
     def sample_candidate(self, language: LanguageLearner, rng,
-                         max_tokens: int = 3) -> str | None:
-        # Prefer the previous heard turn; this is what makes it a dialogue,
-        # not a reaction to the current line alone.
+                         max_tokens: int = 4) -> str | None:
+        # Blend previous and current heard. Prefer a phrase that is neither
+        # the current input nor the immediately previous output.
         previous = self.previous_heard()
-        allowed = tokens(previous) if previous else tokens(self.last_heard)
+        prev_allowed = tokens(previous)
+        if prev_allowed:
+            candidate = language.sample_tokens(prev_allowed, rng, max_tokens)
+            candidate = clean_candidate(candidate)
+            if (candidate and candidate != self.last_heard
+                    and candidate != self.last_output):
+                return candidate
+        allowed = prev_allowed + tokens(self.last_heard)
         if allowed:
             candidate = language.sample_tokens(allowed, rng, max_tokens)
-            if candidate and candidate != self.last_heard:
+            candidate = clean_candidate(candidate)
+            if (candidate and candidate != self.last_heard
+                    and candidate != self.last_output):
                 return candidate
-        candidate = language.sample(rng, max_tokens)
-        if candidate and candidate != self.last_heard:
-            return candidate
+        for _ in range(2):
+            candidate = clean_candidate(language.sample(rng, max_tokens))
+            if (candidate and candidate != self.last_heard
+                    and candidate != self.last_output):
+                return candidate
         return None
 
     def to_dict(self) -> dict:

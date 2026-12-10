@@ -322,7 +322,7 @@ t=4.2  merged=1  priority=0.18
 t=10.0 merged=6  priority=0.08
 ```
 
-这是框架内测，不是 P2 live 节拍；InternalClock 仍未接 P2 主循环。
+P2 主循环已调用 `framework_output.poll_clock()`；live 观测到 `clock events=1/10 route=maintain executable=False`。它只证明内部时间事件进入框架，不等于 L5 旧节拍。
 
 
 ### 5.7 覆盖审计
@@ -457,7 +457,7 @@ output:  heard → candidate/memory/gate → OUTPUT language → P4
 
 当前证据：
 
-- 框架专项 **77** 用例；
+- 框架专项 **79** 用例；
 - 全量 **141/141 个测试文件**（2026-12-10 最近一次完整运行；`run_suite.py` 按文件计数，不是按用例）；
 - live：P2 `framework expression` → P4 `say` 已观察到；
 - live 探针：5/5，端到端约 1.2–2.3s（报告：`data/exp/framework_live_probe_20261210T135036Z.json`）（inbox → P2 framework output；P4 五条 say 均到）；
@@ -494,7 +494,7 @@ output:  heard → candidate/memory/gate → OUTPUT language → P4
 3. **`semantic_verified=False`。** 矩阵是声明审计，不是验证。
 4. **外部反例不是外部验证。** 5 条有来源，但分类是本框架假设。
 5. **Composition 没有真并行。** DAG 节点串行调度。
-6. **InternalClock 未接 P2 主循环。** 框架实现有，live 集成没有。
+6. **InternalClock 已接 P2 框架循环，但只产生 INTERNAL_TIME trace；L5 旧节拍没有接入。**
 7. **调度闭合未成立。** 单次裁决 + clock 契约 ≠ 抢占/配额/取消/超时/饥饿。
 8. **LLM 回流禁令没有可检查断言。** 架构上有单向边界，测试还没钉死。
 
@@ -508,7 +508,7 @@ output:  heard → candidate/memory/gate → OUTPUT language → P4
 | L8 身份未完整接入 | 模块存在 | 连续性身份未闭环 |
 | P3 只接 L7 | 阶段/稳态记录 | 生命周期不控制其他层（设计如此） |
 | 旧 cycle 仍参与计算 | 不再直接发布表达 | 双轨迁移未完成 |
-| InternalClock 未接 live | 框架有契约 | 连续性仍非 live |
+| InternalClock 已接 P2 框架循环 \| 有 live trace \| L5 旧节拍仍未接 |
 
 这些是“存在但未接入”的系统债，不能拿来冒充框架闭合，也不能说成框架本身失败。
 

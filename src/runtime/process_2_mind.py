@@ -241,6 +241,7 @@ def main() -> int:
         print(f"[P2] dialogue load failed: {exc}", flush=True)
         dialogue_memory = DialogueMemory()
     output_gate = OutputGate(min_interval_s=2.0)
+    clock_events = {"n": 0}
     shadow_step = {"n": 0}
     shadow_seen = {"n": 0}
     last_cognitive_save = time.monotonic()
@@ -407,10 +408,15 @@ def main() -> int:
             cognitive.observe_text(text)
             dialogue_memory.heard(text)
             _save_dialogue()
-            candidate = dialogue_memory.sample_candidate(
-                cognitive.language, cognitive.rng)
-            if not candidate:
-                candidate = cognitive.expression_candidate()
+            try:
+                candidate = dialogue_memory.sample_candidate(
+                    cognitive.language, cognitive.rng)
+                if not candidate:
+                    candidate = cognitive.expression_candidate()
+            except Exception as exc:  # noqa: BLE001
+                candidate = None
+                print(f"[P2] candidate failed: {type(exc).__name__}: {exc}",
+                      flush=True)
             ready = output_gate.offer(candidate, time.monotonic())
             if ready:
                 _submit_candidate(ready)
@@ -596,6 +602,14 @@ def main() -> int:
             try:
                 shadow.tick()
                 framework_output.tick()
+                clock_arb = framework_output.poll_clock(time.monotonic())
+                if clock_arb is not None:
+                    clock_events["n"] += 1
+                    if clock_events["n"] == 1 or clock_events["n"] % 10 == 0:
+                        print(f"[P2] clock events={clock_events['n']} "
+                              f"route={clock_arb.route} "
+                              f"executable={clock_arb.executable}",
+                              flush=True)
                 pending = output_gate.tick(time.monotonic())
                 if pending:
                     _submit_candidate(pending)

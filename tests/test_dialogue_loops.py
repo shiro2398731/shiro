@@ -11,7 +11,7 @@ os.chdir(ROOT)
 
 from src.L5_cognition.cognitive_cycle import CognitiveCycle  # noqa: E402
 from src.L5_cognition.framework.dialogue import (  # noqa: E402
-    DialogueMemory, OutputGate,
+    DialogueMemory, OutputGate, clean_candidate,
 )
 from src.L6_expression.learned import LanguageLearner  # noqa: E402
 
@@ -54,6 +54,25 @@ def test_gate_silences_and_merges():
     print("       gate silence/merge/min-interval")
 
 
+def test_memory_does_not_repeat_last_output():
+    mem = DialogueMemory()
+    lang = LanguageLearner()
+    lang.hear("妈妈抱抱")
+    lang.hear("小灯乖乖")
+    mem.heard("妈妈抱抱")
+    mem.spoke("好")
+    mem.heard("小灯乖乖")
+    cand = mem.sample_candidate(lang, __import__("random").Random(2))
+    assert cand and cand != "小灯乖乖" and cand != "好"
+    print("       no repeat of last output:", cand)
+
+
+def test_candidate_repeat_is_trimmed():
+    assert clean_candidate("抱抱抱") == "抱抱"
+    assert clean_candidate("") is None
+    print("       repeated tokens trimmed")
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -73,6 +92,8 @@ def test_dialogue_memory_persists():
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
+    test_memory_does_not_repeat_last_output()
     test_gate_silences_and_merges()
+    test_candidate_repeat_is_trimmed()
     test_dialogue_memory_persists()
-    print("\n4/4 passed")
+    print("\n6/6 passed")
