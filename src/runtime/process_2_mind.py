@@ -279,6 +279,7 @@ def main() -> int:
     dialogue_lock = threading.RLock()
     clock_events = {"n": 0}
     spontaneous = {"n": 0}
+    last_spontaneous = {"t": -1e9}
     shadow_step = {"n": 0}
     shadow_seen = {"n": 0}
     last_cognitive_save = time.monotonic()
@@ -667,6 +668,21 @@ def main() -> int:
                         print(f"[P2] clock events={clock_events['n']} "
                               f"route=maintain executable=False",
                               flush=True)
+                    now = time.monotonic()
+                    if now - last_spontaneous["t"] >= 12.0:
+                        with dialogue_lock:
+                            candidate = dialogue_memory.sample_candidate(
+                                cognitive.language, cognitive.rng)
+                            if not candidate:
+                                candidate = cognitive.expression_candidate()
+                            ready = output_gate.offer(candidate, now)
+                        if ready:
+                            last_spontaneous["t"] = now
+                            spontaneous["n"] += 1
+                            _submit_candidate(ready)
+                            framework_output.tick()
+                            print(f"[P2] spontaneous candidate: {ready!r}",
+                                  flush=True)
                 # Only one tick per loop. The clock event and an output event
                 # may both be pending; scheduler priority decides; last_result
                 # must not be overwritten by a second clock tick.
