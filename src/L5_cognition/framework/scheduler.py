@@ -10,6 +10,7 @@ from .events import EVENT_TO_OPERATOR, CognitiveEvent
 class Arbitration:
     event: CognitiveEvent
     operator: str
+    route: str
     priority: float
     reason: str
 
@@ -17,6 +18,7 @@ class Arbitration:
         return {
             "event": self.event.to_dict(),
             "operator": self.operator,
+            "route": self.route,
             "priority": float(self.priority),
             "reason": self.reason,
         }
@@ -41,11 +43,20 @@ class Scheduler:
         best = max(self._pending,
                    key=lambda e: (float(e.priority), -int(e.step), e.event_id))
         self._pending.remove(best)
-        reason = ("highest_priority" if best.priority > 0
-                  else "only_pending")
+        route = EVENT_TO_OPERATOR[best.source]
+        actual = None
+        payload = best.payload
+        if isinstance(payload, dict):
+            record = payload.get("record")
+            op_class = getattr(record, "op_class", None)
+            if op_class is not None:
+                actual = str(op_class.name).lower()
+        operator = actual or route
+        reason = "payload_operator" if actual else "event_route"
         arb = Arbitration(
             event=best,
-            operator=EVENT_TO_OPERATOR[best.source],
+            operator=operator,
+            route=route,
             priority=float(best.priority),
             reason=reason,
         )

@@ -45,6 +45,20 @@ CognitiveEvent(payload={record, inputs, context?})
 
 没有 `OperatorRecord` 的事件只仲裁，不执行；Runtime 不伪装“处理过”。
 
+### 调度/执行一致性（新增）
+
+`Arbitration` 现在区分：
+
+- `route`：事件源给出的路由建议
+- `operator`：payload 中 `OperatorRecord` 的实际类；无 record 才回退到 route
+
+Runtime 在执行前防御性检查：`arbitration.operator` 必须等于 record 的类，
+否则记 `execute_error`，不执行。P2 shadow 日志因此显示：
+
+```text
+event=gate operator=transform class=transform ok=True
+```
+
 ## 3. 九类算子状态
 
 `OperatorExecutor` 只接受 `OperatorRecord`；旧 `MentalAction` 字符串抛
@@ -118,8 +132,9 @@ test_operator_contracts.py      4/4
 test_representation_grammar.py  5/5
 test_runtime_execution.py       4/4
 test_five_tuple_execution.py    4/4
+test_scheduler_route.py         2/2
 test_legacy_adapter.py          2/2
-全量 tools/run_suite.py         132/132
+全量 tools/run_suite.py         133/133
 ```
 
 这些是契约/单元测试，不是 live 行为证明。

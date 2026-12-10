@@ -552,7 +552,8 @@ def main() -> int:
                     row = shadow.trace[-1]
                     shadow_seen["n"] = len(shadow.trace)
                     res = row.get("result") or {}
-                    print(f"[P2] shadow: event={row['arbitration']['operator']} "
+                    print(f"[P2] shadow: event={row['arbitration'].get('route')} "
+                          f"operator={row['arbitration']['operator']} "
                           f"class={res.get('class')} ok={res.get('ok')}",
                           flush=True)
             except Exception:  # noqa: BLE001

@@ -31,12 +31,14 @@ P2 log after sending `你好？`:
 
 ```text
 [P2] cognitive heard: '你好？'
-[P2] shadow: event=gate class=transform ok=True
+[P2] shadow: event=gate operator=transform class=transform ok=True
 ```
 
-Interpretation: scheduler route for a perception event is `gate`, while the
-payload's operator record actually executed is `transform`. The shadow trace
-recorded `class=transform, ok=True`; no stderr.
+`event=gate` 是事件源路由建议；`operator=transform` 是 payload record 的
+实际类。Runtime 会检查两者不能矛盾：payload 有 record 时，operator 以
+record 为准，并防御性拒绝不一致。
+
+旧路径仍输出；no stderr.
 
 ## Tests
 

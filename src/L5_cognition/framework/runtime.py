@@ -24,7 +24,7 @@ class CognitiveRuntime:
     def submit(self, event: CognitiveEvent) -> bool:
         return self.scheduler.submit(event)
 
-    def _execute_payload(self, payload, step: int):
+    def _execute_payload(self, payload, arb_operator: str, step: int):
         if not isinstance(payload, dict):
             return None
         record = payload.get("record")
@@ -32,6 +32,10 @@ class CognitiveRuntime:
         context = payload.get("context")
         if record is None:
             return None
+        actual = str(record.op_class.name).lower()
+        if actual != str(arb_operator):
+            raise ValueError(
+                f"arbitration operator={arb_operator} != record={actual}")
         if context is None:
             context = OperatorContext(step=step)
         return self.executor.execute(record, inputs, context)
@@ -44,7 +48,8 @@ class CognitiveRuntime:
         self.meta.observe(arb)
         result = None
         try:
-            result = self._execute_payload(arb.event.payload, self.step)
+            result = self._execute_payload(
+                arb.event.payload, arb.operator, self.step)
         except Exception as exc:  # noqa: BLE001
             result = None
             error = f"execute_error:{type(exc).__name__}:{exc}"
