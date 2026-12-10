@@ -145,7 +145,7 @@ test_scheduler_route.py         2/2
 test_legacy_adapter.py          2/2
 test_coverage_audit.py          5/5
 test_target_selection.py        3/3
-全量 tools/run_suite.py         137/137
+全量 tools/run_suite.py         135/135
 ```
 
 这些是契约/单元测试，不是 live 行为证明。
