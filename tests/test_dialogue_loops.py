@@ -158,6 +158,17 @@ def test_clean_candidate_min_tokens():
     print("       candidate min-token threshold")
 
 
+def test_candidate_keeps_leading_token():
+    mem = DialogueMemory()
+    lang = LanguageLearner()
+    for text in ("晚上好", "今天累吗"):
+        lang.hear(text)
+    mem.heard("今天累吗")
+    cand = mem.sample_candidate(lang, __import__("random").Random(2))
+    assert cand is None or cand.startswith("今"), cand
+    print("       leading-token candidate:", cand)
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -188,5 +199,6 @@ if __name__ == "__main__":
     test_own_output_can_feed_next_candidate()
     test_candidate_must_share_current_token()
     test_clean_candidate_min_tokens()
+    test_candidate_keeps_leading_token()
     test_dialogue_memory_persists()
-    print("\n14/14 passed")
+    print("\n15/15 passed")

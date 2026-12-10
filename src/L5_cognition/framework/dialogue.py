@@ -29,6 +29,23 @@ def clean_candidate(text: str | None, max_repeat: int = 2,
     return cleaned
 
 
+def sample_leading(language: LanguageLearner, rng, text: str,
+                   max_tokens: int = 2) -> str | None:
+    ts = tokens(text)
+    if not ts or ts[0] not in language.unigram:
+        return None
+    out = [ts[0]]
+    cur = ts[0]
+    for _ in range(max(0, max_tokens - 1)):
+        row = language.bigram.get(cur, {})
+        nxt = language._pick(row, rng)
+        if nxt is None:
+            break
+        out.append(nxt)
+        cur = nxt
+    return "".join(out) if len(out) >= 2 else None
+
+
 @dataclass
 class DialogueMemory:
     capacity: int = 16
@@ -98,12 +115,21 @@ class DialogueMemory:
             return True
 
         for label, allowed in (
+                ("leading", current_allowed),
                 ("current", current_allowed),
                 ("prior", prior_allowed),
                 ("blend", prev_allowed + current_allowed),
                 ("previous", prev_allowed),
                 ("output", output_allowed)):
             if not allowed:
+                continue
+            if label == "leading":
+                leading = clean_candidate(
+                    sample_leading(language, rng, self.last_heard, 2),
+                    min_tokens=2)
+                if acceptable(leading):
+                    self.last_source = label
+                    return leading
                 continue
             for _ in range(3):
                 candidate = clean_candidate(
