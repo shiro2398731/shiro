@@ -149,12 +149,12 @@ def main() -> int:
     seen = {"n": 0}
     last_said = {"text": None}
 
-    def append_utterance(text: str) -> None:
+    def append_utterance(text: str, note: str = "learned-express") -> None:
         day = datetime.now(timezone.utc).strftime("%Y%m%d")
         path = Path("data/output") / f"utterances-{day}.jsonl"
         path.parent.mkdir(parents=True, exist_ok=True)
         row = {"t": datetime.now(timezone.utc).isoformat(),
-               "text": text, "ok": True, "note": "learned-express"}
+               "text": text, "ok": True, "note": note}
         with path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")
 
@@ -179,7 +179,9 @@ def main() -> int:
         if text and text != last_said["text"]:
             print(f"[P4] say: {text}")
             last_said["text"] = text
-            append_utterance(text)
+            encoder = str(getattr(obj, "encoder", "") or "")
+            note = "framework-exit" if encoder == "framework-exit" else encoder or "learned-express"
+            append_utterance(text, note=note)
 
     bus.subscribe(
         "l5.state.stream", on_stream,
