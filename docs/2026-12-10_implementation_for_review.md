@@ -16,7 +16,7 @@ src/L5_cognition/framework/
   executor.py          OperatorExecutor + EpisodicStore
   contracts.py         TransitionContract + ContractRegistry
   coverage.py          声明矩阵 + 状态机性质 + 外部反例参照
-  composition.py       CompositionRunner：线性组合语义
+  composition.py       CompositionRunner：DAG/线性组合语义
   legacy_adapter.py    P2 heard → shadow event
   runtime.py           事件→仲裁→执行→出口/trace
 src/L5_cognition/operators.py
@@ -79,17 +79,20 @@ CognitiveEvent(payload={record, inputs, context?})
 
 ## 6. CompositionRunner
 
-线性有序：每步消费上一步输出；失败即停；返回
-`completed/failed_step/error/rolled_back/results/exit_requests`。
+支持显式 DAG edges；空 edges 退化为线性链。拓扑执行，每步消费父节点输出；
+失败停止并跳过依赖项；返回
+`completed/failed_step/error/rolled_back/results/exit_requests/
+executed_order/skipped/partial_commit`。
 
 契约：
 
 - 回滚同时恢复 `EpisodicStore` + 可选 `StateStore` workspace；
 - `rolled_back=True` 丢弃未提交 `ExitRequest`；
 - 首步失败：`completed=0, results=[], exit_requests=[], rolled_back=True`；
-- unsupported/契约失败显式传播。
+- `partial_commit=True` 保留已完成步骤和已生成 ExitRequest；
+- cycle 检测抛 `CompositionError`。
 
-限制：没有依赖图、并行、部分提交语义。
+限制：没有真正的并行执行；DAG 节点仍串行调度。
 
 ## 7. 证据层级
 
@@ -101,23 +104,26 @@ has_executor
 has_semantic_test
 has_counterexample
 semantic_verified
+evidence_scope
 ```
 
 当前：
-- `has_semantic_test=True` × 54（执行器有九类 dispatch 测试）
-- `has_counterexample=True` × 54（5 条外部参照覆盖各类）
-- `semantic_verified=False` × 54（尚未定义/执行验证方法）
-- `declared_only=True, proof=False, verified=False`
+- 54 格 `has_semantic_test=False`、`has_counterexample=False`
+  （类级证据不冒充格级证据）；
+- 54 格 `semantic_verified=False`；
+- 另有 `class_evidence`：9 类、`scope=class`，标注类级测试/反例，
+  全部 `verified=False`；
+- `declared_only=True, proof=False, verified=False`。
 
 外部反例是外部参照：5 条有来源/五问/去向/失败模式，但分类是本框架
-假设，`verified=False`。见 `docs/2026-12-10_counterexamples_seed.md`。
+假设，`verified=False`。见 `docs/2026-12-10_external_counterexamples.md`。
 
 
 ## 8. 测试证据
 
-框架专项测试（13 个文件）合计 **60** 个用例；  
-全量 `tools/run_suite.py` 为 **137/137**，包含项目原有其他测试。
-数字不同不是矛盾：137 不是“框架专项计数”。
+框架专项测试（14 个文件）合计 **65** 个用例；  
+全量 `tools/run_suite.py` 为 **138/138**，包含项目原有其他测试。
+数字不同不是矛盾：138 不是“框架专项计数”。
 
 - 契约测试：contracts/executor/runtime/scheduler
 - 语义测试：composition/target/representation
@@ -127,7 +133,7 @@ semantic_verified
 ## 9. 未闭合点
 
 1. 外部反例有 5 条来源与完整字段，但分类是我们假设；`semantic_verified=False`，闭合仍不可证。
-2. Composition 只有**线性有序**语义：依赖图、并行、部分提交未做；回滚已覆盖 StateStore workspace。
+2. Composition 已有 DAG/部分提交；仍缺真正的并行执行（当前 DAG 节点串行调度）。
 3. target 只覆盖 gate/retrieve；这是显式限制，不再静默通配。
 4. 六类事件源完备性未论证；内部时钟/感知未接。
 5. 调度只有单次裁决，缺抢占/配额/取消/超时/饥饿。
