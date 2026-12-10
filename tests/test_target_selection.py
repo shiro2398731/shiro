@@ -50,8 +50,20 @@ def test_unknown_target_fails():
     raise AssertionError("unknown target accepted")
 
 
+def test_unsupported_target_operator_rejected():
+    ex = OperatorExecutor()
+    try:
+        ex.execute(rec(OperatorClass.TRANSFORM, "recode", target="a"),
+                   [InfoState(content="a", handle="a")])
+    except OperatorError:
+        print("       non-declared target operator rejected")
+        return
+    raise AssertionError("non-declared target accepted")
+
+
 if __name__ == "__main__":
     test_gate_target_selects_handle()
     test_retrieve_target_uses_handle()
     test_unknown_target_fails()
-    print("\n3/3 passed")
+    test_unsupported_target_operator_rejected()
+    print("\n4/4 passed")

@@ -70,9 +70,57 @@ def test_unsupported_step_propagates():
     print("       unsupported step propagated")
 
 
+def test_first_step_failure_semantics():
+    c = compose("first-fail", [
+        rec(OperatorClass.ASSOCIATE, "match"),
+    ])
+    result = CompositionRunner().run(c, [InfoState(content="a", handle="a")])
+    assert not result.ok
+    assert result.completed == 0
+    assert result.failed_step == 0
+    assert result.results == []
+    assert result.exit_requests == []
+    assert result.rolled_back is True
+    print("       first-step failure: completed=0, empty results/exits")
+
+
+def test_rollback_clears_uncommitted_exits():
+    ex = OperatorExecutor()
+    c = compose("exit-then-fail", [
+        rec(OperatorClass.OUTPUT, "language"),
+        rec(OperatorClass.GATE, "select", destination="long_term"),
+    ])
+    result = CompositionRunner(ex).run(c, [InfoState(content="a", handle="a")])
+    assert not result.ok
+    assert result.rolled_back is True
+    assert result.exit_requests == []
+    print("       rollback discarded uncommitted ExitRequest")
+
+
+def test_state_store_rollback():
+    from src.L5_cognition.framework.representation import Owner, StateStore
+    from src.L5_cognition.framework.state import RepresentationKind
+    store = StateStore()
+    st = InfoState(content="x", handle="a", kind=RepresentationKind.ATOM)
+    store.register(st, Owner.WORKSPACE)
+    before = store.snapshot()
+    c = compose("state-rollback", [
+        rec(OperatorClass.CONSOLIDATE, "encode"),
+        rec(OperatorClass.GATE, "select", destination="long_term"),
+    ])
+    result = CompositionRunner(state_store=store).run(
+        c, [InfoState(content="a", handle="a")])
+    assert not result.ok and result.rolled_back
+    assert store.snapshot().keys() == before.keys()
+    print("       StateStore workspace restored")
+
+
 if __name__ == "__main__":
     test_successful_linear_chain()
     test_failure_stops_partial_success()
     test_rollback_restores_episodic_store()
     test_unsupported_step_propagates()
-    print("\n4/4 passed")
+    test_first_step_failure_semantics()
+    test_rollback_clears_uncommitted_exits()
+    test_state_store_rollback()
+    print("\n7/7 passed")

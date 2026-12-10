@@ -118,5 +118,9 @@ class StateStore:
     def snapshot(self) -> dict:
         return {k: copy.deepcopy(v[1]) for k, v in self._items.items()}
 
+    def restore(self, snapshot: dict) -> None:
+        self._items = {str(k): (Owner.LONG_TERM, copy.deepcopy(v))
+                       for k, v in snapshot.items()}
+
     def __len__(self) -> int:
         return len(self._items)

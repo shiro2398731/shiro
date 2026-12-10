@@ -155,12 +155,18 @@ event=gate operator=transform class=transform ok=True
 - 线性有序执行，每步消费上一步输出；
 - 失败立即停止；
 - 返回 `completed/failed_step/error/rolled_back/results/exit_requests`；
-- `rolled_back=True` 时用 EpisodicStore snapshot/restore 回滚；
-- 首步失败保留 partial success。
+- 回滚同时恢复 `EpisodicStore` 与可选 `StateStore` workspace；
+- rolled_back=True 时丢弃未提交 `ExitRequest`；首步失败 `completed=0, results=[], exit_requests=[]`；
+- unsupported/契约失败显式传播。
 
-测试 `test_composition_semantics.py` **4/4**：成功链、失败停止、rollback、unsupported 传播。
+测试 `test_composition_semantics.py` **7/7**。
 
-这仍只是**单线程线性组合**；依赖图、并行、部分提交语义未做。
+### target 语义（收紧）
+
+- 只有 `gate.select` 与 `consolidate.retrieve` 接受 handle target；
+- 其他算子传非通配 target → `OperatorError`，不静默通配。
+
+测试 `test_target_selection.py` **4/4**。
 
 ```text
 test_cognitive_framework.py     6/6
@@ -173,9 +179,9 @@ test_five_tuple_execution.py    4/4
 test_scheduler_route.py         2/2
 test_legacy_adapter.py          2/2
 test_coverage_audit.py          8/8
-test_target_selection.py        3/3
-test_composition_semantics.py   4/4
-全量 tools/run_suite.py         136/136
+test_target_selection.py        4/4
+test_composition_semantics.py   7/7
+全量 tools/run_suite.py         140/140
 ```
 
 这些是契约/单元测试，不是 live 行为证明。

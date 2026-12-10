@@ -92,6 +92,16 @@ class OperatorExecutor:
         if not rows:
             raise ValueError("operator requires at least one InfoState")
         ctx = context or OperatorContext()
+        target = (record.target or "").strip()
+        target_ops = {
+            (OperatorClass.GATE, "select"),
+            (OperatorClass.CONSOLIDATE, "retrieve"),
+        }
+        if (target not in self._TARGET_WILDCARDS
+                and (record.op_class, record.operation) not in target_ops):
+            raise OperatorError(
+                f"target not supported for {record.op_class.name.lower()}."
+                f"{record.operation}: {target}")
         contract = self.contracts.get(record)
         if self.strict_contracts and contract is not None:
             issues = contract.check_pre(rows)

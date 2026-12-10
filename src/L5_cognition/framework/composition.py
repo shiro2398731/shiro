@@ -52,36 +52,51 @@ class CompositionResult:
 
 
 class CompositionRunner:
-    """Ordered linear semantics: each step consumes the previous output."""
+    """Ordered linear semantics: each step consumes the previous output.
 
-    def __init__(self, executor: OperatorExecutor | None = None):
+    Rollback contract:
+    - snapshots EpisodicStore and, if provided, StateStore;
+    - on failure, restores both;
+    - rolled_back=True discards uncommitted exit_requests;
+    - results keep successful-step diagnostics; first-step failure has
+      completed=0 and results=[].
+    """
+
+    def __init__(self, executor: OperatorExecutor | None = None,
+                 state_store=None):
         self.executor = executor or OperatorExecutor()
+        self.state_store = state_store
 
     def run(self, composition: Composition, initial_inputs,
             context: OperatorContext | None = None,
             rollback: bool = True) -> CompositionResult:
         snapshot = self.executor.store.snapshot()
+        state_snapshot = (self.state_store.snapshot()
+                          if self.state_store is not None else None)
         current = list(initial_inputs)
         results: list[OperatorResult] = []
         exit_requests = []
+
+        def _fail(index, error):
+            if rollback:
+                self.executor.store.restore(snapshot)
+                if self.state_store is not None and state_snapshot is not None:
+                    self.state_store.restore(state_snapshot)
+                committed_exits = []
+            else:
+                committed_exits = exit_requests
+            return CompositionResult(
+                ok=False, completed=len(results), failed_step=index,
+                error=error, rolled_back=rollback,
+                results=results, exit_requests=committed_exits)
+
         for index, record in enumerate(composition.steps):
             try:
                 result = self.executor.execute(record, current, context)
             except Exception as exc:  # noqa: BLE001
-                if rollback:
-                    self.executor.store.restore(snapshot)
-                return CompositionResult(
-                    ok=False, completed=len(results), failed_step=index,
-                    error=f"{type(exc).__name__}:{exc}", rolled_back=rollback,
-                    results=results, exit_requests=exit_requests)
+                return _fail(index, f"{type(exc).__name__}:{exc}")
             if not result.ok:
-                if rollback:
-                    self.executor.store.restore(snapshot)
-                return CompositionResult(
-                    ok=False, completed=len(results), failed_step=index,
-                    error=result.error or "operator_not_ok",
-                    rolled_back=rollback, results=results,
-                    exit_requests=exit_requests)
+                return _fail(index, result.error or "operator_not_ok")
             results.append(result)
             if result.exit_request is not None:
                 exit_requests.append(result.exit_request)
