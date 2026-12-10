@@ -4,12 +4,32 @@ from __future__ import annotations
 import os
 import pathlib
 import sys
+import tempfile
+
+import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)
 
+from src.L3_memory.heard import HeardMemory  # noqa: E402
 from src.L5_cognition.stream import Stream  # noqa: E402
+
+
+def test_heard_record_perturbs_stream():
+    st = Stream(dim=8)
+    st.calibrate(np.zeros((1, st.D)))
+    before = np.asarray(st._st.x, dtype=float).copy()
+    with tempfile.TemporaryDirectory() as d:
+        path = pathlib.Path(d) / "heard.jsonl"
+        assert st.poll_heard(str(path)) == 0  # prime offset at EOF
+        HeardMemory(path).append("妈妈抱抱", source="test")
+        n = st.poll_heard(str(path))
+    assert n == 1
+    assert st._last_heard == "妈妈抱抱"
+    after = np.asarray(st._st.x, dtype=float)
+    assert not np.allclose(before, after)
+    print("       heard perturbed Stream:", n, st._last_heard)
 
 
 def test_stream_has_layer_wiring():
@@ -24,4 +44,5 @@ def test_stream_has_layer_wiring():
 
 if __name__ == "__main__":
     test_stream_has_layer_wiring()
-    print("\n1/1 passed")
+    test_heard_record_perturbs_stream()
+    print("\n2/2 passed")
