@@ -1,6 +1,7 @@
 """Six-layer cognitive framework skeleton."""
 
 from .composition import Composition, compose
+from .clock import InternalClock
 from .events import EVENT_TO_OPERATOR, CognitiveEvent, EventSource
 from .executor import (EpisodicStore, OperatorContext, OperatorError,
                        OperatorExecutor, OperatorResult)
@@ -13,7 +14,7 @@ from .scheduler import Arbitration, Scheduler
 from .state import Destination, InfoState, Structure, TimePosition
 
 __all__ = [
-    "Composition", "compose", "CognitiveEvent", "EventSource",
+    "Composition", "compose", "InternalClock", "CognitiveEvent", "EventSource",
     "EVENT_TO_OPERATOR", "ExitKind", "ExitLayer", "ExitRequest",
     "EpisodicStore", "OperatorContext", "OperatorError", "OperatorExecutor",
     "OperatorResult",

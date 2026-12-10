@@ -1,0 +1,54 @@
+"""Internal-clock contract tests (2026-12-10)."""
+from __future__ import annotations
+
+import os
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+os.chdir(ROOT)
+
+from src.L5_cognition.framework.clock import InternalClock  # noqa: E402
+from src.L5_cognition.framework.runtime import CognitiveRuntime  # noqa: E402
+
+
+def test_throttle_and_merge():
+    clock = InternalClock(interval=1.0)
+    assert clock.poll(0.0) is None
+    assert clock.poll(0.5) is None
+    first = clock.poll(1.0)
+    assert first is not None and first.payload["merged"] == 1
+    assert clock.poll(1.5) is None
+    late = clock.poll(3.5)
+    assert late is not None and late.payload["merged"] == 2
+    print("       throttle/merge:", first.payload, late.payload)
+
+
+def test_priority_decay_floor():
+    clock = InternalClock(interval=1.0, base_priority=0.2,
+                          priority_decay=0.05, priority_floor=0.05)
+    clock.poll(0.0)
+    event = clock.poll(10.0)
+    assert event is not None
+    assert event.priority >= 0.05
+    assert event.priority < 0.2
+    print("       priority decay:", event.priority)
+
+
+def test_runtime_poll_clock_routes():
+    rt = CognitiveRuntime()
+    assert rt.poll_clock(0.0) is None
+    arb = rt.poll_clock(1.0)
+    assert arb is not None
+    assert arb.route == "maintain"
+    assert arb.operator is None
+    assert rt.last_result is None
+    print("       runtime clock routed internal_time, no execution")
+
+
+if __name__ == "__main__":
+    test_throttle_and_merge()
+    test_priority_decay_floor()
+    test_runtime_poll_clock_routes()
+    print("\n3/3 passed")

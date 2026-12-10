@@ -10,6 +10,7 @@ src/L5_cognition/framework/
   state.py             InfoState：表征契约
   representation.py    RepresentationKind/语法/Owner/StateStore
   events.py            六类 EventSource + CognitiveEvent
+  clock.py             InternalClock：节流/合并/优先级衰减
   scheduler.py         route/operator/executable 三分
   meta.py              观察 + META_REQUEST 打断
   exit.py              ExitLayer + ExitRequest
@@ -39,7 +40,9 @@ CognitiveEvent(payload={record, inputs, context?})
 
 - payload 无 record：`operator=None, executable=False`，只仲裁不执行；
 - payload 有 record：Runtime 校验 `arbitration.operator == record.op_class`；
-- `route` 只是事件源建议，不是执行意图。
+- `route` 只是事件源建议，不是执行意图；
+- `InternalClock.poll(now)` 产生 `INTERNAL_TIME`：最小间隔节流、跨周期合并、
+  优先级随时间衰减但不低于 floor；`CognitiveRuntime.poll_clock(now)` 只路由一次。
 
 ## 3. 九类算子
 
@@ -135,7 +138,7 @@ evidence_scope
 1. 外部反例有 5 条来源与完整字段，但分类是我们假设；`semantic_verified=False`，闭合仍不可证。
 2. Composition 已有 DAG/部分提交；仍缺真正的并行执行（当前 DAG 节点串行调度）。
 3. target 只覆盖 gate/retrieve；这是显式限制，不再静默通配。
-4. 六类事件源完备性未论证；内部时钟/感知未接。
+4. 六类事件源完备性未论证；InternalClock 已有框架实现，但 P2 live 尚未接。
 5. 调度只有单次裁决，缺抢占/配额/取消/超时/饥饿。
 6. 元层边界、LLM 回流可检查断言未契约化。
 7. 旧 MentalAction 只是迁移层；任务用 Composition。

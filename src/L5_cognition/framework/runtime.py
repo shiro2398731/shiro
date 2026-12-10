@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .events import CognitiveEvent
+from .clock import InternalClock
 from .executor import OperatorContext, OperatorExecutor, OperatorResult
 from .exit import ExitLayer
 from .meta import MetaLayer
@@ -16,6 +17,7 @@ class CognitiveRuntime:
     meta: MetaLayer = field(default_factory=MetaLayer)
     exit_layer: ExitLayer = field(default_factory=ExitLayer)
     executor: OperatorExecutor = field(default_factory=OperatorExecutor)
+    clock: InternalClock = field(default_factory=InternalClock)
     step: int = 0
     trace: list[dict] = field(default_factory=list)
     outbox: list[CognitiveEvent] = field(default_factory=list)
@@ -23,6 +25,14 @@ class CognitiveRuntime:
 
     def submit(self, event: CognitiveEvent) -> bool:
         return self.scheduler.submit(event)
+
+    def poll_clock(self, now: float) -> Arbitration | None:
+        """Route one due internal-time event, if any, then tick once."""
+        event = self.clock.poll(now)
+        if event is None:
+            return None
+        self.submit(event)
+        return self.tick()
 
     def _execute_payload(self, payload, arb_operator: str, step: int):
         if not isinstance(payload, dict):
