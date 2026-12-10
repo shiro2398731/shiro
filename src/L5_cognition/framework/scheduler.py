@@ -33,11 +33,15 @@ class Arbitration:
 
 
 class Scheduler:
-    def __init__(self, capacity: int = 128, aging_bonus: float = 0.02):
+    def __init__(self, capacity: int = 128, aging_bonus: float = 0.02,
+                 max_age_ticks: int | None = None):
         self.capacity = int(capacity)
         self.aging_bonus = float(aging_bonus)
+        self.max_age_ticks = (None if max_age_ticks is None
+                             else int(max_age_ticks))
         self._pending: list[CognitiveEvent] = []
         self._waited: dict[int, int] = {}
+        self.expired = 0
         self.log: list[Arbitration] = []
         self.workspace_owner: str | None = None
 
@@ -51,6 +55,15 @@ class Scheduler:
     def arbitrate(self) -> Arbitration | None:
         if not self._pending:
             return None
+        if self.max_age_ticks is not None:
+            expired = [e for e in self._pending
+                       if self._waited.get(id(e), 0) >= self.max_age_ticks]
+            for event in expired:
+                self._pending.remove(event)
+                self._waited.pop(id(event), None)
+                self.expired += 1
+            if not self._pending:
+                return None
         for event in self._pending:
             self._waited[id(event)] = self._waited.get(id(event), 0) + 1
 

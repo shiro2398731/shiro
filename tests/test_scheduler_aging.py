@@ -45,7 +45,24 @@ def test_priority_still_wins_without_wait():
     print("       priority still wins without aging")
 
 
+def test_max_age_discards_stale_events():
+    s = Scheduler(max_age_ticks=2)
+    old = CognitiveEvent(EventSource.INTERNAL_TIME, priority=0.1,
+                         event_id="old", step=1)
+    s.submit(old)
+    for i in range(2):
+        s.submit(CognitiveEvent(EventSource.PERCEPTION, priority=0.9,
+                                event_id=f"h{i}", step=1))
+        s.arbitrate()
+    got = s.arbitrate()  # expires the stale old event
+    assert got is None
+    assert s.expired == 1
+    assert s.pending_count() == 0
+    print("       stale event expired:", s.expired)
+
+
 if __name__ == "__main__":
     test_aging_prevents_indefinite_starvation()
     test_priority_still_wins_without_wait()
-    print("\n2/2 passed")
+    test_max_age_discards_stale_events()
+    print("\n3/3 passed")
