@@ -124,9 +124,13 @@ evidence_scope
 
 ## 8. 测试证据
 
-框架专项测试（15 个文件）合计 **71** 个用例；  
-全量 `tools/run_suite.py` 本次 **138/139**（`test_no_senescence` timeout；targeted 单跑 5/5），包含项目原有其他测试。
-数字不同不是矛盾：139 是总测试数，不是“框架专项计数”；其中一项是已知 timeout。
+框架专项测试（15 个文件）合计 **72** 个用例；
+全量 `tools/run_suite.py` 本次 **139/139**，包含项目原有其他测试。
+数字不同不是矛盾：139 是总测试数，不是“框架专项计数”。
+
+`test_no_senescence` 曾在一轮全量中 timeout，单跑 5/5；本次全量未复现。
+仍按“间歇性全量超时、未定性”记录，不写成已修复。
+
 
 - 契约测试：contracts/executor/runtime/scheduler
 - 语义测试：composition/target/representation
@@ -142,3 +146,6 @@ evidence_scope
 5. 调度只有单次裁决，缺抢占/配额/取消/超时/饥饿。
 6. 元层边界、LLM 回流可检查断言未契约化。
 7. 旧 MentalAction 只是迁移层；任务用 Composition。
+8. Output bridge code exists/unit-tested, but live P2 did not produce an old-cycle
+   candidate in the observation window; live P4 framework output not yet observed.
+
