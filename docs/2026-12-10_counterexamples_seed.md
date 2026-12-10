@@ -1,24 +1,34 @@
-# External counterexample seed (not proof)
+# External counterexample set (references, not proof)
 
-This is a seed registry, not an external counterexample library. The source is
-our own design review; external validation is still missing.
+These are external cognitive phenomena used as boundary cases. They are
+**not** validation of this framework: every case has `verified=False`.
+Sources are external references; our class decomposition is a hypothesis.
 
-| id | phenomenon | five-question / class hypothesis | status |
-|---|---|---|---|
-| X1 | 习惯化：同一预测错误反复出现 | II 保持 + VII 固化 + IX 元操作 | unverified |
-| X2 | 回忆失真：提取时重建出原痕迹没有的细节 | VII 提取 + III 变换 + V 赋值 | unverified |
-| X3 | 反事实污染：想象内容被当成观察 | VI 生成 + V 来源归属 + I 门控 | unverified |
-| X4 | 冲突打断：两个处理目标互斥 | IX 冲突检测 + 调度抢占 | unverified |
-| X5 | 遗忘：旧结构无法提取 | VII 衰减/遗忘 + IV 线索匹配 | unverified |
+| id | phenomenon | classes (hypothesis) | destination | failure mode | source |
+|---|---|---|---|---|---|
+| X1 | false memory / DRM lure | IV associate + VII retrieve + III reconstruct + V assign | language/action | reconstructed item attributed to original source | Roediger & McDermott (1995), DOI 10.1037/0278-7393.21.4.803 |
+| X2 | confabulation | VI generate + V assign + VII retrieve | language | generated content marked as observed | Stanford Encyclopedia of Philosophy: Confabulation |
+| X3 | perseveration | II maintain + I gate + IX meta | action | inhibition/monitoring fail to switch | Wikipedia: Perseveration (secondary) |
+| X4 | cognitive overload | I gate + II maintain + IX meta | scheduler/workspace | priority collapse; items lost | Sweller (1988), DOI 10.1207/s15516709cog1202_4 |
+| X5 | Zeigarnik / interrupted goal | IX meta + VII retrieve + VIII output | goal/action | wrong task resumed; unfinished goal leaks | Wikipedia: Zeigarnik effect (secondary) |
 
-## Required fields for a real external case
+## Required fields (implemented)
 
+`ExternalCase` requires:
+
+- case_id
 - phenomenon
-- five-question answers
-- class decomposition
+- before_state
+- trigger
+- transition_classes
+- structure
 - destination
-- failure mode
-- source/citation
+- failure_mode
+- source
 
-None of these are marked verified; `coverage.py` must not treat this seed as
-semantic proof.
+## What this does not prove
+
+- The class decomposition is our hypothesis, not the source's taxonomy.
+- No independent reviewer has confirmed these cases map onto the framework.
+- `semantic_verified=False` remains for every matrix cell.
+- Closure is not proven.

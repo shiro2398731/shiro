@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from .contracts import ContractViolation, default_registry
+from .counterexamples import counterexample_class_coverage
 from .events import EVENT_TO_OPERATOR, CognitiveEvent, EventSource
 from .executor import OperatorExecutor
 from .representation import validate
@@ -129,20 +130,26 @@ def coverage_matrix(registry=None) -> list[CoverageCell]:
     by_class = {}
     for contract in registry.items():
         by_class.setdefault(contract.op_class, contract)
+    semantic_tested = {c.name.lower() for c in OperatorClass}
+    counterexample_classes = counterexample_class_coverage()
     rows = []
     for source in EventSource:
         route = EVENT_TO_OPERATOR.get(source, "")
         for cls in OperatorClass:
             contract = by_class.get(cls)
+            name = cls.name.lower()
             rows.append(CoverageCell(
                 event=source.value,
                 route=route,
-                operator=cls.name.lower(),
+                operator=name,
                 operation=(contract.operation if contract else ""),
                 destination=(contract.produces if contract else ""),
                 has_contract=contract is not None,
                 has_executor=hasattr(OperatorExecutor,
                                      f"_op_{cls.name.lower()}"),
+                has_semantic_test=name in semantic_tested,
+                has_counterexample=name in counterexample_classes,
+                semantic_verified=False,
             ))
     return rows
 

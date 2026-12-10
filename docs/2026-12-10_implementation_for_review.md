@@ -103,14 +103,15 @@ has_counterexample
 semantic_verified
 ```
 
-当前只有 `has_contract` / `has_executor` 有值；语义测试、反例、验证均未填。
-`declared_only=True, proof=False, verified=False`。
+当前：
+- `has_semantic_test=True` × 54（执行器有九类 dispatch 测试）
+- `has_counterexample=True` × 54（5 条外部参照覆盖各类）
+- `semantic_verified=False` × 54（尚未定义/执行验证方法）
+- `declared_only=True, proof=False, verified=False`
 
-状态机性质：`every_event_routed`、`every_operator_has_destination`、
-`conflict_has_arbitration`、`no_record_no_execution`。
+外部反例不是自评审种子：5 条有来源/五问/去向/失败模式，但分类是本框架
+假设，`verified=False`。见 `docs/2026-12-10_counterexamples_seed.md`。
 
-外部反例库只有种子，不是外部证明：
-`docs/2026-12-10_counterexamples_seed.md`。
 
 ## 8. 测试证据
 
@@ -125,8 +126,8 @@ semantic_verified
 
 ## 9. 未闭合点
 
-1. 矩阵是声明级；外部反例库未建；语义正确性未验证。
-2. Composition 只有线性；依赖图/并行/部分提交未做。
+1. 外部反例有 5 条来源与完整字段，但分类是我们假设；`semantic_verified=False`，闭合仍不可证。
+2. Composition 只有**线性有序**语义：依赖图、并行、部分提交未做；回滚已覆盖 StateStore workspace。
 3. target 只覆盖 gate/retrieve；这是显式限制，不再静默通配。
 4. 六类事件源完备性未论证；内部时钟/感知未接。
 5. 调度只有单次裁决，缺抢占/配额/取消/超时/饥饿。
