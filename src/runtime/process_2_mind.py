@@ -250,6 +250,7 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001
             print(f"[P2] L3 heard seed failed: {exc}", flush=True)
     output_gate = OutputGate(min_interval_s=2.0)
+    dialogue_lock = threading.RLock()
     clock_events = {"n": 0}
     shadow_step = {"n": 0}
     shadow_seen = {"n": 0}
@@ -405,28 +406,30 @@ def main() -> int:
     def _submit_candidate(candidate: str | None) -> None:
         if not candidate:
             return
-        framework_out_step["n"] += 1
-        dialogue_memory.spoke(candidate)
-        _save_dialogue()
-        framework_output.submit(output_bridge.output_event(
-            candidate, step=framework_out_step["n"]))
+        with dialogue_lock:
+            framework_out_step["n"] += 1
+            dialogue_memory.spoke(candidate)
+            _save_dialogue()
+            framework_output.submit(output_bridge.output_event(
+                candidate, step=framework_out_step["n"]))
 
     def on_text(topic, obj) -> None:
         text = getattr(obj, "text", "")
         if text:
             cognitive.observe_text(text)
-            dialogue_memory.heard(text)
-            _save_dialogue()
-            try:
-                candidate = dialogue_memory.sample_candidate(
-                    cognitive.language, cognitive.rng)
-                if not candidate:
-                    candidate = cognitive.expression_candidate()
-            except Exception as exc:  # noqa: BLE001
-                candidate = None
-                print(f"[P2] candidate failed: {type(exc).__name__}: {exc}",
-                      flush=True)
-            ready = output_gate.offer(candidate, time.monotonic())
+            with dialogue_lock:
+                dialogue_memory.heard(text)
+                _save_dialogue()
+                try:
+                    candidate = dialogue_memory.sample_candidate(
+                        cognitive.language, cognitive.rng)
+                    if not candidate:
+                        candidate = cognitive.expression_candidate()
+                except Exception as exc:  # noqa: BLE001
+                    candidate = None
+                    print(f"[P2] candidate failed: {type(exc).__name__}: {exc}",
+                          flush=True)
+                ready = output_gate.offer(candidate, time.monotonic())
             if ready:
                 _submit_candidate(ready)
             shadow_step["n"] += 1
@@ -621,7 +624,8 @@ def main() -> int:
                 # Output tick MUST be after clock poll: last_result must belong
                 # to the ExitRequest, not to a no-record clock tick.
                 framework_output.tick()
-                pending = output_gate.tick(time.monotonic())
+                with dialogue_lock:
+                    pending = output_gate.tick(time.monotonic())
                 if pending:
                     _submit_candidate(pending)
                     framework_output.tick()
