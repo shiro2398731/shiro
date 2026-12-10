@@ -124,7 +124,7 @@ evidence_scope
 
 ## 8. 测试证据
 
-框架专项测试（15 个文件）合计 **72** 个用例；
+框架专项测试（15 个文件）合计 **73** 个用例；
 全量 `tools/run_suite.py` 本次 **139/139**，包含项目原有其他测试。
 数字不同不是矛盾：139 是总测试数，不是“框架专项计数”。
 
@@ -134,7 +134,7 @@ evidence_scope
 
 - 契约测试：contracts/executor/runtime/scheduler
 - 语义测试：composition/target/representation
-- live 证据：P2 shadow（见 legacy 文档）
+- live 证据：P2 `framework expression: '你好？'` → P4 `say: 你好？`（输出桥；内容为 echo 脚手架）
 - 声明审计：coverage（不是证明）
 
 ## 9. 未闭合点
