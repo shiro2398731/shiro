@@ -129,8 +129,8 @@ evidence_scope
 ## 8. 测试证据
 
 框架专项测试（15 个文件）合计 **73** 个用例；
-全量 `tools/run_suite.py` 本次 **139/139**，包含项目原有其他测试。
-数字不同不是矛盾：139 是总测试数，不是“框架专项计数”。
+全量 `tools/run_suite.py` 本次 **140/140**，包含项目原有其他测试。
+数字不同不是矛盾：140 是总测试数，不是“框架专项计数”。
 
 `test_no_senescence` 曾在一轮全量中 timeout，单跑 5/5；本次全量未复现。
 仍按“间歇性全量超时、未定性”记录，不写成已修复。
@@ -150,6 +150,7 @@ evidence_scope
 5. 调度只有单次裁决，缺抢占/配额/取消/超时/饥饿。
 6. 元层边界、LLM 回流可检查断言未契约化。
 7. 旧 MentalAction 只是迁移层；任务用 Composition。
-8. Output bridge code exists/unit-tested, but live P2 did not produce an old-cycle
-   candidate in the observation window; live P4 framework output not yet observed.
+8. Output bridge exists/unit-tested. Old-cycle candidate was not produced in the
+   observation window, but the framework OUTPUT path was observed live:
+   `[P2] framework expression` → `[P4] say` (see section 8).
 

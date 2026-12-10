@@ -42,7 +42,7 @@ record 为准，并防御性拒绝不一致。
 
 ## Tests
 
-- `test_legacy_adapter.py`: 2/2
+- `test_legacy_adapter.py`: 4/4（2 个旧 adapter 用例 + output bridge + output event）
 - runtime execution: 4/4
 - old learned-expression/concern tests unaffected
 

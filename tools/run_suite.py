@@ -64,6 +64,13 @@ def main() -> int:
                 rc, so, se = out.returncode, out.stdout, out.stderr
             except subprocess.TimeoutExpired as e:
                 rc, so, se = 124, (e.stdout or ""), (e.stderr or "") + "\nTIMEOUT"
+                try:
+                    from tools.suite_snapshot import capture_timeout_snapshot
+                    snap = capture_timeout_snapshot(
+                        f.name, PER_TEST_TIMEOUT_S, "subprocess_timeout")
+                    print(f"[run_suite] timeout snapshot: {snap}", flush=True)
+                except Exception as snap_exc:  # noqa: BLE001
+                    print(f"[run_suite] snapshot failed: {snap_exc}", flush=True)
             finally:
                 if heavy:
                     _below_normal()

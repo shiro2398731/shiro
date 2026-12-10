@@ -420,11 +420,23 @@ output:  heard → OUTPUT language → ExitRequest → P4（实际说）
 当前证据：
 
 - 框架专项 **73** 用例；
-- 全量 **139/139**（2026-12-10 最近一次完整运行）；
+- 全量 **140/140**（2026-12-10 最近一次完整运行）；
 - live：P2 `framework expression` → P4 `say` 已观察到；
+- live 探针：5/5，端到端约 1.2–2.3s（报告：`data/exp/framework_live_probe_20261210T135036Z.json`）（inbox → P2 framework output；P4 五条 say 均到）；
 - `test_no_senescence`：单独运行约 12s、5/5；全量曾超时。`run_suite.py`
   对每个测试用独立子进程，因此**不是测试间状态污染**；目前归类为
   **资源/时序不稳定（live 进程争用 CPU）**，不是“已修复”，仍需后续复现定位。
+
+`test_no_senescence` 的复现/监控条件：
+
+- 运行环境：P1/P2/P3/P4 活着，`run_suite.py` 把自身降到 BELOW_NORMAL，
+  仅 `test_no_senescence.py` 子进程临时提到 NORMAL；
+- 超时窗口：`SHIRO_SUITE_TIMEOUT`，默认 600s；
+- 该测试本身：20,000 步、`rehearse_every=0`，单跑约 12s；
+- 下次 timeout 时 `run_suite.py` 自动写
+  `data/exp/suite_timeout_<test>_<utc>.json`，包含活跃 python 进程
+  PID/父 PID/命令行、CPU 负载、线程/内存、CPU 核数和 `SHIRO_*` 环境变量。
+- 该快照是诊断证据，不代表 timeout 已复现或已修复。
 
 本轮新增覆盖可追溯：
 
