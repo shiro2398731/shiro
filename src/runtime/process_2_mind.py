@@ -54,6 +54,7 @@ from src.L5_cognition.framework.legacy_adapter import (
 from src.L5_cognition.framework.dialogue import DialogueMemory, OutputGate
 from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
+from src.L3_memory.heard import HeardMemory
 import src.common.persist as persist
 
 
@@ -240,6 +241,14 @@ def main() -> int:
     except Exception as exc:  # noqa: BLE001
         print(f"[P2] dialogue load failed: {exc}", flush=True)
         dialogue_memory = DialogueMemory()
+    if not dialogue_memory.turns:
+        try:
+            rows, _ = HeardMemory().read_since()
+            n = dialogue_memory.seed_heard([r.text for r in rows[-4:]])
+            if n:
+                print(f"[P2] dialogue seeded from L3 heard: {n}", flush=True)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[P2] L3 heard seed failed: {exc}", flush=True)
     output_gate = OutputGate(min_interval_s=2.0)
     clock_events = {"n": 0}
     shadow_step = {"n": 0}

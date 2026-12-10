@@ -87,6 +87,14 @@ def test_memory_fallback_when_current_unsupported():
     print("       previous-turn fallback:", cand)
 
 
+def test_seed_from_l3_heard():
+    mem = DialogueMemory()
+    n = mem.seed_heard(["妈妈抱抱", "小灯乖乖"])
+    assert n == 2
+    assert mem.previous_heard() == "妈妈抱抱"
+    print("       seeded from L3 heard:", n)
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -110,5 +118,6 @@ if __name__ == "__main__":
     test_memory_fallback_when_current_unsupported()
     test_gate_silences_and_merges()
     test_candidate_repeat_is_trimmed()
+    test_seed_from_l3_heard()
     test_dialogue_memory_persists()
-    print("\n7/7 passed")
+    print("\n8/8 passed")

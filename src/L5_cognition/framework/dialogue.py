@@ -47,6 +47,12 @@ class DialogueMemory:
                 if r.get("role") == "heard"]
         return rows[-2] if len(rows) >= 2 else ""
 
+    def seed_heard(self, texts) -> int:
+        rows = [str(t).strip() for t in texts if str(t).strip()]
+        for text in rows:
+            self.heard(text)
+        return len(rows)
+
     def sample_candidate(self, language: LanguageLearner, rng,
                          max_tokens: int = 4) -> str | None:
         # Blend previous and current heard. Prefer a phrase that is neither
