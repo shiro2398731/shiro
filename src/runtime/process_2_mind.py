@@ -57,6 +57,8 @@ from src.L5_cognition.framework.dialogue import (
 from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
+
+P2_BUILD = "2026-12-11-r14"
 import src.common.persist as persist
 
 
@@ -243,6 +245,7 @@ def main() -> int:
         try:
             _status_path.parent.mkdir(parents=True, exist_ok=True)
             payload = {
+                "build": P2_BUILD,
                 "last_heard": dialogue_memory.last_heard,
                 "last_candidate": status["last_candidate"],
                 "last_source": status.get("last_source", ""),
@@ -584,6 +587,7 @@ def main() -> int:
         print(f"[P2] reorigin: skipped (max|component| {_ro['max_component']:,.0f} "
               f"<= {_ro['limit']:,.0f})")
 
+    print(f"[P2] build={P2_BUILD}")
     print("[P2] starting L5 (terrain dynamics)")
     print(f"[P2] observations: {log_dir / 'observations.jsonl'}")
 
