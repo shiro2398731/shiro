@@ -6,7 +6,7 @@ not a claim that the objective is complete.
 ## Current build
 
 ```text
-P2 build = 2026-12-11-r30
+P2 build = 2026-12-11-r32
 ```
 
 `live_status.py` shows P1–P4 heartbeats. At the last check all four were fresh.
@@ -102,7 +102,7 @@ Observed live:
 If P2 is restarted, verify:
 
 ```text
-[P2] build=2026-12-11-r30
+[P2] build=2026-12-11-r32
 [P2] dialogue resumed: turns=...
 ```
 

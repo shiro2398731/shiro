@@ -177,10 +177,13 @@ def main() -> int:
     def on_expression(topic, obj):
         text = getattr(obj, "text", "")
         if text and text != last_said["text"]:
-            print(f"[P4] say: {text}")
+            tags = getattr(obj, "tags", {}) or {}
+            origin = str(tags.get("origin", "") or "unknown")
+            print(f"[P4] say ({origin}): {text}")
             last_said["text"] = text
             encoder = str(getattr(obj, "encoder", "") or "")
-            note = "framework-exit" if encoder == "framework-exit" else encoder or "learned-express"
+            note = (f"framework-exit:{origin}" if encoder == "framework-exit"
+                    else encoder or "learned-express")
             append_utterance(text, note=note)
 
     bus.subscribe(

@@ -58,7 +58,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r30"
+P2_BUILD = "2026-12-11-r32"
 import src.common.persist as persist
 
 
@@ -287,6 +287,7 @@ def main() -> int:
     clock_events = {"n": 0}
     spontaneous = {"n": 0}
     output_errors = {"n": 0}
+    output_origin = {"value": "reply"}
     shadow_step = {"n": 0}
     shadow_seen = {"n": 0}
     last_cognitive_save = time.monotonic()
@@ -439,10 +440,12 @@ def main() -> int:
         except OSError:
             pass
 
-    def _submit_candidate(candidate: str | None) -> None:
+    def _submit_candidate(candidate: str | None,
+                          origin: str = "reply") -> None:
         if not candidate:
             return
         with dialogue_lock:
+            output_origin["value"] = str(origin)
             framework_out_step["n"] += 1
             try:
                 event = output_bridge.output_event(
@@ -475,12 +478,13 @@ def main() -> int:
             last_expression["turn"] = turn_seq["n"]
             bus.publish("l5.expression", TextSignalEvent(
                 vector=[0.0] * 128,
-                tags={},
+                tags={"origin": output_origin["value"]},
                 text=text,
                 encoder="framework-exit",
                 t_event=datetime.now(timezone.utc).isoformat(),
             ))
-            print(f"[P2] framework expression: {text!r}", flush=True)
+            print(f"[P2] framework expression: {text!r} "
+                  f"origin={output_origin['value']}", flush=True)
 
     def on_text(topic, obj) -> None:
         text = getattr(obj, "text", "")
@@ -705,7 +709,7 @@ def main() -> int:
                     ready = output_gate.offer(spont, time.monotonic())
                 if ready:
                     spontaneous["n"] += 1
-                    _submit_candidate(ready)
+                    _submit_candidate(ready, origin="spontaneous")
                     framework_output.tick()
                     _publish_framework_result()
                     print(f"[P2] spontaneous candidate: {ready!r}", flush=True)
@@ -732,7 +736,7 @@ def main() -> int:
                         if ready:
                             spontaneity.mark_spoke(now)
                             spontaneous["n"] += 1
-                            _submit_candidate(ready)
+                            _submit_candidate(ready, origin="spontaneous")
                             framework_output.tick()
                             _publish_framework_result()
                             print(f"[P2] spontaneous candidate: {ready!r}",
