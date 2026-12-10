@@ -116,12 +116,29 @@ class OperatorExecutor:
         if record.destination in destination_values and record.destination != "workspace":
             state.destination = Destination(record.destination)
 
+    # ----- target selection -----
+    _TARGET_WILDCARDS = frozenset({
+        "", "target", "x", "heard", "incoming", "cue", "workspace",
+        "distractor",
+    })
+
+    @classmethod
+    def _targeted(cls, record: OperatorRecord, rows: Sequence[InfoState]):
+        target = (record.target or "").strip()
+        if target in cls._TARGET_WILDCARDS:
+            return list(rows)
+        matches = [r for r in rows if str(r.handle) == target]
+        if not matches:
+            raise OperatorError(f"unknown target: {target}")
+        return matches
+
     # ----- I gate -----
     def _op_gate(self, record, rows, ctx):
-        state = copy.deepcopy(rows[0])
+        candidates = self._targeted(record, rows)
+        state = copy.deepcopy(candidates[0])
         if record.operation == "select":
-            if len(rows) > 1:
-                state = copy.deepcopy(max(rows, key=lambda x: x.salience))
+            if len(candidates) > 1:
+                state = copy.deepcopy(max(candidates, key=lambda x: x.salience))
             state.destination = Destination.WORKSPACE
             state.meta["gate"] = "selected"
         elif record.operation == "inhibit":
@@ -224,7 +241,11 @@ class OperatorExecutor:
             state.destination = Destination.LONG_TERM
             state.meta["stored"] = key
         elif record.operation == "retrieve":
-            got = self.store.get(state.handle)
+            target = (record.target or "").strip()
+            if target not in self._TARGET_WILDCARDS:
+                got = self.store.get(target)
+            else:
+                got = self.store.get(state.handle)
             if got is None:
                 return self._unsupported(record, state, "missing_episode")
             state = got

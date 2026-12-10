@@ -9,8 +9,9 @@ from .events import EVENT_TO_OPERATOR, CognitiveEvent
 @dataclass(frozen=True)
 class Arbitration:
     event: CognitiveEvent
-    operator: str
+    operator: str | None
     route: str
+    executable: bool
     priority: float
     reason: str
 
@@ -19,6 +20,7 @@ class Arbitration:
             "event": self.event.to_dict(),
             "operator": self.operator,
             "route": self.route,
+            "executable": self.executable,
             "priority": float(self.priority),
             "reason": self.reason,
         }
@@ -51,12 +53,14 @@ class Scheduler:
             op_class = getattr(record, "op_class", None)
             if op_class is not None:
                 actual = str(op_class.name).lower()
-        operator = actual or route
-        reason = "payload_operator" if actual else "event_route"
+        operator = actual
+        executable = actual is not None
+        reason = "payload_operator" if actual else "no_payload_record"
         arb = Arbitration(
             event=best,
             operator=operator,
             route=route,
+            executable=executable,
             priority=float(best.priority),
             reason=reason,
         )

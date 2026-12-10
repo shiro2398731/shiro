@@ -51,7 +51,8 @@ CognitiveEvent(payload={record, inputs, context?})
 `Arbitration` 现在区分：
 
 - `route`：事件源给出的路由建议
-- `operator`：payload 中 `OperatorRecord` 的实际类；无 record 才回退到 route
+- `operator`：payload 中 `OperatorRecord` 的实际类
+- `executable`：无 payload record 时为 False，route 不能充当 operator
 
 Runtime 在执行前防御性检查：`arbitration.operator` 必须等于 record 的类，
 否则记 `execute_error`，不执行。P2 shadow 日志因此显示：
@@ -59,6 +60,13 @@ Runtime 在执行前防御性检查：`arbitration.operator` 必须等于 record
 ```text
 event=gate operator=transform class=transform ok=True
 ```
+
+### target 进入算子语义（新增）
+
+- `target` 匹配输入 handle 时：gate 选择该状态，consolidate.retrieve 使用该
+  handle；
+- 未知 target 明确 `OperatorError`；
+- 迁移通配 target/heard 等仍保留，但不再假装 target 只是日志字段。
 
 ## 3. 九类算子状态
 
@@ -136,7 +144,8 @@ test_five_tuple_execution.py    4/4
 test_scheduler_route.py         2/2
 test_legacy_adapter.py          2/2
 test_coverage_audit.py          5/5
-全量 tools/run_suite.py         134/134
+test_target_selection.py        3/3
+全量 tools/run_suite.py         137/137
 ```
 
 这些是契约/单元测试，不是 live 行为证明。

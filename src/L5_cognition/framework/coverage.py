@@ -55,7 +55,7 @@ class CoverageReport:
 
 
 def _rec(cls, op, destination="workspace"):
-    return OperatorRecord(cls, op, "audit", "none", destination, "online")
+    return OperatorRecord(cls, op, "target", "none", destination, "online")
 
 
 def _case_missing_input() -> bool:

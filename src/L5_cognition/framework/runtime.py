@@ -33,7 +33,7 @@ class CognitiveRuntime:
         if record is None:
             return None
         actual = str(record.op_class.name).lower()
-        if actual != str(arb_operator):
+        if arb_operator is None or actual != str(arb_operator):
             raise ValueError(
                 f"arbitration operator={arb_operator} != record={actual}")
         if context is None:
