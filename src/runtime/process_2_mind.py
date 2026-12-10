@@ -245,6 +245,7 @@ def main() -> int:
             payload = {
                 "last_heard": dialogue_memory.last_heard,
                 "last_candidate": status["last_candidate"],
+                "last_source": status.get("last_source", ""),
                 "last_ready": status["last_ready"],
                 "last_output": dialogue_memory.last_output,
                 "gate_pending": output_gate.pending,
@@ -449,13 +450,17 @@ def main() -> int:
                 try:
                     candidate = dialogue_memory.sample_candidate(
                         cognitive.language, cognitive.rng)
+                    source = dialogue_memory.last_source
                     if not candidate:
                         candidate = cognitive.expression_candidate()
+                        source = "cycle" if candidate else "none"
                 except Exception as exc:  # noqa: BLE001
                     candidate = None
+                    source = "error"
                     print(f"[P2] candidate failed: {type(exc).__name__}: {exc}",
                           flush=True)
                 ready = output_gate.offer(candidate, time.monotonic())
+                status["last_source"] = source
             with dialogue_lock:
                 status["last_candidate"] = candidate
                 status["last_ready"] = ready is not None
@@ -471,6 +476,7 @@ def main() -> int:
             print(f"[P2] cognitive heard: {text[:40]!r}", flush=True)
             if candidate:
                 print(f"[P2] candidate: {candidate!r} "
+                      f"source={status.get('last_source', '?')} "
                       f"ready={ready is not None}", flush=True)
 
     bus.subscribe(

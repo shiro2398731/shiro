@@ -31,6 +31,7 @@ class DialogueMemory:
     turns: deque = field(default_factory=lambda: deque(maxlen=16))
     last_heard: str = ""
     last_output: str = ""
+    last_source: str = ""
 
     def heard(self, text: str) -> None:
         self.last_heard = str(text or "").strip()
@@ -78,32 +79,37 @@ class DialogueMemory:
         current_allowed = tokens(self.last_heard)
         prior_allowed = tokens(prior)
         prev_allowed = tokens(previous)
+        self.last_source = "none"
 
         def acceptable(candidate: str | None) -> bool:
             return bool(candidate) and len(tokens(candidate)) >= 2 \
                 and candidate != self.last_heard \
                 and candidate != self.last_output
 
-        for allowed in (current_allowed,
-                        prior_allowed,
-                        prev_allowed + current_allowed,
-                        prev_allowed):
+        for label, allowed in (
+                ("current", current_allowed),
+                ("prior", prior_allowed),
+                ("blend", prev_allowed + current_allowed),
+                ("previous", prev_allowed)):
             if not allowed:
                 continue
             for _ in range(3):
                 candidate = clean_candidate(
                     language.sample_tokens(allowed, rng, max_tokens))
                 if acceptable(candidate):
+                    self.last_source = label
                     return candidate
         for _ in range(3):
             candidate = clean_candidate(language.sample(rng, max_tokens))
             if acceptable(candidate):
+                self.last_source = "language_sample"
                 return candidate
         return None
 
     def to_dict(self) -> dict:
         return {"turns": list(self.turns), "last_heard": self.last_heard,
-                "last_output": self.last_output}
+                "last_output": self.last_output,
+                "last_source": self.last_source}
 
     @classmethod
     def from_dict(cls, data: dict) -> "DialogueMemory":
@@ -112,6 +118,7 @@ class DialogueMemory:
                           maxlen=obj.capacity)
         obj.last_heard = str(data.get("last_heard", ""))
         obj.last_output = str(data.get("last_output", ""))
+        obj.last_source = str(data.get("last_source", ""))
         return obj
 
     def copy(self) -> "DialogueMemory":
