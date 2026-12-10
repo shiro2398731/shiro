@@ -354,9 +354,33 @@ P4 只订阅 `l5.expression`，收到后 `say` 并写
 [P4] say: 你好？
 ```
 
-内容目前是 echo；只证明路径，不证明语义能力。
+**认知含量声明：当前 live 输出是 echo 脚手架，认知含量为零。**
+`OUTPUT language` 接收原始输入并原样生成 ExitRequest；它没有经过理解、
+记忆检索、判断或语言学习。P4 `say` 只能证明“框架出口 → P4”的管道成立，
+不能证明“认知驱动表达”。
 
-### 6.3 旧路径状态
+### 6.3 shadow 与 output 两条路径的一致性契约
+
+同一个 `on_text` 触发两条独立路径：
+
+```text
+shadow:  heard → TRANSFORM recode → trace（只记录）
+output:  heard → OUTPUT language → ExitRequest → P4（实际说）
+```
+
+契约：
+
+- 两条路径使用**不同的 `CognitiveRuntime` 实例和不同的 `EpisodicStore`**；
+  不共享 `InfoState`；
+- shadow 是诊断 trace，不参与输出决定；
+- output 直接读取原始输入，不读取 shadow 的 transform 结果；
+- 因此两条路径“同输入、独立处理”，不是同一状态的两个视图；
+- 当前 output 是 echo 脚手架，这个独立性是刻意保留的迁移边界，不是最终语义。
+
+如果以后要让 output 读取 shadow 结果，必须显式改成共享/传递契约，
+不能靠两个路径各自推进后“碰巧一致”。
+
+### 6.4 旧路径状态
 
 - 旧 `CognitiveCycle.last_output` 仍存在，但不再直接发布 `l5.expression`；
 - shadow `CognitiveRuntime` 仍把 heard 文本转成 `TRANSFORM recode` 记录并写 trace；
@@ -398,18 +422,46 @@ P4 只订阅 `l5.expression`，收到后 `say` 并写
 - 框架专项 **73** 用例；
 - 全量 **139/139**（2026-12-10 最近一次完整运行）；
 - live：P2 `framework expression` → P4 `say` 已观察到；
-- `test_no_senescence` 曾有一次全量 timeout，单跑 5/5，仍记为间歇性，不写成已修复。
+- `test_no_senescence`：单独运行约 12s、5/5；全量曾超时。`run_suite.py`
+  对每个测试用独立子进程，因此**不是测试间状态污染**；目前归类为
+  **资源/时序不稳定（live 进程争用 CPU）**，不是“已修复”，仍需后续复现定位。
+
+本轮新增覆盖可追溯：
+
+- `test_framework_output_event_executes`：`OUTPUT language` 事件 → ExitRequest；
+- `test_partial_commit_and_rollback_are_exclusive` 与 DAG 确定性测试：
+  Composition 契约边界；
+- `test_legacy_adapter` 4/4，覆盖 live 输出事件本身。
+
+`ExternalCase.source_tier` 已实现：X1/X4 primary、SEP secondary、X3/X5 weak。
 
 ## 9. 明确边界
 
+### 9.1 认知框架未闭合
+
 1. **不是认知闭合。** 九类覆盖/事件穷尽/调度闭合都没有证明。
-2. **不是 live 语义系统。** 当前输出是 echo 脚手架，不是学到的语言。
+2. **不是 live 语义系统。** 当前输出是 echo 脚手架，认知含量为零。
 3. **`semantic_verified=False`。** 矩阵是声明审计，不是验证。
 4. **外部反例不是外部验证。** 5 条有来源，但分类是本框架假设。
 5. **Composition 没有真并行。** DAG 节点串行调度。
 6. **InternalClock 未接 P2 主循环。** 框架实现有，live 集成没有。
-7. **P3 只接 L7。** L3/L8 模块存在但未完整接入。
+7. **调度闭合未成立。** 单次裁决 + clock 契约 ≠ 抢占/配额/取消/超时/饥饿。
 8. **LLM 回流禁令没有可检查断言。** 架构上有单向边界，测试还没钉死。
+
+### 9.2 全系统架构债（不是同一类缺口）
+
+| 架构债 | 现状 | 影响 |
+|---|---|---|
+| L3 记忆未完整接入 P2/P3 | 模块存在，P3 主要接 L7 | 记忆未形成 live 闭环 |
+| L4 驱动未完整接入 | `L5Runner` 只用惊讶/状态场 | 动机竞争不完整 |
+| L2 在 P1 不在 P2 | 过渡期例外 | 层归属与总线映射不一致 |
+| L8 身份未完整接入 | 模块存在 | 连续性身份未闭环 |
+| P3 只接 L7 | 阶段/稳态记录 | 生命周期不控制其他层（设计如此） |
+| 旧 cycle 仍参与计算 | 不再直接发布表达 | 双轨迁移未完成 |
+| InternalClock 未接 live | 框架有契约 | 连续性仍非 live |
+
+这些是“存在但未接入”的系统债，不能拿来冒充框架闭合，也不能说成框架本身失败。
+
 
 ## 10. 文件地图
 

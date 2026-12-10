@@ -76,3 +76,8 @@ Live evidence (2026-12-10):
 
 This is live framework output. Content is currently echo/scaffold, not learned
 language; the semantic quality is not claimed.
+
+Consistency contract: shadow and output use **separate CognitiveRuntime
+instances and separate stores**; they do not share InfoState. Shadow is
+trace-only. Output reads the original input, not the shadow transform result.
+This is a deliberate migration boundary, not two views of one state.
