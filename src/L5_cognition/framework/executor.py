@@ -10,6 +10,8 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Sequence
 
 from src.L5_cognition.operators import CLASS_LABELS, OperatorClass, OperatorRecord
+from .contracts import (ContractRegistry, ContractViolation,
+                        default_registry)
 from .events import CognitiveEvent, EventSource
 from .exit import ExitKind, ExitRequest
 from .state import Destination, InfoState, Structure
@@ -68,8 +70,12 @@ class EpisodicStore:
 
 
 class OperatorExecutor:
-    def __init__(self, store: EpisodicStore | None = None):
+    def __init__(self, store: EpisodicStore | None = None,
+                 contracts: ContractRegistry | None = None,
+                 strict_contracts: bool = True):
         self.store = store or EpisodicStore()
+        self.contracts = contracts or default_registry()
+        self.strict_contracts = bool(strict_contracts)
 
     def execute(self, record: OperatorRecord,
                 inputs: Sequence[InfoState],
@@ -80,8 +86,18 @@ class OperatorExecutor:
         if not rows:
             raise ValueError("operator requires at least one InfoState")
         ctx = context or OperatorContext()
+        contract = self.contracts.get(record)
+        if self.strict_contracts and contract is not None:
+            issues = contract.check_pre(rows)
+            if issues:
+                raise ContractViolation("pre: " + "; ".join(issues))
         handler = getattr(self, f"_op_{record.op_class.name.lower()}")
-        return handler(record, rows, ctx)
+        result = handler(record, rows, ctx)
+        if self.strict_contracts and contract is not None:
+            issues = contract.check_post(rows, result)
+            if issues:
+                raise ContractViolation("post: " + "; ".join(issues))
+        return result
 
     # ----- I gate -----
     def _op_gate(self, record, rows, ctx):

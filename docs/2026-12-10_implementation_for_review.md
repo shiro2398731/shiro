@@ -14,6 +14,7 @@ src/L5_cognition/framework/
   meta.py        MetaLayer：观察仲裁、发 META_REQUEST 打断
   exit.py        ExitLayer / ExitRequest：结构化出口
   executor.py    OperatorExecutor：九类最小执行器、EpisodicStore
+  contracts.py   TransitionContract/ContractRegistry：strict 默认启用
   composition.py Composition：具体任务 = 算子记录组合
   runtime.py     CognitiveRuntime：事件→调度→元层→trace
 src/L5_cognition/operators.py
@@ -123,6 +124,12 @@ test_representation_grammar.py: 5/5
   - 错误 owner 写入拒绝
   - version 递增
   - snapshot 隔离
+
+test_operator_contracts.py: 4/4
+  - 九类契约存在
+  - 前置拒绝
+  - 后置通过
+  - 幂等元数据
 ```
 
 全量：`tools/run_suite.py` 当前 **126/126**。
@@ -142,13 +149,13 @@ test_representation_grammar.py: 5/5
 
 ## 8. 下一步（未做）
 
-1. 九类算子的前置/后置/失败/幂等/可组合契约（当前执行器只有最小路径）；
-2. 五元组约束力：执行器目前按 class+operation 执行，尚未真正消费 structure/destination/time_position；
-3. 内部时钟 / 感知接线，让 Runtime 自己持续 tick；
-4. 补调度抢占/资源配额/取消/超时/饥饿策略；
-5. 元层独立循环 + 质量评估；明确“谁监控元层”的有限自检 + 外部看门狗；
-6. P4 只接结构化 `ExitRequest`，补 LLM 回流禁令测试；
-7. 三闭合的覆盖矩阵 + 反例集 + 状态机性质；
+1. 五元组约束力：执行器按 class+operation 执行，structure/destination/time_position 仍未真正约束路径；
+2. Composition 语义：时序、依赖、失败传播、回滚；
+3. 三闭合的覆盖矩阵 + 反例集 + 状态机性质；
+4. 内部时钟 / 感知接线，让 Runtime 自己持续 tick；
+5. 调度抢占/资源配额/取消/超时/饥饿策略；
+6. 元层独立循环 + 质量评估；
+7. P4 只接结构化 `ExitRequest`，补 LLM 回流禁令测试；
 8. 旧 `MentalAction` 只做迁移层，任务用 Composition。
 
 ## 9. 明确边界
