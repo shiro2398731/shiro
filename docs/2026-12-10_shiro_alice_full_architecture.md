@@ -313,6 +313,18 @@ Runtime 在执行前检查 `arbitration.operator == record.op_class`，不一致
 
 `CognitiveRuntime.poll_clock(now)` 只路由一次内部时间事件。
 
+框架实测（interval=1s, base=0.20, decay=0.02, floor=0.05）：
+
+```text
+t=1.0  merged=1  priority=0.18
+t=3.5  merged=2  priority=0.16
+t=4.2  merged=1  priority=0.18
+t=10.0 merged=6  priority=0.08
+```
+
+这是框架内测，不是 P2 live 节拍；InternalClock 仍未接 P2 主循环。
+
+
 ### 5.7 覆盖审计
 
 `coverage.py` 输出 6 事件 × 9 算子 = 54 格矩阵：
