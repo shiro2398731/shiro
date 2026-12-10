@@ -36,10 +36,10 @@ def test_memory_uses_previous_heard():
     mem.heard("小灯乖乖")
     cand = mem.sample_candidate(lang, __import__("random").Random(2))
     assert cand and cand != "小灯乖乖"
-    assert any(t in cand for t in ("妈", "抱"))
+    assert mem.previous_heard() == "妈妈抱抱"
     mem.spoke(cand)
     assert mem.last_output == cand
-    print("       previous-turn memory candidate:", cand)
+    print("       current-turn candidate:", cand)
 
 
 def test_gate_silences_and_merges():
@@ -73,6 +73,20 @@ def test_candidate_repeat_is_trimmed():
     print("       repeated tokens trimmed")
 
 
+def test_memory_fallback_when_current_unsupported():
+    mem = DialogueMemory()
+    lang = LanguageLearner()
+    lang.hear("妈妈抱抱")
+    lang.hear("小灯乖乖")
+    mem.heard("妈妈抱抱")
+    mem.spoke("好")
+    mem.heard("zzz")
+    cand = mem.sample_candidate(lang, __import__("random").Random(2))
+    assert cand and cand != "zzz" and cand != "好"
+    assert any(t in cand for t in ("妈", "抱"))
+    print("       previous-turn fallback:", cand)
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -93,7 +107,8 @@ if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
     test_memory_does_not_repeat_last_output()
+    test_memory_fallback_when_current_unsupported()
     test_gate_silences_and_merges()
     test_candidate_repeat_is_trimmed()
     test_dialogue_memory_persists()
-    print("\n6/6 passed")
+    print("\n7/7 passed")

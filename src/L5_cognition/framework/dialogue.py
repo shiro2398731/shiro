@@ -53,16 +53,16 @@ class DialogueMemory:
         # the current input nor the immediately previous output.
         previous = self.previous_heard()
         prev_allowed = tokens(previous)
-        if prev_allowed:
-            candidate = language.sample_tokens(prev_allowed, rng, max_tokens)
-            candidate = clean_candidate(candidate)
-            if (candidate and candidate != self.last_heard
-                    and candidate != self.last_output):
-                return candidate
-        allowed = prev_allowed + tokens(self.last_heard)
-        if allowed:
-            candidate = language.sample_tokens(allowed, rng, max_tokens)
-            candidate = clean_candidate(candidate)
+        current_allowed = tokens(self.last_heard)
+        # Current turn first; previous turn is fallback/context, not the
+        # default answer.
+        for allowed in (current_allowed,
+                        prev_allowed + current_allowed,
+                        prev_allowed):
+            if not allowed:
+                continue
+            candidate = clean_candidate(
+                language.sample_tokens(allowed, rng, max_tokens))
             if (candidate and candidate != self.last_heard
                     and candidate != self.last_output):
                 return candidate
