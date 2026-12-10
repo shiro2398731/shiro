@@ -21,6 +21,7 @@ from pathlib import Path
 from .action_values import ActionValues
 from .coalition import CoalitionWorkspace, ContentNode
 from .working_memory import WorkingMemory
+from .operators import ACTION_TO_CLASS, CLASS_LABELS
 from src.L6_expression.learned import LanguageLearner, tokens as _tokens
 
 
@@ -195,11 +196,16 @@ class CognitiveCycle:
     # ----- observation is not a command to answer -----
 
     def _update_self_model(self) -> None:
+        action_name = (None if self.last_action is None
+                       else NAMES.get(self.last_action,
+                                      str(int(self.last_action))))
+        op_class = (None if action_name is None
+                    else ACTION_TO_CLASS.get(action_name.upper()))
         self.self_model = {
             "step": int(self.step_count),
-            "last_action": (None if self.last_action is None
-                            else NAMES.get(self.last_action,
-                                           str(int(self.last_action)))),
+            "last_action": action_name,
+            "last_operator_class": (None if op_class is None
+                                    else CLASS_LABELS[op_class]),
             "unresolved_concerns": len(self.unresolved_concerns()),
             "language_tokens": len(self.language.unigram),
             "last_expression": self.last_output,
