@@ -105,3 +105,18 @@ class Scheduler:
 
     def pending_count(self) -> int:
         return len(self._pending)
+
+    def cancel(self, event_id: str) -> bool:
+        for event in list(self._pending):
+            if event.event_id == event_id:
+                self._pending.remove(event)
+                self._waited.pop(id(event), None)
+                return True
+        return False
+
+    def cancel_source(self, source) -> int:
+        rows = [e for e in self._pending if e.source == source]
+        for event in rows:
+            self._pending.remove(event)
+            self._waited.pop(id(event), None)
+        return len(rows)
