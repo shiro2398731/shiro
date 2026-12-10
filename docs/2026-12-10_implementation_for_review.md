@@ -15,7 +15,7 @@ src/L5_cognition/framework/
   exit.py              ExitLayer + ExitRequest
   executor.py          OperatorExecutor + EpisodicStore
   contracts.py         TransitionContract + ContractRegistry
-  coverage.py          声明矩阵 + 状态机性质 + 反例种子
+  coverage.py          声明矩阵 + 状态机性质 + 外部反例参照
   composition.py       CompositionRunner：线性组合语义
   legacy_adapter.py    P2 heard → shadow event
   runtime.py           事件→仲裁→执行→出口/trace
@@ -109,15 +109,15 @@ semantic_verified
 - `semantic_verified=False` × 54（尚未定义/执行验证方法）
 - `declared_only=True, proof=False, verified=False`
 
-外部反例不是自评审种子：5 条有来源/五问/去向/失败模式，但分类是本框架
+外部反例是外部参照：5 条有来源/五问/去向/失败模式，但分类是本框架
 假设，`verified=False`。见 `docs/2026-12-10_counterexamples_seed.md`。
 
 
 ## 8. 测试证据
 
-框架专项测试（12 个文件）合计 **57** 个用例；  
-全量 `tools/run_suite.py` 为 **136/136**，包含项目原有其他测试。
-数字不同不是矛盾：136 不是“框架专项计数”。
+框架专项测试（13 个文件）合计 **60** 个用例；  
+全量 `tools/run_suite.py` 为 **137/137**，包含项目原有其他测试。
+数字不同不是矛盾：137 不是“框架专项计数”。
 
 - 契约测试：contracts/executor/runtime/scheduler
 - 语义测试：composition/target/representation
