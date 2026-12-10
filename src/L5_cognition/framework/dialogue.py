@@ -81,11 +81,17 @@ class DialogueMemory:
         prev_allowed = tokens(previous)
         output_allowed = tokens(self.last_output)
         self.last_source = "none"
+        current_set = set(current_allowed)
+        current_supported = current_set & set(language.unigram)
 
         def acceptable(candidate: str | None) -> bool:
-            return bool(candidate) and len(tokens(candidate)) >= 2 \
-                and candidate != self.last_heard \
-                and candidate != self.last_output
+            if not candidate or len(tokens(candidate)) < 2:
+                return False
+            if candidate == self.last_heard or candidate == self.last_output:
+                return False
+            if current_supported and not (set(tokens(candidate)) & current_supported):
+                return False
+            return True
 
         for label, allowed in (
                 ("current", current_allowed),

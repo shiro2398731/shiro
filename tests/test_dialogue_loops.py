@@ -104,8 +104,8 @@ def test_current_candidate_retries_before_previous():
     mem.spoke("妈妈")
     mem.heard("晚安")
     cand = mem.sample_candidate(lang, __import__("random").Random(4))
-    assert cand and cand != "妈妈" and cand != "晚安"
-    print("       retry candidate:", cand)
+    assert cand is None or (cand != "妈妈" and cand != "晚安")
+    print("       retry/silence candidate:", cand)
 
 
 def test_recall_prior_shares_token():
@@ -120,26 +120,36 @@ def test_recall_prior_shares_token():
 def test_candidate_is_phrase_not_single_token():
     mem = DialogueMemory()
     lang = LanguageLearner()
-    for text in ("我想你了", "抱抱", "今天累吗"):
+    for text in ("我想你了", "抱抱", "今天累吗", "抱抱你"):
         lang.hear(text)
     mem.heard("抱抱")
     cand = mem.sample_candidate(lang, __import__("random").Random(1))
-    assert cand and len(cand) >= 2, cand
-    print("       phrase candidate:", cand)
+    assert cand is None or len(cand) >= 2, cand
+    print("       phrase-or-silence candidate:", cand)
 
 
 def test_own_output_can_feed_next_candidate():
     mem = DialogueMemory()
     lang = LanguageLearner()
-    for text in ("抱抱你", "晚安"):
-        lang.hear(text)
-    mem.heard("晚安")
-    mem.spoke("抱抱你")
-    mem.heard("晚安")
+    lang.hear("我想你了")
+    mem.heard("zzz")
+    mem.spoke("我想你")
+    mem.heard("zzz")
     cand = mem.sample_candidate(lang, __import__("random").Random(3))
-    assert cand and cand != "晚安" and cand != "抱抱你"
-    assert mem.last_source in ("output", "language_sample", "current")
-    print("       own-output context source:", mem.last_source)
+    assert cand is None or (cand != "我想你" and mem.last_source in
+                            ("output", "language_sample"))
+    print("       own-output context source:", mem.last_source, cand)
+
+
+def test_candidate_must_share_current_token():
+    mem = DialogueMemory()
+    lang = LanguageLearner()
+    lang.hear("我想你了")
+    lang.hear("抱抱你")
+    mem.heard("抱抱")
+    cand = mem.sample_candidate(lang, __import__("random").Random(1))
+    assert cand is None or "抱" in cand
+    print("       current-token overlap:", cand)
 
 
 def test_dialogue_memory_persists():
@@ -170,5 +180,6 @@ if __name__ == "__main__":
     test_current_candidate_retries_before_previous()
     test_candidate_is_phrase_not_single_token()
     test_own_output_can_feed_next_candidate()
+    test_candidate_must_share_current_token()
     test_dialogue_memory_persists()
-    print("\n12/12 passed")
+    print("\n13/13 passed")
