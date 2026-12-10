@@ -322,7 +322,7 @@ t=4.2  merged=1  priority=0.18
 t=10.0 merged=6  priority=0.08
 ```
 
-P2 主循环已调用 `framework_output.poll_clock()`；live 观测到 `clock events=1/10 route=maintain executable=False`。注意顺序：clock poll 必须在 output tick 之前，否则 `last_result` 会被无 record 的 clock tick 覆盖，ExitRequest 不发布。这是三闭环探针抓到并修复的回归。
+P2 主循环使用 `framework_output.enqueue_clock()`（只入队、不内部 tick），再统一 `tick()`；否则 poll_clock 的内部 tick 可能先消费 output、再被第二次 clock tick 覆盖 `last_result`。live 已观测到 `clock events route=maintain executable=False` 与 framework expression 同时成立；这是探针抓到并修复的回归。
 
 
 ### 5.7 覆盖审计
@@ -457,7 +457,7 @@ output:  heard → candidate/memory/gate → OUTPUT language → P4
 
 当前证据：
 
-- 框架专项 **82** 用例；
+- 框架专项 **83** 用例；
 - 全量 **141/141 个测试文件**（2026-12-10 最近一次完整运行；`run_suite.py` 按文件计数，不是按用例）；
 - live：P2 `framework expression` → P4 `say` 已观察到；
 - live 探针：5/5，端到端约 1.2–2.3s（报告：`data/exp/framework_live_probe_20261210T135036Z.json`）（inbox → P2 framework output；P4 五条 say 均到）；

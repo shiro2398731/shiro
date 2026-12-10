@@ -34,6 +34,19 @@ class CognitiveRuntime:
         self.submit(event)
         return self.tick()
 
+    def enqueue_clock(self, now: float):
+        """Submit at most one due clock event without ticking.
+
+        This avoids the double-tick trap: poll_clock()'s internal tick can
+        consume a higher-priority output event, then the caller's tick
+        overwrites last_result with the clock event.
+        """
+        event = self.clock.poll(now)
+        if event is None:
+            return None
+        self.submit(event)
+        return event
+
     def _execute_payload(self, payload, arb_operator: str, step: int):
         if not isinstance(payload, dict):
             return None

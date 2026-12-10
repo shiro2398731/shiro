@@ -639,18 +639,18 @@ def main() -> int:
             cognitive.step()
             try:
                 shadow.tick()
-                clock_arb = framework_output.poll_clock(time.monotonic())
-                if clock_arb is not None:
+                clock_event = framework_output.enqueue_clock(time.monotonic())
+                if clock_event is not None:
                     clock_events["n"] += 1
                     with dialogue_lock:
                         _save_status()
                     if clock_events["n"] == 1 or clock_events["n"] % 10 == 0:
                         print(f"[P2] clock events={clock_events['n']} "
-                              f"route={clock_arb.route} "
-                              f"executable={clock_arb.executable}",
+                              f"route=maintain executable=False",
                               flush=True)
-                # Output tick MUST be after clock poll: last_result must belong
-                # to the ExitRequest, not to a no-record clock tick.
+                # Only one tick per loop. The clock event and an output event
+                # may both be pending; scheduler priority decides; last_result
+                # must not be overwritten by a second clock tick.
                 framework_output.tick()
                 with dialogue_lock:
                     pending = output_gate.tick(time.monotonic())

@@ -10,6 +10,9 @@ sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)
 
 from src.L5_cognition.framework.clock import InternalClock  # noqa: E402
+from src.L5_cognition.framework.legacy_adapter import (  # noqa: E402
+    FrameworkOutputBridge, LegacyAdapter,
+)
 from src.L5_cognition.framework.runtime import CognitiveRuntime  # noqa: E402
 
 
@@ -62,9 +65,22 @@ def test_clock_contract_and_invalid_curve():
     raise AssertionError("unsupported curve accepted")
 
 
+def test_enqueue_clock_does_not_mask_output():
+    from src.L5_cognition.framework.executor import OperatorExecutor
+    rt = CognitiveRuntime()
+    rt.poll_clock(0.0)  # initialize next due
+    rt.submit(FrameworkOutputBridge().output_event("你好", step=1))
+    assert rt.enqueue_clock(1.0) is not None
+    rt.tick()  # output priority 0.6 > clock 0.2
+    assert rt.last_result is not None
+    assert LegacyAdapter().language_text(rt.last_result.exit_request) == "你好"
+    print("       clock enqueue does not mask output ExitRequest")
+
+
 if __name__ == "__main__":
     test_throttle_and_merge()
     test_priority_decay_floor()
     test_runtime_poll_clock_routes()
     test_clock_contract_and_invalid_curve()
-    print("\n4/4 passed")
+    test_enqueue_clock_does_not_mask_output()
+    print("\n5/5 passed")
