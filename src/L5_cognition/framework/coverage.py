@@ -36,6 +36,9 @@ class CoverageCell:
     destination: str
     has_contract: bool
     has_executor: bool
+    has_semantic_test: bool = False
+    has_counterexample: bool = False
+    semantic_verified: bool = False
 
     def to_dict(self) -> dict:
         return {
@@ -44,6 +47,9 @@ class CoverageCell:
             "destination": self.destination,
             "has_contract": self.has_contract,
             "has_executor": self.has_executor,
+            "has_semantic_test": self.has_semantic_test,
+            "has_counterexample": self.has_counterexample,
+            "semantic_verified": self.semantic_verified,
         }
 
 
@@ -81,6 +87,7 @@ class CoverageReport:
     properties: StateMachineProperties = field(default_factory=StateMachineProperties)
     declared_only: bool = True
     proof: bool = False
+    verified: bool = False
 
     @property
     def passed(self) -> bool:
@@ -89,11 +96,23 @@ class CoverageReport:
                 and self.properties.all()
                 and all(c.passed for c in self.counterexamples))
 
+    def evidence_levels(self) -> dict:
+        return {
+            "declared": len(self.matrix) > 0,
+            "tested": sum(1 for c in self.matrix if c.has_semantic_test),
+            "verified": sum(1 for c in self.matrix if c.semantic_verified),
+            "counterexamples": sum(1 for c in self.matrix
+                                   if c.has_counterexample),
+            "proof": self.proof,
+        }
+
     def to_dict(self) -> dict:
         return {
             "passed": self.passed,
             "declared_only": self.declared_only,
             "proof": self.proof,
+            "verified": self.verified,
+            "evidence_levels": self.evidence_levels(),
             "covered_classes": self.covered_classes,
             "missing_classes": self.missing_classes,
             "event_sources": self.event_sources,
