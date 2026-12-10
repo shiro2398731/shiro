@@ -10,7 +10,7 @@ sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)
 
 from src.L5_cognition.framework.composition import (  # noqa: E402
-    CompositionError, CompositionRunner, compose,
+    CompositionError, CompositionResult, CompositionRunner, compose,
 )
 from src.L5_cognition.framework.executor import OperatorExecutor  # noqa: E402
 from src.L5_cognition.framework.state import InfoState  # noqa: E402
@@ -71,9 +71,36 @@ def test_partial_commit_keeps_prior_work():
     print("       partial commit kept store:", len(ex.store))
 
 
+def test_partial_commit_and_rollback_are_exclusive():
+    try:
+        CompositionResult(ok=False, completed=0, failed_step=0, error="x",
+                          rolled_back=True, partial_commit=True)
+    except CompositionError:
+        print("       partial_commit/rolled_back mutual exclusion")
+        return
+    raise AssertionError("both flags accepted")
+
+
+def test_toposort_is_deterministic():
+    c = compose("order", [
+        rec(OperatorClass.TRANSFORM, "recode"),
+        rec(OperatorClass.TRANSFORM, "decompose"),
+        rec(OperatorClass.ASSOCIATE, "match"),
+        rec(OperatorClass.OUTPUT, "language"),
+    ], edges=((0, 2), (1, 2), (2, 3)))
+    first = CompositionRunner().run(
+        c, [InfoState(content="a", handle="a")]).executed_order
+    second = CompositionRunner().run(
+        c, [InfoState(content="a", handle="a")]).executed_order
+    assert first == second == [0, 1, 2, 3]
+    print("       deterministic topo order:", first)
+
+
 if __name__ == "__main__":
     test_dag_success()
     test_cycle_rejected()
     test_dependency_failure_skips_dependents()
     test_partial_commit_keeps_prior_work()
-    print("\n4/4 passed")
+    test_partial_commit_and_rollback_are_exclusive()
+    test_toposort_is_deterministic()
+    print("\n6/6 passed")

@@ -64,6 +64,11 @@ class CompositionResult:
     skipped: list[int] = field(default_factory=list)
     partial_commit: bool = False
 
+    def __post_init__(self):
+        if self.partial_commit and self.rolled_back:
+            raise CompositionError(
+                "partial_commit and rolled_back are mutually exclusive")
+
     def to_dict(self) -> dict:
         return {
             "ok": self.ok,
@@ -112,6 +117,17 @@ def _toposort(composition: Composition) -> list[int]:
 
 
 class CompositionRunner:
+    """Ordered/DAG composition runner.
+
+    Rollback contract:
+    - partial_commit=True implies rolled_back=False (mutually exclusive);
+    - partial_commit retains completed steps and their ExitRequests;
+    - default rollback restores both stores and discards uncommitted exits;
+    - failure stops the composition; all unexecuted nodes are in skipped;
+    - results keep successful-step diagnostics; first-step failure has
+      completed=0 and results=[].
+    """
+
     def __init__(self, executor: OperatorExecutor | None = None,
                  state_store=None):
         self.executor = executor or OperatorExecutor()

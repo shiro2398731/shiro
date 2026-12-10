@@ -47,8 +47,24 @@ def test_runtime_poll_clock_routes():
     print("       runtime clock routed internal_time, no execution")
 
 
+def test_clock_contract_and_invalid_curve():
+    clock = InternalClock(interval=1.0, priority_floor=0.02,
+                          decay_curve="linear")
+    c = clock.contract()
+    assert c["poll_limit"] == 1
+    assert c["merge"] == "count"
+    assert c["priority_floor"] == 0.02
+    try:
+        InternalClock(decay_curve="exponential")
+    except ValueError:
+        print("       clock contract explicit; unsupported curve rejected")
+        return
+    raise AssertionError("unsupported curve accepted")
+
+
 if __name__ == "__main__":
     test_throttle_and_merge()
     test_priority_decay_floor()
     test_runtime_poll_clock_routes()
-    print("\n3/3 passed")
+    test_clock_contract_and_invalid_curve()
+    print("\n4/4 passed")

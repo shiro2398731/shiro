@@ -20,7 +20,7 @@ class ExternalCase:
     destination: str
     failure_mode: str
     source: str
-    source_level: str = "secondary_weak"
+    source_tier: str = "weak"
     verified: bool = False
 
     def to_dict(self) -> dict:
@@ -34,7 +34,7 @@ class ExternalCase:
             "destination": self.destination,
             "failure": self.failure_mode,
             "source": self.source,
-            "source_level": self.source_level,
+            "source_tier": self.source_tier,
             "verified": self.verified,
         }
 
@@ -42,7 +42,7 @@ class ExternalCase:
 REQUIRED_FIELDS = (
     "case_id", "phenomenon", "before_state", "trigger",
     "transition_classes", "structure", "destination", "failure_mode",
-    "source", "source_level",
+    "source", "source_tier",
 )
 
 
@@ -66,7 +66,7 @@ def external_cases() -> list[ExternalCase]:
             "language/action",
             "reconstructed item is attributed to the original source",
             "Roediger & McDermott (1995), DOI 10.1037/0278-7393.21.4.803",
-            source_level="primary",
+            source_tier="primary",
         ),
         ExternalCase(
             "X2", "confabulation",
@@ -77,7 +77,7 @@ def external_cases() -> list[ExternalCase]:
             "language",
             "generated content is marked as observed",
             "Stanford Encyclopedia of Philosophy: Confabulation",
-            source_level="secondary_strong",
+            source_tier="secondary",
         ),
         ExternalCase(
             "X3", "perseveration after frontal damage",
@@ -88,7 +88,7 @@ def external_cases() -> list[ExternalCase]:
             "action",
             "inhibition and monitoring fail to switch",
             "Wikipedia: Perseveration (external secondary source)",
-            source_level="secondary_weak",
+            source_tier="weak",
         ),
         ExternalCase(
             "X4", "cognitive overload",
@@ -99,7 +99,7 @@ def external_cases() -> list[ExternalCase]:
             "scheduler/workspace",
             "priority collapse; items are lost or ignored",
             "Sweller (1988), DOI 10.1207/s15516709cog1202_4",
-            source_level="primary",
+            source_tier="primary",
         ),
         ExternalCase(
             "X5", "Zeigarnik / interrupted goal",
@@ -110,10 +110,11 @@ def external_cases() -> list[ExternalCase]:
             "goal/action",
             "wrong task resumed; unfinished goal leaks back",
             "Wikipedia: Zeigarnik effect (external secondary source)",
-            source_level="secondary_weak",
+            source_tier="weak",
         ),
     ]
 
 
 def counterexample_class_coverage() -> set[str]:
     return {c for case in external_cases() for c in case.transition_classes}
+

@@ -21,7 +21,7 @@ def test_external_cases_have_required_fields():
     for case in cases:
         assert validate_case(case) == [], validate_case(case)
         assert case.source
-        assert case.source_level
+        assert case.source_tier in {"primary", "secondary", "weak"}
         assert case.verified is False
     print("       external cases: 5, required fields complete, unverified")
 
@@ -60,3 +60,4 @@ if __name__ == "__main__":
     test_class_evidence_is_explicitly_scoped()
     test_matrix_evidence_counts()
     print("\n4/4 passed")
+
