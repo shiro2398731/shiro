@@ -1,0 +1,109 @@
+# shiro_alice live handoff — 2026-12-11
+
+Battery at handoff: **11%**. Goal remains active; this is a safe stop point,
+not a claim that the objective is complete.
+
+## Current build
+
+```text
+P2 build = 2026-12-11-r26
+```
+
+`live_status.py` shows P1–P4 heartbeats. At the last check all four were fresh.
+
+## What is live now
+
+Input path:
+
+```text
+P4 inbox -> l6.text.signal -> P2
+→ DialogueMemory / CognitiveCycle candidate
+→ OutputGate (2s; input priority can preempt spontaneous)
+→ framework OUTPUT language
+→ ExitRequest
+→ l5.expression
+→ P4 say / utterances
+```
+
+Self-initiated path:
+
+```text
+P2 internal clock (12s policy)
+→ DialogueMemory / cycle candidate
+→ OutputGate
+→ framework OUTPUT language
+→ P4
+```
+
+Observed live:
+
+```text
+[P2] framework expression: '...'
+[P4] say: ...
+```
+
+## Implemented in this run
+
+- non-echo candidate source (memory / current / prior / previous / output / cycle);
+- cross-restart dialogue memory (`dialogue_memory.json`);
+- L3 heard seed when local memory is empty;
+- output gate: 2s minimum, pending merge, input-priority preemption;
+- spontaneous candidate on internal clock;
+- candidate relevance: min 2 tokens, current-token overlap when supported,
+  no raw input / previous output, leading-token prefix;
+- P4 utterance note `framework-exit`;
+- framework result published immediately after every tick (fixed overwrite bug);
+- output submit errors counted; memory only written after successful submit;
+- build marker in P2 log/status;
+- P1–P4 heartbeat ages in `live_status.py`;
+- L3/L4/L8 minimal behavior tests;
+- scheduler aging, TTL, cancel;
+- meta high-water interrupt policy;
+- LLM/meta/exit boundary checks.
+
+## Tests
+
+- Full suite: **146/146 test files**, latest complete run 866s/872s range.
+- Framework-specific: **101 cases**.
+- Dialogue loops: 17/17.
+- Scheduler aging/TTL/cancel: 4/4.
+- Clock: 5/5.
+- L3/L4/L8 behavior: 3/3.
+- LLM/meta boundary: 2/2.
+
+`test_no_senescence` has an intermittent full-suite timeout; it passed alone
+5/5 and the latest full runs were clean. Snapshot tool:
+`tools/suite_snapshot.py`; it records process/CPU info on future timeouts.
+
+## Known gaps
+
+1. Candidates are token samples, not semantic responses. Examples can be
+   unnatural (`压力10`, `妈抱`).
+2. Spontaneous output can be off-topic.
+3. The 12-input stress produced 12 candidates but only 6 framework expressions
+   because duplicate outputs were merged; no errors/drops.
+4. Scheduler has aging/TTL/cancel, but no preemption, quota, or priority
+   inversion handling.
+5. Meta boundary has only a high-water policy; no external watchdog / quality
+   criterion.
+6. L3/L4/L8 are wired in `Stream` and have minimal behavior tests, not full
+   behavioral validation.
+7. No LLM output is in the framework, but no test injects a real LLM output
+   through P4 and checks a full state hash.
+8. Test count semantics: `run_suite.py` counts **test files**, not cases.
+
+## Safe resume
+
+```powershell
+.\.venv\Scripts\python.exe tools\live_status.py
+.\.venv\Scripts\python.exe tools\run_suite.py
+```
+
+If P2 is restarted, verify:
+
+```text
+[P2] build=2026-12-11-r26
+[P2] dialogue resumed: turns=...
+```
+
+Do not quote a live claim without checking build and heartbeat.
