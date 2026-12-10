@@ -24,20 +24,23 @@ tests/
   test_operators.py            九类/配方 6/6
 ```
 
-## 2. 实际数据流
+## 5. 实际数据流
 
 ```text
-CognitiveEvent
+CognitiveEvent(payload={record, inputs, context?})
   → Scheduler.submit()
   → Scheduler.arbitrate()
   → Arbitration(event, operator, priority, reason)
   → MetaLayer.observe()
+  → OperatorExecutor.execute(record, inputs, context)
+  → OperatorResult
+      → ExitRequest? → ExitLayer
+      → emitted event? → Runtime.outbox
   → CognitiveRuntime.trace
-  → 未来：算子执行 → ExitRequest
 ```
 
-目前 `CognitiveRuntime.tick()` **只完成事件到仲裁**，还没有执行九类算子。
-`ExitLayer` 只是结构化请求容器，P4/LLM 渲染器还没有接。
+无 `OperatorRecord` 的事件只做裁决，不做执行。Runtime 不伪装“处理过”。
+这里仍不是 live：事件源还没有内部时钟，P2/P4 也还没接。
 
 ## 3. 九类算子的代码状态
 
@@ -58,10 +61,15 @@ CognitiveEvent
 
 未支持的操作返回 `ok=False`，不伪造语义。
 
-**关键限制**：执行器还没有接进 `CognitiveRuntime.tick()` 的事件闭环；
-Runtime 仍只做仲裁并记录。下一步必须完成“事件 → 记录 → 执行 → 出口”的闭环。
+**关键限制**：执行器已接进 Runtime，但 Runtime 还没有内部时钟和感知接线；
+事件要先被外部构造并携带 `OperatorRecord+inputs`。旧 `MentalAction` 仍只是迁移层。
 
-旧 `MentalAction` 和九类不是一一对应；映射只用于迁移。
+test_runtime_execution.py: 4/4
+  - tick 执行 gate
+  - output 进入 ExitLayer
+  - 无 record 只仲裁
+  - meta interrupt 进入 outbox
+
 
 ## 4. 六层的代码状态
 
@@ -117,20 +125,21 @@ test_operator_executor.py: 5/5
 1. 九类是否真的穷尽信息状态转移？有没有反例落入“不属任何类”？
 2. `II 保持` 与 `VII 固化` 的边界是否足够清楚？
 3. `III 变换` 与 `VI 生成` 的边界是否会被“重建”混淆？
-4. 调度层只做单次优先级裁决，是否足以称为“调度闭合”？
-5. 元层独立后，谁监控元层本身？是否需要二级元层，还是明确限制？
-6. 旧 `MentalAction` 映射到九类，会不会把“策略名”伪装成“算子类”？
-7. 三闭合要怎样验证？需要覆盖矩阵、反例集，还是形式化状态机？
-8. 事件层如何避免“内部时间事件风暴”，同时保持连续？
+4. Runtime 只做单次优先级裁决，是否足以称为“调度闭合”？
+5. 元层独立后，谁监控元层本身？是否采用有限自检 + 外部看门狗，而不是二级元层？
+6. 旧 `MentalAction` 映射到九类，是否仍会把“策略名”伪装成“算子类”？
+7. 三闭合要怎样验证？覆盖矩阵、反例集、还是形式化状态机？
+8. 内部时间事件如何节流/合并/衰减，避免事件风暴？
+9. 执行器返回 `ExitRequest` 后，如何测试 LLM 输出不会反向污染算子、调度、元状态？
 
 ## 8. 下一步（未做）
 
-1. 把 `OperatorExecutor` 接进 `CognitiveRuntime.tick()`：事件 → OperatorRecord → 执行 → ExitRequest；
-2. 把旧 `MentalAction` 适配为算子记录，而不是继续新增动作；
-3. 接内部时钟/感知到 Event 层；
-4. 补调度抢占/资源配额；
-5. 元层独立循环；
-6. P4 只接结构化 `ExitRequest`。
+1. 内部时钟 / 感知接线，让 Runtime 自己持续 tick；
+2. 补调度抢占/资源配额/取消/超时/饥饿策略；
+3. 元层独立循环 + 质量评估；明确“谁监控元层”的有限自检 + 外部看门狗；
+4. P4 只接结构化 `ExitRequest`，补 LLM 回流禁令测试；
+5. 三闭合的覆盖矩阵 + 反例集 + 状态机性质；
+6. 旧 `MentalAction` 只做迁移层，任务用 Composition。
 
 ## 9. 明确边界
 

@@ -1,9 +1,10 @@
-"""Cognitive runtime skeleton: routes events, arbitrates, observes, exits."""
+"""Cognitive runtime skeleton: routes events, arbitrates, executes, observes, exits."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 
 from .events import CognitiveEvent
+from .executor import OperatorContext, OperatorExecutor, OperatorResult
 from .exit import ExitLayer
 from .meta import MetaLayer
 from .scheduler import Arbitration, Scheduler
@@ -14,11 +15,26 @@ class CognitiveRuntime:
     scheduler: Scheduler = field(default_factory=Scheduler)
     meta: MetaLayer = field(default_factory=MetaLayer)
     exit_layer: ExitLayer = field(default_factory=ExitLayer)
+    executor: OperatorExecutor = field(default_factory=OperatorExecutor)
     step: int = 0
     trace: list[dict] = field(default_factory=list)
+    outbox: list[CognitiveEvent] = field(default_factory=list)
+    last_result: OperatorResult | None = None
 
     def submit(self, event: CognitiveEvent) -> bool:
         return self.scheduler.submit(event)
+
+    def _execute_payload(self, payload, step: int):
+        if not isinstance(payload, dict):
+            return None
+        record = payload.get("record")
+        inputs = payload.get("inputs") or []
+        context = payload.get("context")
+        if record is None:
+            return None
+        if context is None:
+            context = OperatorContext(step=step)
+        return self.executor.execute(record, inputs, context)
 
     def tick(self) -> Arbitration | None:
         self.step += 1
@@ -26,13 +42,36 @@ class CognitiveRuntime:
         if arb is None:
             return None
         self.meta.observe(arb)
-        row = {"step": self.step, "arbitration": arb.to_dict()}
+        result = None
+        try:
+            result = self._execute_payload(arb.event.payload, self.step)
+        except Exception as exc:  # noqa: BLE001
+            result = None
+            error = f"execute_error:{type(exc).__name__}:{exc}"
+        else:
+            error = ""
+        if result is not None:
+            self.last_result = result
+            if result.exit_request is not None:
+                self.exit_layer.submit(result.exit_request)
+            self.outbox.extend(result.emitted)
+        row = {
+            "step": self.step,
+            "arbitration": arb.to_dict(),
+            "result": (None if result is None else result.to_dict()),
+            "execute_error": error,
+        }
         self.trace.append(row)
         if len(self.trace) > 256:
             self.trace = self.trace[-256:]
         return arb
 
     def to_dict(self) -> dict:
-        return {"step": self.step, "trace": self.trace,
-                "meta": self.meta.metrics(),
-                "pending": self.scheduler.pending_count()}
+        return {
+            "step": self.step,
+            "trace": self.trace,
+            "meta": self.meta.metrics(),
+            "pending": self.scheduler.pending_count(),
+            "outbox": len(self.outbox),
+            "exit_pending": len(self.exit_layer.pending),
+        }
