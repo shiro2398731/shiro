@@ -290,7 +290,8 @@ def main() -> int:
     shadow_seen = {"n": 0}
     last_cognitive_save = time.monotonic()
     last_cognitive_uid = {"uid": None}
-    last_expression = {"text": None}
+    last_expression = {"text": None, "turn": -1}
+    turn_seq = {"n": 0}
     ledger = ExperienceLedger()
     runner = L5Runner(dim=128)
 
@@ -467,8 +468,10 @@ def main() -> int:
         if res is None or res.exit_request is None:
             return
         text = LegacyAdapter().language_text(res.exit_request)
-        if text and text != last_expression["text"]:
+        same_turn = turn_seq["n"] == last_expression["turn"]
+        if text and (text != last_expression["text"] or not same_turn):
             last_expression["text"] = text
+            last_expression["turn"] = turn_seq["n"]
             bus.publish("l5.expression", TextSignalEvent(
                 vector=[0.0] * 128,
                 tags={},
@@ -482,6 +485,7 @@ def main() -> int:
         text = getattr(obj, "text", "")
         if text:
             cognitive.observe_text(text)
+            turn_seq["n"] += 1
             with dialogue_lock:
                 dialogue_memory.heard(text)
                 _save_dialogue()
