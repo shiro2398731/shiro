@@ -250,6 +250,7 @@ def main() -> int:
                 "last_candidate": status["last_candidate"],
                 "last_source": status.get("last_source", ""),
                 "last_ready": status["last_ready"],
+                "last_origin": output_origin["value"],
                 "last_output": dialogue_memory.last_output,
                 "gate_pending": output_gate.pending,
                 "turns": len(dialogue_memory.turns),
