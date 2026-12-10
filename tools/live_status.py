@@ -3,11 +3,25 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "data" / "state" / "dialogue_status.json"
 LOGS = ROOT / "data" / "logs"
+
+
+def _heartbeats() -> dict:
+    out = {}
+    for name in ("P1", "P2", "P3", "P4"):
+        path = LOGS / f"{name}.heartbeat"
+        if not path.exists():
+            out[name] = {"ok": False, "age_s": None}
+            continue
+        age = time.time() - path.stat().st_mtime
+        out[name] = {"ok": age <= 15.0, "age_s": round(age, 2)}
+    return out
+
 
 
 def _latest(prefix: str) -> Path | None:
@@ -35,6 +49,7 @@ def main() -> int:
     p4 = _latest("P4")
     out = {
         "build": status.get("build", "unknown"),
+        "heartbeats": _heartbeats(),
         "last_heard": status.get("last_heard", ""),
         "last_candidate": status.get("last_candidate"),
         "last_source": status.get("last_source", ""),
