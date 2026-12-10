@@ -58,7 +58,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r14"
+P2_BUILD = "2026-12-11-r23"
 import src.common.persist as persist
 
 
@@ -459,6 +459,25 @@ def main() -> int:
             _save_dialogue()
             _save_status()
 
+    def _publish_framework_result() -> None:
+        if len(framework_output.trace) <= framework_out_seen["n"]:
+            return
+        framework_out_seen["n"] = len(framework_output.trace)
+        res = framework_output.last_result
+        if res is None or res.exit_request is None:
+            return
+        text = LegacyAdapter().language_text(res.exit_request)
+        if text and text != last_expression["text"]:
+            last_expression["text"] = text
+            bus.publish("l5.expression", TextSignalEvent(
+                vector=[0.0] * 128,
+                tags={},
+                text=text,
+                encoder="framework-exit",
+                t_event=datetime.now(timezone.utc).isoformat(),
+            ))
+            print(f"[P2] framework expression: {text!r}", flush=True)
+
     def on_text(topic, obj) -> None:
         text = getattr(obj, "text", "")
         if text:
@@ -682,6 +701,7 @@ def main() -> int:
                     spontaneous["n"] += 1
                     _submit_candidate(ready)
                     framework_output.tick()
+                    _publish_framework_result()
                     print(f"[P2] spontaneous candidate: {ready!r}", flush=True)
             try:
                 shadow.tick()
@@ -708,12 +728,14 @@ def main() -> int:
                             spontaneous["n"] += 1
                             _submit_candidate(ready)
                             framework_output.tick()
+                            _publish_framework_result()
                             print(f"[P2] spontaneous candidate: {ready!r}",
                                   flush=True)
                 # Only one tick per loop. The clock event and an output event
                 # may both be pending; scheduler priority decides; last_result
                 # must not be overwritten by a second clock tick.
                 framework_output.tick()
+                _publish_framework_result()
                 meta_pending = framework_output.scheduler.pending_count()
                 meta_capacity = framework_output.scheduler.capacity
                 meta_ev = framework_output.meta.request_if_pressured(
@@ -727,22 +749,7 @@ def main() -> int:
                 if pending:
                     _submit_candidate(pending)
                     framework_output.tick()
-                if len(framework_output.trace) > framework_out_seen["n"]:
-                    framework_out_seen["n"] = len(framework_output.trace)
-                    res = framework_output.last_result
-                    if res is not None and res.exit_request is not None:
-                        text = LegacyAdapter().language_text(res.exit_request)
-                        if text and text != last_expression["text"]:
-                            last_expression["text"] = text
-                            bus.publish("l5.expression", TextSignalEvent(
-                                vector=[0.0] * 128,
-                                tags={},
-                                text=text,
-                                encoder="framework-exit",
-                                t_event=datetime.now(timezone.utc).isoformat(),
-                            ))
-                            print(f"[P2] framework expression: {text!r}",
-                                  flush=True)
+                    _publish_framework_result()
                 if len(shadow.trace) > shadow_seen["n"]:
                     row = shadow.trace[-1]
                     shadow_seen["n"] = len(shadow.trace)
