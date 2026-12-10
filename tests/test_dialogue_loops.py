@@ -1,0 +1,61 @@
+"""Three-loop dialogue tests: candidate, memory, gate."""
+from __future__ import annotations
+
+import os
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+os.chdir(ROOT)
+
+from src.L5_cognition.cognitive_cycle import CognitiveCycle  # noqa: E402
+from src.L5_cognition.framework.dialogue import (  # noqa: E402
+    DialogueMemory, OutputGate,
+)
+from src.L6_expression.learned import LanguageLearner  # noqa: E402
+
+
+def test_candidate_is_not_raw_input():
+    cycle = CognitiveCycle(seed=3, enable_express=True)
+    cycle.language.hear("你好世界")
+    cycle.observe_text("你好世界")
+    first = cycle.language.sample(cycle.rng)
+    cand = cycle.expression_candidate()
+    assert cand and cand != "你好世界"
+    print("       candidate:", cand)
+
+
+def test_memory_uses_previous_heard():
+    mem = DialogueMemory()
+    lang = LanguageLearner()
+    lang.hear("妈妈抱抱")
+    lang.hear("小灯乖乖")
+    mem.heard("妈妈抱抱")
+    mem.spoke("好")
+    mem.heard("小灯乖乖")
+    cand = mem.sample_candidate(lang, __import__("random").Random(2))
+    assert cand and cand != "小灯乖乖"
+    assert any(t in cand for t in ("妈", "抱"))
+    mem.spoke(cand)
+    assert mem.last_output == cand
+    print("       previous-turn memory candidate:", cand)
+
+
+def test_gate_silences_and_merges():
+    gate = OutputGate(min_interval_s=2.0)
+    assert gate.offer("一", 0.0) == "一"
+    assert gate.offer("二", 1.0) is None
+    assert gate.pending == "二"
+    assert gate.tick(1.5) is None
+    assert gate.tick(2.0) == "二"
+    assert gate.offer("三", 2.1) is None
+    assert gate.tick(4.2) == "三"
+    print("       gate silence/merge/min-interval")
+
+
+if __name__ == "__main__":
+    test_candidate_is_not_raw_input()
+    test_memory_uses_previous_heard()
+    test_gate_silences_and_merges()
+    print("\n3/3 passed")

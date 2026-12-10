@@ -444,8 +444,8 @@ class CognitiveCycle:
         top["expected"] = top.get("actual")
         top["resolved"] = True
 
-    def _express(self) -> None:
-        """Prefer tokens from the highest unresolved concern."""
+    def expression_candidate(self, max_tokens: int = 4) -> str | None:
+        """Candidate from concerns/language, never the raw input string."""
         rows = self.unresolved_concerns()
         text = None
         if rows:
@@ -455,9 +455,13 @@ class CognitiveCycle:
                     top = row
             allowed = top.get("tokens") or ()
             if allowed:
-                text = self.language.sample_tokens(allowed, self.rng)
+                text = self.language.sample_tokens(allowed, self.rng, max_tokens)
         if text is None:
-            text = self.language.sample(self.rng)
+            text = self.language.sample(self.rng, max_tokens)
+        return text
+
+    def _express(self) -> None:
+        text = self.expression_candidate()
         self.last_output = text
         if self.last_output is not None:
             self.last_express_step = self.step_count

@@ -48,10 +48,13 @@ record 为准，并防御性拒绝不一致。
 
 ## Output bridge (new)
 
-P2 now submits a framework `OUTPUT language` event for every heard text:
+P2 now submits a framework `OUTPUT language` event for a **candidate**, not the
+raw heard text:
 
 ```text
-incoming text
+heard text
+→ DialogueMemory previous-turn candidate (or CognitiveCycle candidate)
+→ OutputGate (2s silence/merge window)
 → CognitiveEvent(PERCEPTION, record=OUTPUT language)
 → CognitiveRuntime.tick()
 → OperatorExecutor
@@ -65,19 +68,17 @@ The old cycle no longer publishes `l5.expression` directly.
 Unit evidence: `test_legacy_adapter.py` 4/4, including
 `framework output event -> ExitRequest: 你好？`.
 
-Live evidence (2026-12-10):
+Live evidence (2026-12-10, after three-loop integration):
 
 ```text
-[P2] cognitive heard: '你好？'
-[P2] framework expression: '你好？'
-[P4] in (hash) [7]: 你好？
-[P4] say: 你好？
+[P2] cognitive heard: '妈妈抱抱'
+[P2] candidate: '抱抱抱' ready=True
+[P2] framework expression: '抱抱抱'
+[P4] say: 抱抱抱
+[P2] cognitive heard: '小灯乖乖'
+[P2] candidate: '抱抱抱' ready=False
 ```
 
-This is live framework output. Content is currently echo/scaffold, not learned
-language; the semantic quality is not claimed.
-
-Consistency contract: shadow and output use **separate CognitiveRuntime
-instances and separate stores**; they do not share InfoState. Shadow is
-trace-only. Output reads the original input, not the shadow transform result.
-This is a deliberate migration boundary, not two views of one state.
+This is live framework output, but it is **token sampling, not semantic
+understanding**. The second candidate was gated (`ready=False`) and duplicate
+suppressed. Output reads candidate/memory, not the shadow transform result.

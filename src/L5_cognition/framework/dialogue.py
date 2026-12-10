@@ -1,0 +1,96 @@
+"""Minimal dialogue loops: conversational memory and output gating."""
+from __future__ import annotations
+
+import copy
+from collections import deque
+from dataclasses import dataclass, field
+
+from src.L6_expression.learned import LanguageLearner, tokens
+
+
+@dataclass
+class DialogueMemory:
+    capacity: int = 16
+    turns: deque = field(default_factory=lambda: deque(maxlen=16))
+    last_heard: str = ""
+    last_output: str = ""
+
+    def heard(self, text: str) -> None:
+        self.last_heard = str(text or "").strip()
+        if self.last_heard:
+            self.turns.append({"role": "heard", "text": self.last_heard})
+
+    def spoke(self, text: str) -> None:
+        self.last_output = str(text or "").strip()
+        if self.last_output:
+            self.turns.append({"role": "said", "text": self.last_output})
+
+    def previous_heard(self) -> str:
+        rows = [str(r.get("text", "")) for r in self.turns
+                if r.get("role") == "heard"]
+        return rows[-2] if len(rows) >= 2 else ""
+
+    def sample_candidate(self, language: LanguageLearner, rng,
+                         max_tokens: int = 3) -> str | None:
+        # Prefer the previous heard turn; this is what makes it a dialogue,
+        # not a reaction to the current line alone.
+        previous = self.previous_heard()
+        allowed = tokens(previous) if previous else tokens(self.last_heard)
+        if allowed:
+            candidate = language.sample_tokens(allowed, rng, max_tokens)
+            if candidate and candidate != self.last_heard:
+                return candidate
+        candidate = language.sample(rng, max_tokens)
+        if candidate and candidate != self.last_heard:
+            return candidate
+        return None
+
+    def to_dict(self) -> dict:
+        return {"turns": list(self.turns), "last_heard": self.last_heard,
+                "last_output": self.last_output}
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "DialogueMemory":
+        obj = cls()
+        obj.turns = deque((data.get("turns") or [])[-obj.capacity:],
+                          maxlen=obj.capacity)
+        obj.last_heard = str(data.get("last_heard", ""))
+        obj.last_output = str(data.get("last_output", ""))
+        return obj
+
+    def copy(self) -> "DialogueMemory":
+        return copy.deepcopy(self)
+
+
+@dataclass
+class OutputGate:
+    min_interval_s: float = 2.0
+    last_emit: float = -1e9
+    pending: str | None = None
+
+    def offer(self, candidate: str | None, now: float) -> str | None:
+        if not candidate:
+            return None
+        if float(now) - self.last_emit < self.min_interval_s:
+            self.pending = str(candidate)
+            return None
+        self.last_emit = float(now)
+        self.pending = None
+        return str(candidate)
+
+    def tick(self, now: float) -> str | None:
+        if self.pending is None:
+            return None
+        if float(now) - self.last_emit < self.min_interval_s:
+            return None
+        out = self.pending
+        self.pending = None
+        self.last_emit = float(now)
+        return out
+
+    def silence(self) -> None:
+        self.pending = None
+
+    def to_dict(self) -> dict:
+        return {"min_interval_s": self.min_interval_s,
+                "last_emit": self.last_emit, "pending": self.pending}

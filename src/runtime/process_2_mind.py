@@ -51,6 +51,7 @@ from src.L5_cognition.framework.runtime import CognitiveRuntime
 from src.L5_cognition.framework.legacy_adapter import (
     FrameworkOutputBridge, LegacyAdapter,
 )
+from src.L5_cognition.framework.dialogue import DialogueMemory, OutputGate
 from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 import src.common.persist as persist
@@ -231,6 +232,8 @@ def main() -> int:
     framework_output = CognitiveRuntime()
     framework_out_step = {"n": 0}
     framework_out_seen = {"n": 0}
+    dialogue_memory = DialogueMemory()
+    output_gate = OutputGate(min_interval_s=2.0)
     shadow_step = {"n": 0}
     shadow_seen = {"n": 0}
     last_cognitive_save = time.monotonic()
@@ -372,20 +375,36 @@ def main() -> int:
         owner_module="src.L2_state.field",
     )
 
+    def _submit_candidate(candidate: str | None) -> None:
+        if not candidate:
+            return
+        framework_out_step["n"] += 1
+        dialogue_memory.spoke(candidate)
+        framework_output.submit(output_bridge.output_event(
+            candidate, step=framework_out_step["n"]))
+
     def on_text(topic, obj) -> None:
         text = getattr(obj, "text", "")
         if text:
             cognitive.observe_text(text)
+            dialogue_memory.heard(text)
+            candidate = dialogue_memory.sample_candidate(
+                cognitive.language, cognitive.rng)
+            if not candidate:
+                candidate = cognitive.expression_candidate()
+            ready = output_gate.offer(candidate, time.monotonic())
+            if ready:
+                _submit_candidate(ready)
             shadow_step["n"] += 1
             try:
                 shadow.submit(shadow_adapter.heard_event(
                     text, step=shadow_step["n"]))
-                framework_out_step["n"] += 1
-                framework_output.submit(output_bridge.output_event(
-                    text, step=framework_out_step["n"]))
             except (TypeError, ValueError):
                 pass
             print(f"[P2] cognitive heard: {text[:40]!r}", flush=True)
+            if candidate:
+                print(f"[P2] candidate: {candidate!r} "
+                      f"ready={ready is not None}", flush=True)
 
     bus.subscribe(
         "l6.text.signal", on_text,
@@ -558,6 +577,10 @@ def main() -> int:
             try:
                 shadow.tick()
                 framework_output.tick()
+                pending = output_gate.tick(time.monotonic())
+                if pending:
+                    _submit_candidate(pending)
+                    framework_output.tick()
                 if len(framework_output.trace) > framework_out_seen["n"]:
                     framework_out_seen["n"] = len(framework_output.trace)
                     res = framework_output.last_result

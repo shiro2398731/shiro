@@ -19,7 +19,7 @@ P4 才把它写成一句话；旧 `CognitiveCycle` 仍参与计算，但不再�
   → P4 encoder → l6.text.signal
   → P1 预测器 / P2 on_text
   → P2: 旧 CognitiveCycle + 新 CognitiveRuntime
-  → OUTPUT language → ExitRequest → l5.expression
+  → candidate/memory/gate → OUTPUT language → ExitRequest → l5.expression
   → P4 say + data/output/utterances-*.jsonl
 
 P1: l0.event.envelope / l1.state.surprise / l2.state.field
@@ -34,7 +34,7 @@ P1: l0.event.envelope / l1.state.surprise / l2.state.field
 | P1 快层 | `src/runtime/process_1_fast.py` | 5561 | L0 FHN 振荡、预测/惊讶、L2 状态场、包络 | L2 仍住在 P1，不在 P2 |
 | P2 心智 | `src/runtime/process_2_mind.py` | 5562 | L5 Stream、旧 `CognitiveCycle`、新框架、输出桥 | 旧 cycle 与新框架并存 |
 | P3 生命 | `src/runtime/process_3_life.py` | 5563 | L7 相位见证、阶段记录、稳态观测 | L3/L8 尚未接入 P3 |
-| P4 语言 | `src/runtime/process_4_voice.py` | 5560 | 文本编码、`l6.text.signal`、`l5.expression` 展示 | 当前输出为 echo 脚手架 |
+| P4 语言 | `src/runtime/process_4_voice.py` | 5560 | 文本编码、`l6.text.signal`、`l5.expression` 展示 | 当前输出是学习器 token 采样 |
 | Keeper | `tools/keeper.py` | — | 看守进程、重启、hold 文件 | 工程看护，不是认知层 |
 
 `src/common/bus.py` 的端口映射：
@@ -97,8 +97,8 @@ P2 on_text
   → P4 on_expression → say + utterances-*.jsonl
 ```
 
-当前输出是 **echo 脚手架**：输入什么文本，框架 `OUTPUT language` 就生成同内容
-ExitRequest。它证明的是“P4 消费新框架出口”这条路径，不是语言理解或学习质量。
+当前输出不是 echo：候选由 `DialogueMemory`/`CognitiveCycle` 的学习器 token
+采样产生；没有候选时沉默。它仍不是语义理解，候选可能短、重复或不合语境。
 
 旧 `CognitiveCycle` 仍计算 `last_output`，但 P2 已删除直接发布它的代码；
 旧 cycle 不再绕过框架出口说话。
@@ -344,59 +344,85 @@ evidence_scope
 外部反例参照见 `docs/2026-12-10_external_counterexamples.md`，全部
 `verified=False`，分类为假设。
 
-## 6. Live 接入
+## 6. Live 接入与三闭环
 
-### 6.1 新框架直接输出
+### 6.1 从输入到候选
 
-P2 的 `on_text` 现在做三件事：
+P2 的 `on_text` 现在：
 
-1. 旧 cycle/shadow 照常记录；
-2. `framework_output.submit(FrameworkOutputBridge.output_event(text))`；
-3. 循环中 `framework_output.tick()`，若有 ExitRequest，发布 `l5.expression`。
+1. `cognitive.observe_text(text)`；
+2. `dialogue_memory.heard(text)`；
+3. 候选优先取 `DialogueMemory.sample_candidate()`（用上一轮 heard 的 token），
+   没有才取 `CognitiveCycle.expression_candidate()`；
+4. `OutputGate.offer(candidate)` 决定是否立即说；
+5. shadow 继续记录 `TRANSFORM recode` trace。
 
-P4 只订阅 `l5.expression`，收到后 `say` 并写
-`data/output/utterances-YYYYMMDD.jsonl`。
+候选来自 `LanguageLearner` 的 unigram/bigram 采样与旧 cycle 的 concern token，
+**不再把输入原文直接当输出**。没有候选时沉默，不伪造一句。
 
-### 6.2 已验证的 live 证据
+### 6.2 回合记忆
+
+`DialogueMemory`：
+
+- 记录 heard / said 轮次；
+- `previous_heard()` 取上一轮 heard；
+- 候选优先从上一轮 token 中采样；
+- 当前在 P2 进程内，不跨重启持久化。
+
+### 6.3 输出门控
+
+`OutputGate(min_interval_s=2.0)`：
+
+- 距上次输出不足 2s 时，候选进入 `pending`，不立即说；
+- 到窗口后输出最新 pending，旧 pending 被合并；
+- 重复候选可能被 P2 的 `last_expression` 去重；
+- 因此连续输入不一定连续回复，允许沉默/合并。
+
+### 6.4 已验证的 live 证据
 
 ```text
-[P2] cognitive heard: '你好？'
-[P2] framework expression: '你好？'
-[P4] in (hash) [7]: 你好？
-[P4] say: 你好？
+[P2] cognitive heard: '妈妈抱抱'
+[P2] candidate: '抱抱抱' ready=True
+[P2] framework expression: '抱抱抱'
+[P4] say: 抱抱抱
+
+[P2] cognitive heard: '小灯乖乖'
+[P2] candidate: '抱抱抱' ready=False
 ```
 
-**认知含量声明：当前 live 输出是 echo 脚手架，认知含量为零。**
-`OUTPUT language` 接收原始输入并原样生成 ExitRequest；它没有经过理解、
-记忆检索、判断或语言学习。P4 `say` 只能证明“框架出口 → P4”的管道成立，
-不能证明“认知驱动表达”。
+第二条 `ready=False` 表示门控没有立即放行；后续 pending 与上一条候选相同，
+P2 去重后没有再次发布。这不是“第二条也回了”，是门控/去重实际生效。
 
-### 6.3 shadow 与 output 两条路径的一致性契约
+### 6.5 证明力
+
+- **已证明**：输出不是输入原文；候选来自学习器/记忆/旧 cycle；
+  门控能沉默/合并；P4 消费的是框架 ExitRequest。
+- **未证明**：候选有语义理解、上下文推理或“她真的听懂了”。
+  当前是 **token 采样级交互**，不是认知驱动表达。
+- 输出内容质量由学习器和旧 cycle 的状态决定，不能夸大成语义能力。
+
+### 6.6 shadow 与 output 的一致性契约
 
 同一个 `on_text` 触发两条独立路径：
 
 ```text
 shadow:  heard → TRANSFORM recode → trace（只记录）
-output:  heard → OUTPUT language → ExitRequest → P4（实际说）
+output:  heard → candidate/memory/gate → OUTPUT language → P4
 ```
 
 契约：
 
-- 两条路径使用**不同的 `CognitiveRuntime` 实例和不同的 `EpisodicStore`**；
-  不共享 `InfoState`；
-- shadow 是诊断 trace，不参与输出决定；
-- output 直接读取原始输入，不读取 shadow 的 transform 结果；
-- 因此两条路径“同输入、独立处理”，不是同一状态的两个视图；
-- 当前 output 是 echo 脚手架，这个独立性是刻意保留的迁移边界，不是最终语义。
+- shadow 与 output 使用不同 `CognitiveRuntime`/store，不共享 `InfoState`；
+- shadow 只做诊断，不参与输出决定；
+- output 读取 `DialogueMemory`/`CognitiveCycle` 候选，不读 shadow 的 transform 结果；
+- 这是明确的迁移边界，不是同一状态的两个视图。
 
-如果以后要让 output 读取 shadow 结果，必须显式改成共享/传递契约，
-不能靠两个路径各自推进后“碰巧一致”。
-
-### 6.4 旧路径状态
+### 6.7 旧路径状态
 
 - 旧 `CognitiveCycle.last_output` 仍存在，但不再直接发布 `l5.expression`；
-- shadow `CognitiveRuntime` 仍把 heard 文本转成 `TRANSFORM recode` 记录并写 trace；
+- P2 从旧 cycle 取候选，再走新框架出口；
 - P4 不再有旧 cycle 直接旁路。
+
 
 ## 7. 持久化与状态文件
 
@@ -464,7 +490,7 @@ output:  heard → OUTPUT language → ExitRequest → P4（实际说）
 ### 9.1 认知框架未闭合
 
 1. **不是认知闭合。** 九类覆盖/事件穷尽/调度闭合都没有证明。
-2. **不是 live 语义系统。** 当前输出是 echo 脚手架，认知含量为零。
+2. **不是 live 语义系统。** 当前输出是学习器 token 采样，不是理解或认知驱动表达。
 3. **`semantic_verified=False`。** 矩阵是声明审计，不是验证。
 4. **外部反例不是外部验证。** 5 条有来源，但分类是本框架假设。
 5. **Composition 没有真并行。** DAG 节点串行调度。
