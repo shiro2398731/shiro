@@ -268,6 +268,10 @@ Arbitration(
 Runtime 在执行前检查 `arbitration.operator == record.op_class`，不一致记
 `execute_error`，不执行。
 
+调度器有最小 aging 公平性：pending 每等一 tick 获得 `aging_bonus`，
+`Arbitration.effective_priority` 暴露加成分数，`aged=True` 标记低优先级
+被抬升；原 `priority` 和 `reason` 不变。测试 `test_scheduler_aging.py` 2/2。
+
 ### 5.4 执行器与契约
 
 `executor.py` 的 `OperatorExecutor` 只接受 `OperatorRecord`；字符串动作抛
