@@ -48,7 +48,9 @@ from src.common.types import (StreamState, StateVector, SurpriseSignal,
 from src.L5_cognition.stream import Stream
 from src.L5_cognition.cognitive_cycle import CognitiveCycle
 from src.L5_cognition.framework.runtime import CognitiveRuntime
-from src.L5_cognition.framework.legacy_adapter import LegacyAdapter
+from src.L5_cognition.framework.legacy_adapter import (
+    FrameworkOutputBridge, LegacyAdapter,
+)
 from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 import src.common.persist as persist
@@ -225,6 +227,7 @@ def main() -> int:
               f"tokens={len(cognitive.language.unigram)}")
     shadow = CognitiveRuntime()
     shadow_adapter = LegacyAdapter()
+    output_bridge = FrameworkOutputBridge()
     shadow_step = {"n": 0}
     shadow_seen = {"n": 0}
     last_cognitive_save = time.monotonic()
@@ -570,19 +573,25 @@ def main() -> int:
             except (TypeError, ValueError, AttributeError):
                 pass
             if cognitive.last_output and cognitive.last_output != last_expression["text"]:
-                last_expression["text"] = cognitive.last_output
                 try:
-                    bus.publish("l5.expression", TextSignalEvent(
-                        vector=[0.0] * 128,
-                        tags={},
-                        text=cognitive.last_output,
-                        encoder="learned",
-                        t_event=datetime.now(timezone.utc).isoformat(),
-                    ))
-                    print(f"[P2] cognitive expression: {cognitive.last_output!r}",
-                          flush=True)
+                    framed = output_bridge.language_request(
+                        cognitive.last_output, step=cognitive.step_count)
                 except Exception:  # noqa: BLE001
-                    pass
+                    framed = None
+                if framed:
+                    last_expression["text"] = framed
+                    try:
+                        bus.publish("l5.expression", TextSignalEvent(
+                            vector=[0.0] * 128,
+                            tags={},
+                            text=framed,
+                            encoder="framework-exit",
+                            t_event=datetime.now(timezone.utc).isoformat(),
+                        ))
+                        print(f"[P2] framework expression: {framed!r}",
+                              flush=True)
+                    except Exception:  # noqa: BLE001
+                        pass
             if time.monotonic() - last_cognitive_save >= 60.0:
                 try:
                     cognitive.save(_cognitive_path)

@@ -9,7 +9,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 os.chdir(ROOT)
 
-from src.L5_cognition.framework.legacy_adapter import LegacyAdapter  # noqa: E402
+from src.L5_cognition.framework.legacy_adapter import (  # noqa: E402
+    FrameworkOutputBridge, LegacyAdapter,
+)
 from src.L5_cognition.framework.runtime import CognitiveRuntime  # noqa: E402
 
 
@@ -32,7 +34,15 @@ def test_shadow_runtime_executes():
     print("       shadow runtime executed transform")
 
 
+def test_framework_output_bridge():
+    bridge = FrameworkOutputBridge()
+    text = bridge.language_request("你好？", step=1)
+    assert text == "你好？"
+    print("       framework output bridge produced:", text)
+
+
 if __name__ == "__main__":
     test_adapter_builds_record_event()
     test_shadow_runtime_executes()
-    print("\n2/2 passed")
+    test_framework_output_bridge()
+    print("\n3/3 passed")

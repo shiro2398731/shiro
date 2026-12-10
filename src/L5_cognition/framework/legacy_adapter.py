@@ -3,8 +3,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from .composition import CompositionRunner, compose
 from .events import CognitiveEvent, EventSource
-from .executor import OperatorContext
+from .executor import OperatorContext, OperatorExecutor
 from .exit import ExitKind, ExitRequest
 from .state import InfoState, RepresentationKind
 from src.L5_cognition.operators import OperatorClass, OperatorRecord
@@ -40,3 +41,29 @@ class LegacyAdapter:
             content = payload.get("content")
             return None if content is None else str(content)
         return None
+
+
+@dataclass
+class FrameworkOutputBridge:
+    """Old-cycle candidate text must pass through the new exit path."""
+
+    executor: OperatorExecutor | None = None
+
+    def language_request(self, text: str, step: int = 0) -> str | None:
+        if not str(text or "").strip():
+            return None
+        transform = OperatorRecord(
+            OperatorClass.TRANSFORM, "recode", "target", "none",
+            "workspace", "online")
+        output = OperatorRecord(
+            OperatorClass.OUTPUT, "language", "target", "none",
+            "workspace", "online")
+        plan = compose("legacy-language-exit", [transform, output])
+        result = CompositionRunner(self.executor or OperatorExecutor()).run(
+            plan, [InfoState(content=str(text), handle=f"legacy:{step}",
+                             kind=RepresentationKind.ATOM,
+                             provenance="legacy_candidate")],
+            context=OperatorContext(step=step))
+        if not result.ok or not result.exit_requests:
+            return None
+        return LegacyAdapter().language_text(result.exit_requests[-1])

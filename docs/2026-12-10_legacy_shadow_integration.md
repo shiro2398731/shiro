@@ -46,8 +46,22 @@ record 为准，并防御性拒绝不一致。
 - runtime execution: 4/4
 - old learned-expression/concern tests unaffected
 
-## Limit
+## Output bridge (new)
 
-- No P4 structured-exit path yet.
-- Shadow trace is in-memory and not persisted.
-- The old cycle remains the only behavioral path.
+`FrameworkOutputBridge` now runs:
+
+```text
+legacy candidate text
+→ TRANSFORM recode
+→ OUTPUT language
+→ structured ExitRequest
+→ P2 publishes ExitRequest payload as l5.expression
+```
+
+If the bridge fails, P2 does not publish a bypass expression.
+
+Unit evidence: `test_legacy_adapter.py` 3/3 (`framework output bridge produced: 你好？`).
+
+Live status: P2 was restarted with this code, but the old cycle produced no
+candidate within the observation window; no live bridge output was observed.
+This is not a claim that P4 is already consuming framework output in live.
