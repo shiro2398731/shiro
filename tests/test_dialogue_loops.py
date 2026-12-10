@@ -178,6 +178,14 @@ def test_accept_rejects_offtopic_cycle_candidate():
     print("       offtopic cycle candidate rejected")
 
 
+def test_input_priority_bypasses_spontaneous_window():
+    gate = OutputGate(min_interval_s=2.0)
+    assert gate.offer("自发", 0.0) == "自发"
+    assert gate.offer("用户", 0.5, priority=True) == "用户"
+    assert gate.pending is None
+    print("       user input preempts spontaneous gate")
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -210,5 +218,6 @@ if __name__ == "__main__":
     test_clean_candidate_min_tokens()
     test_candidate_keeps_leading_token()
     test_accept_rejects_offtopic_cycle_candidate()
+    test_input_priority_bypasses_spontaneous_window()
     test_dialogue_memory_persists()
-    print("\n16/16 passed")
+    print("\n17/17 passed")

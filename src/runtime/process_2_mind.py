@@ -483,7 +483,8 @@ def main() -> int:
                     source = "error"
                     print(f"[P2] candidate failed: {type(exc).__name__}: {exc}",
                           flush=True)
-                ready = output_gate.offer(candidate, time.monotonic())
+                ready = output_gate.offer(candidate, time.monotonic(),
+                                          priority=True)
                 status["last_source"] = source
             with dialogue_lock:
                 status["last_candidate"] = candidate

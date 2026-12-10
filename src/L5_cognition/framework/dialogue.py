@@ -190,9 +190,14 @@ class OutputGate:
     last_emit: float = -1e9
     pending: str | None = None
 
-    def offer(self, candidate: str | None, now: float) -> str | None:
+    def offer(self, candidate: str | None, now: float,
+              priority: bool = False) -> str | None:
         if not candidate:
             return None
+        if priority:
+            self.last_emit = float(now)
+            self.pending = None
+            return str(candidate)
         if float(now) - self.last_emit < self.min_interval_s:
             self.pending = str(candidate)
             return None
