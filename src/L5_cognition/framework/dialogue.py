@@ -10,7 +10,8 @@ from pathlib import Path
 from src.L6_expression.learned import LanguageLearner, tokens
 
 
-def clean_candidate(text: str | None, max_repeat: int = 2) -> str | None:
+def clean_candidate(text: str | None, max_repeat: int = 2,
+                    min_tokens: int = 0) -> str | None:
     if not text:
         return None
     out = []
@@ -22,7 +23,10 @@ def clean_candidate(text: str | None, max_repeat: int = 2) -> str | None:
             repeats = 0
         if repeats < max_repeat:
             out.append(ch)
-    return "".join(out) or None
+    cleaned = "".join(out) or None
+    if cleaned is not None and min_tokens and len(tokens(cleaned)) < min_tokens:
+        return None
+    return cleaned
 
 
 @dataclass

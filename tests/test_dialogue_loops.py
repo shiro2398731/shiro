@@ -152,6 +152,12 @@ def test_candidate_must_share_current_token():
     print("       current-token overlap:", cand)
 
 
+def test_clean_candidate_min_tokens():
+    assert clean_candidate("甲", min_tokens=2) is None
+    assert clean_candidate("抱抱抱抱", min_tokens=2) == "抱抱"
+    print("       candidate min-token threshold")
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -181,5 +187,6 @@ if __name__ == "__main__":
     test_candidate_is_phrase_not_single_token()
     test_own_output_can_feed_next_candidate()
     test_candidate_must_share_current_token()
+    test_clean_candidate_min_tokens()
     test_dialogue_memory_persists()
-    print("\n13/13 passed")
+    print("\n14/14 passed")

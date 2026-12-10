@@ -472,6 +472,9 @@ def main() -> int:
                     if not candidate:
                         candidate = cognitive.expression_candidate()
                         source = "cycle" if candidate else "none"
+                    candidate = clean_candidate(candidate, min_tokens=2)
+                    if not candidate:
+                        source = "none"
                 except Exception as exc:  # noqa: BLE001
                     candidate = None
                     source = "error"
@@ -666,7 +669,7 @@ def main() -> int:
             _exp_pre = experience_snapshot(stream)
             ev = stream.step()
             cognitive.step()
-            spont = clean_candidate(cognitive.last_output)
+            spont = clean_candidate(cognitive.last_output, min_tokens=2)
             if spont:
                 with dialogue_lock:
                     ready = output_gate.offer(spont, time.monotonic())
@@ -693,6 +696,7 @@ def main() -> int:
                                 cognitive.language, cognitive.rng)
                             if not candidate:
                                 candidate = cognitive.expression_candidate()
+                            candidate = clean_candidate(candidate, min_tokens=2)
                             ready = output_gate.offer(candidate, now)
                         if ready:
                             last_spontaneous["t"] = now
