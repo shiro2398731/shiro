@@ -133,6 +133,21 @@ event=gate operator=transform class=transform ok=True
 
 ## 7. 测试证据
 
+### Coverage matrix / state-machine properties（新增）
+
+`coverage.py` 输出：
+
+- 6 事件源 × 9 算子 = 54 格矩阵，每格带 route/operation/destination/
+  has_contract/has_executor；
+- 状态机性质：
+  - every_event_routed
+  - every_operator_has_destination
+  - conflict_has_arbitration
+  - no_record_no_execution
+- `declared_only=True`、`proof=False`：这是声明级审计，不是闭合证明。
+
+测试 `test_coverage_audit.py` **8/8**。
+
 ### Composition 语义（新增）
 
 `CompositionRunner`：
@@ -157,21 +172,19 @@ test_runtime_execution.py       4/4
 test_five_tuple_execution.py    4/4
 test_scheduler_route.py         2/2
 test_legacy_adapter.py          2/2
-test_coverage_audit.py          5/5
+test_coverage_audit.py          8/8
 test_target_selection.py        3/3
 test_composition_semantics.py   4/4
-全量 tools/run_suite.py         136/136
+全量 tools/run_suite.py         139/139
 ```
 
 这些是契约/单元测试，不是 live 行为证明。
 
 ## 8. 未闭合点（按硬缺口排序）
 
-1. 覆盖审计器只验证**当前声明**：九类各一操作、六事件、route/operator 一致、
-   5 个反例；它不是操作/事件/调度闭合的证明。缺完整覆盖矩阵、状态机性质、
-   外部反例库。
-2. Composition 只有**线性有序**语义：依赖图、并行、部分提交/回滚边界未做。
-3. target 已能选择 handle，但未覆盖所有算子（如 gate/retrieve 之外的语义）。
+1. 覆盖矩阵/状态机性质已可执行，但仍是**声明级审计**：每格只证明契约/执行器/目的地存在，未证明语义正确；外部反例库未建立。
+2. Composition 只有**线性有序**语义：依赖图、并行、部分提交/回滚边界未做；回滚只覆盖 EpisodicStore，不覆盖 StateStore workspace。
+3. target 已能选择 handle，但只覆盖 gate/retrieve；bind/compare/encode/reconstruct 等未定义，未定义者目前仍按通配处理，不满足“未定义显式拒绝”。
 3. 三闭合判据：覆盖矩阵、反例集、状态机性质尚未建立。
 4. 事件源完备性：六类事件未论证穷尽；内部时钟未接。
 5. 调度闭合：单次优先级裁决不等于抢占/取消/饥饿/优先级反转处理。

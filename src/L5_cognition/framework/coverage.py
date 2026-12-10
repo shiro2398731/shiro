@@ -27,6 +27,48 @@ class CounterexampleResult:
                 "detail": self.detail}
 
 
+@dataclass(frozen=True)
+class CoverageCell:
+    event: str
+    route: str
+    operator: str
+    operation: str
+    destination: str
+    has_contract: bool
+    has_executor: bool
+
+    def to_dict(self) -> dict:
+        return {
+            "event": self.event, "route": self.route,
+            "operator": self.operator, "operation": self.operation,
+            "destination": self.destination,
+            "has_contract": self.has_contract,
+            "has_executor": self.has_executor,
+        }
+
+
+@dataclass
+class StateMachineProperties:
+    every_event_routed: bool = False
+    every_operator_has_destination: bool = False
+    conflict_has_arbitration: bool = False
+    no_record_no_execution: bool = False
+
+    def all(self) -> bool:
+        return (self.every_event_routed
+                and self.every_operator_has_destination
+                and self.conflict_has_arbitration
+                and self.no_record_no_execution)
+
+    def to_dict(self) -> dict:
+        return {
+            "every_event_routed": self.every_event_routed,
+            "every_operator_has_destination": self.every_operator_has_destination,
+            "conflict_has_arbitration": self.conflict_has_arbitration,
+            "no_record_no_execution": self.no_record_no_execution,
+        }
+
+
 @dataclass
 class CoverageReport:
     covered_classes: list[str] = field(default_factory=list)
@@ -35,23 +77,80 @@ class CoverageReport:
     route_ok: bool = False
     operator_ok: bool = False
     counterexamples: list[CounterexampleResult] = field(default_factory=list)
+    matrix: list[CoverageCell] = field(default_factory=list)
+    properties: StateMachineProperties = field(default_factory=StateMachineProperties)
+    declared_only: bool = True
+    proof: bool = False
 
     @property
     def passed(self) -> bool:
         return (not self.missing_classes and self.route_ok
                 and self.operator_ok
+                and self.properties.all()
                 and all(c.passed for c in self.counterexamples))
 
     def to_dict(self) -> dict:
         return {
             "passed": self.passed,
+            "declared_only": self.declared_only,
+            "proof": self.proof,
             "covered_classes": self.covered_classes,
             "missing_classes": self.missing_classes,
             "event_sources": self.event_sources,
             "route_ok": self.route_ok,
             "operator_ok": self.operator_ok,
             "counterexamples": [c.to_dict() for c in self.counterexamples],
+            "matrix": [c.to_dict() for c in self.matrix],
+            "properties": self.properties.to_dict(),
         }
+
+
+def coverage_matrix(registry=None) -> list[CoverageCell]:
+    registry = registry or default_registry()
+    by_class = {}
+    for contract in registry.items():
+        by_class.setdefault(contract.op_class, contract)
+    rows = []
+    for source in EventSource:
+        route = EVENT_TO_OPERATOR.get(source, "")
+        for cls in OperatorClass:
+            contract = by_class.get(cls)
+            rows.append(CoverageCell(
+                event=source.value,
+                route=route,
+                operator=cls.name.lower(),
+                operation=(contract.operation if contract else ""),
+                destination=(contract.produces if contract else ""),
+                has_contract=contract is not None,
+                has_executor=hasattr(OperatorExecutor,
+                                     f"_op_{cls.name.lower()}"),
+            ))
+    return rows
+
+
+def state_machine_properties() -> StateMachineProperties:
+    props = StateMachineProperties()
+    props.every_event_routed = all(s in EVENT_TO_OPERATOR for s in EventSource)
+    registry = default_registry()
+    props.every_operator_has_destination = all(
+        bool(c.produces) for c in registry.items())
+
+    scheduler = Scheduler()
+    scheduler.submit(CognitiveEvent(EventSource.PERCEPTION, priority=0.2,
+                                    event_id="p", step=1))
+    scheduler.submit(CognitiveEvent(EventSource.CONFLICT_SIGNAL, priority=0.9,
+                                    event_id="c", step=1))
+    arb = scheduler.arbitrate()
+    props.conflict_has_arbitration = (arb is not None
+                                      and scheduler.pending_count() == 1)
+
+    from .runtime import CognitiveRuntime
+    rt = CognitiveRuntime()
+    rt.submit(CognitiveEvent(EventSource.INTERNAL_TIME, priority=0.1,
+                             event_id="n", step=1))
+    rt.tick()
+    props.no_record_no_execution = rt.last_result is None
+    return props
 
 
 def _rec(cls, op, destination="workspace"):
@@ -138,4 +237,6 @@ def run_audit() -> CoverageReport:
         route_ok=route_ok,
         operator_ok=operator_ok,
         counterexamples=results,
+        matrix=coverage_matrix(registry),
+        properties=state_machine_properties(),
     )

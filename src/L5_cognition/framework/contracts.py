@@ -80,6 +80,9 @@ class ContractRegistry:
     def get(self, record: OperatorRecord) -> TransitionContract | None:
         return self._items.get((record.op_class, record.operation))
 
+    def items(self) -> list[TransitionContract]:
+        return list(self._items.values())
+
     def classes(self) -> list[OperatorClass]:
         return sorted({k[0] for k in self._items}, key=lambda c: int(c))
 
