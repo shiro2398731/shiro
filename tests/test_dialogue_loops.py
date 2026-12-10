@@ -117,6 +117,17 @@ def test_recall_prior_shares_token():
     print("       recall prior:", mem.recall_prior("妈妈"))
 
 
+def test_candidate_is_phrase_not_single_token():
+    mem = DialogueMemory()
+    lang = LanguageLearner()
+    for text in ("我想你了", "抱抱", "今天累吗"):
+        lang.hear(text)
+    mem.heard("抱抱")
+    cand = mem.sample_candidate(lang, __import__("random").Random(1))
+    assert cand and len(cand) >= 2, cand
+    print("       phrase candidate:", cand)
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -143,5 +154,6 @@ if __name__ == "__main__":
     test_seed_from_l3_heard()
     test_recall_prior_shares_token()
     test_current_candidate_retries_before_previous()
+    test_candidate_is_phrase_not_single_token()
     test_dialogue_memory_persists()
-    print("\n10/10 passed")
+    print("\n11/11 passed")

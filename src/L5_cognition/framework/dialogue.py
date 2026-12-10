@@ -78,22 +78,26 @@ class DialogueMemory:
         current_allowed = tokens(self.last_heard)
         prior_allowed = tokens(prior)
         prev_allowed = tokens(previous)
+
+        def acceptable(candidate: str | None) -> bool:
+            return bool(candidate) and len(tokens(candidate)) >= 2 \
+                and candidate != self.last_heard \
+                and candidate != self.last_output
+
         for allowed in (current_allowed,
                         prior_allowed,
                         prev_allowed + current_allowed,
                         prev_allowed):
             if not allowed:
                 continue
-            for _ in range(2):
+            for _ in range(3):
                 candidate = clean_candidate(
                     language.sample_tokens(allowed, rng, max_tokens))
-                if (candidate and candidate != self.last_heard
-                        and candidate != self.last_output):
+                if acceptable(candidate):
                     return candidate
-        for _ in range(2):
+        for _ in range(3):
             candidate = clean_candidate(language.sample(rng, max_tokens))
-            if (candidate and candidate != self.last_heard
-                    and candidate != self.last_output):
+            if acceptable(candidate):
                 return candidate
         return None
 
