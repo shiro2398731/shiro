@@ -108,6 +108,15 @@ def test_current_candidate_retries_before_previous():
     print("       retry candidate:", cand)
 
 
+def test_recall_prior_shares_token():
+    mem = DialogueMemory()
+    mem.heard("妈妈抱抱")
+    mem.heard("小灯乖乖")
+    mem.heard("妈妈在")
+    assert mem.recall_prior("妈妈") == "妈妈抱抱"
+    print("       recall prior:", mem.recall_prior("妈妈"))
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -132,6 +141,7 @@ if __name__ == "__main__":
     test_gate_silences_and_merges()
     test_candidate_repeat_is_trimmed()
     test_seed_from_l3_heard()
+    test_recall_prior_shares_token()
     test_current_candidate_retries_before_previous()
     test_dialogue_memory_persists()
-    print("\n9/9 passed")
+    print("\n10/10 passed")

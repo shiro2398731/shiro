@@ -47,6 +47,22 @@ class DialogueMemory:
                 if r.get("role") == "heard"]
         return rows[-2] if len(rows) >= 2 else ""
 
+    def recall_prior(self, current: str) -> str:
+        """Return an earlier heard turn sharing a token, latest wins."""
+        want = set(tokens(current))
+        if not want:
+            return ""
+        heard = [str(r.get("text", "")) for r in self.turns
+                 if r.get("role") == "heard"]
+        # Exclude the current heard turn itself.
+        prior = heard[:-1] if heard else []
+        best, score = "", 0
+        for text in reversed(prior):
+            overlap = len(want & set(tokens(text)))
+            if overlap > score:
+                best, score = text, overlap
+        return best
+
     def seed_heard(self, texts) -> int:
         rows = [str(t).strip() for t in texts if str(t).strip()]
         for text in rows:
@@ -58,11 +74,12 @@ class DialogueMemory:
         # Blend previous and current heard. Prefer a phrase that is neither
         # the current input nor the immediately previous output.
         previous = self.previous_heard()
-        prev_allowed = tokens(previous)
+        prior = self.recall_prior(self.last_heard)
         current_allowed = tokens(self.last_heard)
-        # Current turn first; previous turn is fallback/context, not the
-        # default answer.
+        prior_allowed = tokens(prior)
+        prev_allowed = tokens(previous)
         for allowed in (current_allowed,
+                        prior_allowed,
                         prev_allowed + current_allowed,
                         prev_allowed):
             if not allowed:
