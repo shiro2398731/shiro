@@ -355,12 +355,12 @@ P2 的 `on_text` 现在：
 3. 候选优先取 `DialogueMemory.sample_candidate()`（用上一轮 heard 的 token），
    没有才取 `CognitiveCycle.expression_candidate()`；
 4. `OutputGate.offer(candidate)` 决定是否立即说；
-5. shadow 继续记录 `TRANSFORM recode` trace。
+5. 旧 cycle 每步产生的 `last_output` 也作为自发候选进 `OutputGate`；\n6. shadow 继续记录 `TRANSFORM recode` trace。
 
 候选来自 `LanguageLearner` 的 unigram/bigram 采样与旧 cycle 的 concern token，
 **不再把输入原文直接当输出**。没有候选时沉默，不伪造一句。
 
-### 6.2 回合记忆
+### 6.2 自发候选\n\n旧 cycle 的 `last_output` 也会被 `clean_candidate` + `OutputGate` 处理，\n因此表达不再只由输入触发。\n\nlive 空跑 25 秒未观察到自发候选（旧 cycle 没有 EXPRESS）；路径存在，\n但“她会自己开口”尚未被 live 证明。\n\n### 6.3 回合记忆
 
 `DialogueMemory`：
 
@@ -369,7 +369,7 @@ P2 的 `on_text` 现在：
 - 候选优先从上一轮 token 中采样；
 - 每轮 heard/spoke 后原子写 `data/state/dialogue_memory.json`；本地为空时从 L3 `data/experience/heard.jsonl` 最近几条补种。
 
-### 6.3 输出门控
+### 6.4 输出门控
 
 `OutputGate(min_interval_s=2.0)`：
 
@@ -378,7 +378,7 @@ P2 的 `on_text` 现在：
 - 重复候选可能被 P2 的 `last_expression` 去重；
 - 因此连续输入不一定连续回复，允许沉默/合并。
 
-### 6.4 已验证的 live 证据
+### 6.5 已验证的 live 证据
 
 ```text
 [P2] cognitive heard: '妈妈抱抱'
@@ -393,7 +393,7 @@ P2 的 `on_text` 现在：
 第二条 `ready=False` 表示门控没有立即放行；后续 pending 与上一条候选相同，
 P2 去重后没有再次发布。这不是“第二条也回了”，是门控/去重实际生效。
 
-### 6.5 证明力
+### 6.6 证明力
 
 - **已证明**：输出不是输入原文；候选来自学习器/记忆/旧 cycle；
   门控能沉默/合并；P4 消费的是框架 ExitRequest。
@@ -401,7 +401,7 @@ P2 去重后没有再次发布。这不是“第二条也回了”，是门控/�
   当前是 **token 采样级交互**，不是认知驱动表达。
 - 输出内容质量由学习器和旧 cycle 的状态决定，不能夸大成语义能力。
 
-### 6.6 shadow 与 output 的一致性契约
+### 6.7 shadow 与 output 的一致性契约
 
 同一个 `on_text` 触发两条独立路径：
 
@@ -417,7 +417,7 @@ output:  heard → candidate/memory/gate → OUTPUT language → P4
 - output 读取 `DialogueMemory`/`CognitiveCycle` 候选，不读 shadow 的 transform 结果；
 - 这是明确的迁移边界，不是同一状态的两个视图。
 
-### 6.7 旧路径状态
+### 6.8 旧路径状态
 
 - 旧 `CognitiveCycle.last_output` 仍存在，但不再直接发布 `l5.expression`；
 - P2 从旧 cycle 取候选，再走新框架出口；

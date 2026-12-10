@@ -51,7 +51,9 @@ from src.L5_cognition.framework.runtime import CognitiveRuntime
 from src.L5_cognition.framework.legacy_adapter import (
     FrameworkOutputBridge, LegacyAdapter,
 )
-from src.L5_cognition.framework.dialogue import DialogueMemory, OutputGate
+from src.L5_cognition.framework.dialogue import (
+    DialogueMemory, OutputGate, clean_candidate,
+)
 from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
@@ -248,6 +250,7 @@ def main() -> int:
                 "gate_pending": output_gate.pending,
                 "turns": len(dialogue_memory.turns),
                 "clock_events": clock_events["n"],
+                "spontaneous": spontaneous["n"],
             }
             tmp = atomics.unique_tmp(_status_path)
             tmp.write_text(json.dumps(payload, ensure_ascii=False),
@@ -274,6 +277,7 @@ def main() -> int:
     output_gate = OutputGate(min_interval_s=2.0)
     dialogue_lock = threading.RLock()
     clock_events = {"n": 0}
+    spontaneous = {"n": 0}
     shadow_step = {"n": 0}
     shadow_seen = {"n": 0}
     last_cognitive_save = time.monotonic()
@@ -637,6 +641,15 @@ def main() -> int:
             _exp_pre = experience_snapshot(stream)
             ev = stream.step()
             cognitive.step()
+            spont = clean_candidate(cognitive.last_output)
+            if spont:
+                with dialogue_lock:
+                    ready = output_gate.offer(spont, time.monotonic())
+                if ready:
+                    spontaneous["n"] += 1
+                    _submit_candidate(ready)
+                    framework_output.tick()
+                    print(f"[P2] spontaneous candidate: {ready!r}", flush=True)
             try:
                 shadow.tick()
                 clock_event = framework_output.enqueue_clock(time.monotonic())
