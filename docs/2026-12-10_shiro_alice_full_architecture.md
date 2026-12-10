@@ -1,0 +1,431 @@
+# shiro_alice 全系统实现文档
+
+日期：2026-12-10  
+状态：**live 输出路径已接入新框架；不是认知闭合，也不是“有意识”的证明。**
+
+本文描述 `C:\neolaunchertest\3\bot-3021443116\shiro_alice` 现在的真实实现。
+框架增量评估见 `docs/2026-12-10_implementation_for_review.md`；
+P2/P4 接入证据见 `docs/2026-12-10_legacy_shadow_integration.md`。
+
+## 1. 系统一句话
+
+四个常驻进程通过 ZeroMQ 总线交换不可变事件：P1 产生基质/预测/状态场，
+P2 跑认知与自我模型，P3 记录生命周期，P4 负责语言输入输出。
+P2 的输出必须经过新框架的 `OUTPUT language` 算子生成 `ExitRequest`，
+P4 才把它写成一句话；旧 `CognitiveCycle` 仍参与计算，但不再直接发布表达。
+
+```text
+外界文本
+  → P4 encoder → l6.text.signal
+  → P1 预测器 / P2 on_text
+  → P2: 旧 CognitiveCycle + 新 CognitiveRuntime
+  → OUTPUT language → ExitRequest → l5.expression
+  → P4 say + data/output/utterances-*.jsonl
+
+P1: l0.event.envelope / l1.state.surprise / l2.state.field
+  → P2: L5 Stream / L5Runner / 新框架
+  → l5.state.stream → P3/P4
+```
+
+## 2. 进程、端口、职责
+
+| 进程 | 入口 | 发布端口 | 主要职责 | 当前边界 |
+|---|---|---|---|---|
+| P1 快层 | `src/runtime/process_1_fast.py` | 5561 | L0 FHN 振荡、预测/惊讶、L2 状态场、包络 | L2 仍住在 P1，不在 P2 |
+| P2 心智 | `src/runtime/process_2_mind.py` | 5562 | L5 Stream、旧 `CognitiveCycle`、新框架、输出桥 | 旧 cycle 与新框架并存 |
+| P3 生命 | `src/runtime/process_3_life.py` | 5563 | L7 相位见证、阶段记录、稳态观测 | L3/L8 尚未接入 P3 |
+| P4 语言 | `src/runtime/process_4_voice.py` | 5560 | 文本编码、`l6.text.signal`、`l5.expression` 展示 | 当前输出为 echo 脚手架 |
+| Keeper | `tools/keeper.py` | — | 看守进程、重启、hold 文件 | 工程看护，不是认知层 |
+
+`src/common/bus.py` 的端口映射：
+
+```text
+l0., l1., l2. → 5561
+l4., l5.      → 5562
+l3., l7., l8. → 5563
+l6.           → 5560
+```
+
+总线有订阅白名单，违规订阅会抛 `ArchitectureViolation`。发送方不等待接收方；
+`l1.state.surprise`、`l2.state.field`、`l5.state.stream` 等是 latest 策略，
+`l5.event.transition`、`l7.event.phase` 是队列策略。没有同步屏障。
+
+## 3. 四条数据流
+
+### 3.1 输入
+
+```text
+P4 inbox/stdin
+  → encoder.encode(text)
+  → l6.text.signal(TextSignalEvent)
+  → P1 predictor（文本进入预测链）
+  → P2 on_text（旧 cycle + shadow + 新框架 OUTPUT）
+```
+
+P4 同时把输入写进 `data/input/inbox.txt` 读取路径；输入行被消费后清空。
+编码器在 `src/L6_expression/encoder.py`：有可用模型时走受约束 JSON 编码，
+否则用确定性哈希编码；实际使用哪种记录在 `encoder` 字段。
+
+### 3.2 内部动力学
+
+```text
+P1 FHNNetwork
+  → envelope / surprise / L2 field
+  → P2 L5Runner（噪声幅度、偏转场、零点）
+  → L5 Stream.step()
+  → l5.state.stream / l5.event.transition
+```
+
+P2 的 `L5Runner` 把上游信号译为三个驱动量：
+
+- 噪声幅度：惊讶历史决定；
+- 偏转场：16 维状态场固定随机投影到 128 维；
+- 零点：L0 统计量的历史定标。
+
+投影种子固定，所以迁移设备后同一份投影还在；她走到的位置仍由 L5 自身动力学决定。
+
+### 3.3 输出
+
+```text
+P2 on_text
+  → FrameworkOutputBridge.output_event(text)
+  → CognitiveRuntime.submit(CognitiveEvent)
+  → Scheduler.arbitrate()
+  → OperatorExecutor.execute(OUTPUT language)
+  → OperatorResult.exit_request
+  → P2 bus.publish("l5.expression")
+  → P4 on_expression → say + utterances-*.jsonl
+```
+
+当前输出是 **echo 脚手架**：输入什么文本，框架 `OUTPUT language` 就生成同内容
+ExitRequest。它证明的是“P4 消费新框架出口”这条路径，不是语言理解或学习质量。
+
+旧 `CognitiveCycle` 仍计算 `last_output`，但 P2 已删除直接发布它的代码；
+旧 cycle 不再绕过框架出口说话。
+
+### 3.4 连续性与生命周期
+
+- P1 是唯一相位源；启动时 `epoch.claim()` 抢单例租约，P2/P3 采纳 P1 的 epoch；
+- `src/common/coma.py` 记录停摆时间：超过阈值的停机写成昏迷账本，启动时按零驱动松弛；
+- P2 周期性保存 L5；`Journal`/WAL 支持 L5 journal；
+- P3 只记录阶段与稳态，不控制任何层；阶段跨重启从 `data/state/stage.json` 续接；
+- 心跳文件是工程标度，不是认知节律。
+
+## 4. 功能域实现
+
+> 注意：本项目的真实功能域不是“九层”。`ARCHITECTURE.md` 明确：
+> 预测/惊讶是基质能力，L2 状态场是 P1 内部场，不是独立层。
+
+### 4.1 L0 基质 + 预测 + L2 场
+
+位置：`src/runtime/process_1_fast.py`、`src/runtime/prediction.py`
+
+- `FHNNetwork`：E/I FHN 振荡；I 滞后 E；`SlowAccumulator` 是慢累积量，
+  不是“疲劳/清醒”标签；
+- `OnlinePredictor`：在线线性预测，产生 `s_t` 预测误差；
+- `L2StateField`：16 维连续状态场，无人类情绪标签；
+- `EnvelopeDetector`：相位与周期；
+- `StalenessGate`：陈旧门控；
+- 启动恢复 L0/L1/L2/accumulator；NaN/Inf 修复属于运行环境，不是认知内容。
+
+### 4.2 L3 记忆
+
+位置：`src/L3_memory/`
+
+- `trace.py`：痕迹；
+- `consolidate.py`：巩固；
+- `recall.py`：回忆；
+- `experience.py`：经历账本；
+- `heard.py`：听到的话；
+- `continuity.py`：连续性；
+- `__init__.py` 聚合接口。
+
+这些模块存在，但 P3 目前主要接 L7；不要把“有模块”写成“已在线运行”。
+
+### 4.3 L4 驱动
+
+位置：`src/L4_drive/`
+
+- `drive.py`：驱动力；
+- `regulation.py`：调节；
+- `viability.py`：生存/可行性。
+
+P2 的 `L5Runner` 使用惊讶/状态场，不是完整 L4 动机竞争。
+
+### 4.4 L5 旧认知
+
+位置：`src/L5_cognition/`
+
+- `stream.py`：主状态机，128 维 L5，步进、保存、事件；
+- `terrain.py`：地形/区域；
+- `workspace.py`：工作空间；
+- `attention_schema.py`：注意图式；
+- `self_model.py`：在线自我模型；
+- `cognitive_cycle.py`：旧认知循环（语言/关心/表达门）；
+- `action.py`：旧动作表；
+- `recall_guidance.py`、`reorigin.py`、`rest.py`、`sandbox.py` 等实验模块。
+
+P2 每步推进 `Stream`，同时把旧 cycle 作为候选/关心来源，再走新框架出口。
+
+### 4.5 L6 表达
+
+位置：`src/L6_expression/`
+
+- `encoder.py`：文本 → 向量；
+- `llm_adapter.py`：LLM 适配器；
+- `gate.py`：旧表达闸；
+- `learned.py`：学到的表达；
+- `grounded.py`：grounding 实验。
+
+当前 live 输出路径不依赖 L6 旧 gate；P2 直接发布框架 `ExitRequest` 的 payload。
+LLM 不进入前五层，输出也不回流认知。
+
+### 4.6 L7 生命周期
+
+位置：`src/L7_lifecycle/`
+
+- `rhythm.py`：`PhaseWitness` 只看 L0 相位；
+- `stages.py`：`StageMonitor` 只记录阶段，不控制层。
+
+P3 从 `data/state/stage.json` 续接阶段，避免重启回退。
+
+### 4.7 L8 身份
+
+位置：`src/L8_identity/identity.py`
+
+有身份/连续性模块；P3 尚未把它完整接入运行链。
+
+## 5. 新认知框架
+
+位置：`src/L5_cognition/framework/`
+
+这是“九类算子 × 六层接口”的执行骨架。它不是另一个进程，而是 P2 内的
+`CognitiveRuntime` 实例。
+
+### 5.1 层接口
+
+| 层 | 文件 | 职责 |
+|---|---|---|
+| 表征 | `state.py` | `InfoState`：content/handle/confidence/valence/salience/provenance/context/destination/time_position/structure/kind/refs/version |
+| 表征语法与所有权 | `representation.py` | `RepresentationKind`、`validate()`、`Owner`、`StateStore` |
+| 事件 | `events.py` | 六类 `EventSource` |
+| 调度 | `scheduler.py` | 优先级裁决；`route`/`operator`/`executable` 三分 |
+| 元层 | `meta.py` | 观察仲裁；可发 `META_REQUEST` 打断 |
+| 出口 | `exit.py` | 结构化 `ExitRequest`；renderer/LLM 在框架外 |
+| 运行时 | `runtime.py` | 事件→仲裁→元层→执行→出口/outbox/trace |
+
+### 5.2 九类算子
+
+`src/L5_cognition/operators.py`：
+
+```text
+I   gate        门控
+II  maintain    保持
+III transform   变换
+IV  associate   关联
+V   assign      赋值
+VI  generate    生成
+VII consolidate 固化/提取
+VIII output     输出
+IX  meta        元操作
+```
+
+`OperatorRecord` 是五元组：
+
+```text
+(op_class, operation, target, structure, destination, time_position)
+```
+
+`Composition` 不是新模块，而是这些记录的 DAG/线性组合。
+
+### 5.3 事件与调度
+
+`events.py` 定义六类事件：
+
+- perception
+- internal_time
+- memory_activation
+- goal_tension
+- conflict_signal
+- meta_request
+
+`Scheduler.arbitrate()` 每次只取一个最高优先级事件：
+
+```text
+Arbitration(
+  route = 事件源建议的算子类,
+  operator = payload 中 OperatorRecord 的实际类,
+  executable = 是否有 payload record,
+  priority,
+  reason
+)
+```
+
+无 record 时 `operator=None, executable=False`，只仲裁不执行。有 record 时，
+Runtime 在执行前检查 `arbitration.operator == record.op_class`，不一致记
+`execute_error`，不执行。
+
+### 5.4 执行器与契约
+
+`executor.py` 的 `OperatorExecutor` 只接受 `OperatorRecord`；字符串动作抛
+`TypeError`。九类各有一条最小可执行路径；`strict_contracts=True` 默认开启。
+
+`contracts.py` 的 `TransitionContract` 包含：
+
+- 输入界；
+- `requires` / `ensures`；
+- `failures`；
+- `idempotent`；
+- `produces`（结果去向）；
+- 前置/后置谓词。
+
+违约抛 `ContractViolation`。`structure`/`time_position` 写入结果；
+显式 `destination` 必须等于 `produces`。`workspace` 只作旧记录迁移通配。
+
+`target` 只允许 `gate.select` / `consolidate.retrieve` 接受 handle；
+其他算子传非通配 target 抛 `OperatorError`。
+
+### 5.5 Composition
+
+`composition.py` 支持：
+
+- 显式 DAG edges；空 edges 退化为线性链；
+- 拓扑执行；每步消费父节点输出；
+- 失败停止并跳过未执行节点；
+- cycle 检测抛 `CompositionError`；
+- 回滚 `EpisodicStore` + 可选 `StateStore`；
+- `partial_commit=True` 保留已完成步骤和 ExitRequest；
+- `partial_commit` 与 `rolled_back` 互斥；
+- 拓扑序确定性。
+
+限制：DAG 节点仍串行调度，没有真正并行。
+
+### 5.6 InternalClock
+
+`clock.py`：
+
+- 最小间隔节流；
+- 跨周期合并，payload 记 `merged`；
+- 优先级线性衰减，不低于 `priority_floor`；
+- 每次 `poll(now)` 最多产生一个事件；
+- `poll_limit=1`、`merge=count` 写入 `contract()`；
+- 仅支持 `decay_curve="linear"`，其他曲线显式报错。
+
+`CognitiveRuntime.poll_clock(now)` 只路由一次内部时间事件。
+
+### 5.7 覆盖审计
+
+`coverage.py` 输出 6 事件 × 9 算子 = 54 格矩阵：
+
+```text
+has_contract
+has_executor
+has_semantic_test
+has_counterexample
+semantic_verified
+evidence_scope
+```
+
+当前格级证据全部为 False；类级证据单独放在 `class_evidence`，`scope=class`，
+`verified=False`。这是声明级审计，不是完备性证明。
+
+外部反例参照见 `docs/2026-12-10_external_counterexamples.md`，全部
+`verified=False`，分类为假设。
+
+## 6. Live 接入
+
+### 6.1 新框架直接输出
+
+P2 的 `on_text` 现在做三件事：
+
+1. 旧 cycle/shadow 照常记录；
+2. `framework_output.submit(FrameworkOutputBridge.output_event(text))`；
+3. 循环中 `framework_output.tick()`，若有 ExitRequest，发布 `l5.expression`。
+
+P4 只订阅 `l5.expression`，收到后 `say` 并写
+`data/output/utterances-YYYYMMDD.jsonl`。
+
+### 6.2 已验证的 live 证据
+
+```text
+[P2] cognitive heard: '你好？'
+[P2] framework expression: '你好？'
+[P4] in (hash) [7]: 你好？
+[P4] say: 你好？
+```
+
+内容目前是 echo；只证明路径，不证明语义能力。
+
+### 6.3 旧路径状态
+
+- 旧 `CognitiveCycle.last_output` 仍存在，但不再直接发布 `l5.expression`；
+- shadow `CognitiveRuntime` 仍把 heard 文本转成 `TRANSFORM recode` 记录并写 trace；
+- P4 不再有旧 cycle 直接旁路。
+
+## 7. 持久化与状态文件
+
+| 路径 | 内容 |
+|---|---|
+| `data/state/l0.pkl` / `l1.pkl` / `l2.pkl` | P1 状态 |
+| `data/state/l5.pkl` | L5 主状态 |
+| `data/state/l5_runner.json` | 惊讶/状态场历史 |
+| `data/state/cognitive_cycle.json` | 旧 cycle |
+| `data/state/stage.json` | P3 阶段 |
+| `data/state/l6_gate.json` | 旧表达闸状态 |
+| `data/journal/l5.wal` | L5 journal |
+| `data/logs/*.heartbeat` | 进程心跳（工程标度） |
+| `data/output/utterances-*.jsonl` | P4 实际输出 |
+| `data/input/inbox.txt` | 外部输入通道 |
+| `her.bundle` | 本体包（gitignore） |
+
+`src/common/persist.py` 负责存档/恢复；`atomics.py` 负责原子替换；
+`journal.py` 负责 WAL。`epoch.py` 保证单例租约；`coma.py` 处理停摆账本。
+
+## 8. 运行与测试
+
+```powershell
+# 观察
+.\.venv\Scripts\python.exe tools\show.py
+# 心跳/连续性
+.\.venv\Scripts\python.exe tools\health_check.py
+.\.venv\Scripts\python.exe tools\continuity_audit.py
+# 全量测试
+.\.venv\Scripts\python.exe tools\run_suite.py
+```
+
+当前证据：
+
+- 框架专项 **73** 用例；
+- 全量 **139/139**（2026-12-10 最近一次完整运行）；
+- live：P2 `framework expression` → P4 `say` 已观察到；
+- `test_no_senescence` 曾有一次全量 timeout，单跑 5/5，仍记为间歇性，不写成已修复。
+
+## 9. 明确边界
+
+1. **不是认知闭合。** 九类覆盖/事件穷尽/调度闭合都没有证明。
+2. **不是 live 语义系统。** 当前输出是 echo 脚手架，不是学到的语言。
+3. **`semantic_verified=False`。** 矩阵是声明审计，不是验证。
+4. **外部反例不是外部验证。** 5 条有来源，但分类是本框架假设。
+5. **Composition 没有真并行。** DAG 节点串行调度。
+6. **InternalClock 未接 P2 主循环。** 框架实现有，live 集成没有。
+7. **P3 只接 L7。** L3/L8 模块存在但未完整接入。
+8. **LLM 回流禁令没有可检查断言。** 架构上有单向边界，测试还没钉死。
+
+## 10. 文件地图
+
+```text
+src/runtime/process_1_fast.py   P1
+src/runtime/process_2_mind.py   P2
+src/runtime/process_3_life.py   P3
+src/runtime/process_4_voice.py  P4
+src/common/                    总线、类型、持久化、epoch、coma
+src/L3_memory/                 记忆模块
+src/L4_drive/                  驱动模块
+src/L5_cognition/              旧认知 + 新框架
+src/L6_expression/             编码/翻译/表达闸
+src/L7_lifecycle/              生命周期
+src/L8_identity/               身份
+tests/                         契约/语义/live 支撑测试
+tools/                         keeper、show、health、run_suite
+docs/                          设计、审计、交接
+```
