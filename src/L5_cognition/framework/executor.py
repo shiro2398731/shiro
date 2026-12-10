@@ -1,0 +1,251 @@
+"""Unified operator executor (2026-12-10).
+
+Only OperatorRecord is accepted. A string/MentalAction is not a cognitive
+operation in this layer; old actions are migration inputs only.
+"""
+from __future__ import annotations
+
+import copy
+from dataclasses import dataclass, field, replace
+from typing import Any, Sequence
+
+from src.L5_cognition.operators import CLASS_LABELS, OperatorClass, OperatorRecord
+from .events import CognitiveEvent, EventSource
+from .exit import ExitKind, ExitRequest
+from .state import Destination, InfoState, Structure
+
+
+class OperatorError(Exception):
+    pass
+
+
+@dataclass
+class OperatorContext:
+    step: int = 0
+    value: float = 0.5
+    meta: dict = field(default_factory=dict)
+
+
+@dataclass
+class OperatorResult:
+    ok: bool
+    state: InfoState | None
+    record: OperatorRecord
+    exit_request: ExitRequest | None = None
+    emitted: tuple[CognitiveEvent, ...] = ()
+    error: str = ""
+
+    def to_dict(self) -> dict:
+        return {
+            "ok": self.ok,
+            "class": CLASS_LABELS[self.record.op_class],
+            "operation": self.record.operation,
+            "destination": (None if self.state is None
+                            else self.state.destination.value),
+            "exit": (None if self.exit_request is None
+                     else self.exit_request.to_dict()),
+            "emitted": [e.to_dict() for e in self.emitted],
+            "error": self.error,
+        }
+
+
+class EpisodicStore:
+    def __init__(self):
+        self._items: dict[str, InfoState] = {}
+
+    def put(self, state: InfoState) -> str:
+        key = state.handle or f"item:{len(self._items)}"
+        state.handle = key
+        self._items[key] = copy.deepcopy(state)
+        return key
+
+    def get(self, handle: str) -> InfoState | None:
+        row = self._items.get(str(handle))
+        return None if row is None else copy.deepcopy(row)
+
+    def __len__(self) -> int:
+        return len(self._items)
+
+
+class OperatorExecutor:
+    def __init__(self, store: EpisodicStore | None = None):
+        self.store = store or EpisodicStore()
+
+    def execute(self, record: OperatorRecord,
+                inputs: Sequence[InfoState],
+                context: OperatorContext | None = None) -> OperatorResult:
+        if not isinstance(record, OperatorRecord):
+            raise TypeError("OperatorExecutor accepts OperatorRecord only")
+        rows = list(inputs)
+        if not rows:
+            raise ValueError("operator requires at least one InfoState")
+        ctx = context or OperatorContext()
+        handler = getattr(self, f"_op_{record.op_class.name.lower()}")
+        return handler(record, rows, ctx)
+
+    # ----- I gate -----
+    def _op_gate(self, record, rows, ctx):
+        state = copy.deepcopy(rows[0])
+        if record.operation == "select":
+            if len(rows) > 1:
+                state = copy.deepcopy(max(rows, key=lambda x: x.salience))
+            state.destination = Destination.WORKSPACE
+            state.meta["gate"] = "selected"
+        elif record.operation == "inhibit":
+            state.salience = 0.0
+            state.destination = Destination.DISCARD
+            state.meta["gate"] = "inhibited"
+        elif record.operation == "amplify":
+            state.salience = min(1.0, float(state.salience) + 0.2)
+            state.meta["gate"] = "amplified"
+        elif record.operation == "switch":
+            state.meta["gate"] = "switched"
+        else:
+            return self._unsupported(record, state)
+        return OperatorResult(True, state, record)
+
+    # ----- II maintain -----
+    def _op_maintain(self, record, rows, ctx):
+        state = copy.deepcopy(rows[0])
+        if record.operation == "refresh":
+            state.meta["refreshes"] = int(state.meta.get("refreshes", 0)) + 1
+        elif record.operation == "protect":
+            state.meta["protected"] = True
+        elif record.operation == "hold":
+            state.meta["held"] = True
+        else:
+            return self._unsupported(record, state)
+        return OperatorResult(True, state, record)
+
+    # ----- III transform -----
+    def _op_transform(self, record, rows, ctx):
+        state = copy.deepcopy(rows[0])
+        if record.operation == "recode":
+            state.content = str(state.content)
+            state.meta["transformed"] = "recode"
+        elif record.operation == "decompose":
+            content = state.content
+            state.content = tuple(content) if isinstance(content, (list, tuple)) else (content,)
+            state.meta["transformed"] = "decompose"
+        elif record.operation == "recompose":
+            content = state.content
+            state.content = "".join(str(x) for x in content) if isinstance(content, (list, tuple)) else str(content)
+            state.meta["transformed"] = "recompose"
+        else:
+            return self._unsupported(record, state)
+        state.destination = Destination.WORKSPACE
+        return OperatorResult(True, state, record)
+
+    # ----- IV associate -----
+    def _op_associate(self, record, rows, ctx):
+        if len(rows) < 2:
+            raise ValueError("associate requires at least two InfoState")
+        a, b = rows[0], rows[1]
+        state = copy.deepcopy(a)
+        state.content = {
+            "relation": record.operation,
+            "handles": [a.handle, b.handle],
+            "structures": [a.structure.value, b.structure.value],
+        }
+        state.structure = (Structure.SIMILARITY if record.operation in
+                           ("match", "compare") else Structure.NONE)
+        state.destination = Destination.WORKSPACE
+        return OperatorResult(True, state, record)
+
+    # ----- V assign -----
+    def _op_assign(self, record, rows, ctx):
+        state = copy.deepcopy(rows[0])
+        if record.operation == "confidence":
+            state.confidence = max(0.0, min(1.0, float(ctx.value)))
+        elif record.operation == "valence":
+            state.valence = max(-1.0, min(1.0, float(ctx.value)))
+        elif record.operation == "salience":
+            state.salience = max(0.0, min(1.0, float(ctx.value)))
+        elif record.operation == "provenance":
+            state.provenance = str(ctx.meta.get("provenance", state.provenance))
+        else:
+            return self._unsupported(record, state)
+        return OperatorResult(True, state, record)
+
+    # ----- VI generate -----
+    def _op_generate(self, record, rows, ctx):
+        state = copy.deepcopy(rows[0])
+        if record.operation == "hypothesis":
+            state.content = {"generated": True, "from": state.content}
+            state.provenance = "generated"
+            state.confidence = min(float(state.confidence), 0.3)
+        elif record.operation == "predict":
+            state.content = {"prediction": True, "from": state.content}
+            state.provenance = "generated"
+        else:
+            return self._unsupported(record, state)
+        state.destination = Destination.WORKSPACE
+        return OperatorResult(True, state, record)
+
+    # ----- VII consolidate / retrieve -----
+    def _op_consolidate(self, record, rows, ctx):
+        state = copy.deepcopy(rows[0])
+        if record.operation == "encode":
+            key = self.store.put(state)
+            state.handle = key
+            state.destination = Destination.LONG_TERM
+            state.meta["stored"] = key
+        elif record.operation == "retrieve":
+            got = self.store.get(state.handle)
+            if got is None:
+                return self._unsupported(record, state, "missing_episode")
+            state = got
+            state.destination = Destination.WORKSPACE
+        elif record.operation == "decay":
+            state.salience = max(0.0, float(state.salience) * 0.5)
+        elif record.operation == "reconstruct":
+            state.meta["reconstructed"] = True
+        else:
+            return self._unsupported(record, state)
+        return OperatorResult(True, state, record)
+
+    # ----- VIII output / drive -----
+    def _op_output(self, record, rows, ctx):
+        state = copy.deepcopy(rows[0])
+        if record.operation == "language":
+            req = ExitRequest(ExitKind.LANGUAGE,
+                              {"handle": state.handle,
+                               "content": state.content},
+                              provenance=state.provenance, step=ctx.step)
+            state.destination = Destination.LANGUAGE
+        elif record.operation == "action":
+            req = ExitRequest(ExitKind.ACTION,
+                              {"handle": state.handle},
+                              provenance=state.provenance, step=ctx.step)
+            state.destination = Destination.ACTION
+        elif record.operation == "plan":
+            state.meta["plan"] = True
+            return OperatorResult(True, state, record)
+        else:
+            return self._unsupported(record, state)
+        return OperatorResult(True, state, record, exit_request=req)
+
+    # ----- IX meta -----
+    def _op_meta(self, record, rows, ctx):
+        state = copy.deepcopy(rows[0])
+        if record.operation == "monitor":
+            state.meta["monitored"] = True
+        elif record.operation == "evaluate":
+            state.meta["quality"] = float(ctx.value)
+        elif record.operation == "interrupt":
+            event = CognitiveEvent(
+                source=EventSource.META_REQUEST,
+                payload={"reason": record.target},
+                priority=1.0,
+                event_id=f"interrupt:{ctx.step}",
+                step=ctx.step,
+            )
+            return OperatorResult(True, state, record, emitted=(event,))
+        else:
+            return self._unsupported(record, state)
+        return OperatorResult(True, state, record)
+
+    @staticmethod
+    def _unsupported(record, state, reason="unsupported") -> OperatorResult:
+        return OperatorResult(False, state, record,
+                              error=f"{reason}:{record.operation}")

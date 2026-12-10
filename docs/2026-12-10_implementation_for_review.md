@@ -12,6 +12,7 @@ src/L5_cognition/framework/
   scheduler.py   Scheduler.arbitrate()：优先级裁决 + workspace owner
   meta.py        MetaLayer：观察仲裁、发 META_REQUEST 打断
   exit.py        ExitLayer / ExitRequest：结构化出口
+  executor.py    OperatorExecutor：九类最小执行器、EpisodicStore
   composition.py Composition：具体任务 = 算子记录组合
   runtime.py     CognitiveRuntime：事件→调度→元层→trace
 src/L5_cognition/operators.py
@@ -40,20 +41,27 @@ CognitiveEvent
 
 ## 3. 九类算子的代码状态
 
-| 类 | 当前映射 | 执行状态 |
-|---|---|---|
-| I 门控 | ATTEND / INHIBIT | 旧 cycle 部分可执行 |
-| II 保持 | 无 | 只有 Composition 记录 |
-| III 变换 | 无 | 只有 Composition 记录 |
-| IV 关联 | 无 | 只有 Composition 记录 |
-| V 赋值 | APPRAISE | 只打标签，未做置信/效价/来源 |
-| VI 生成 | SIMULATE | 空操作，未生成假设 |
-| VII 固化/提取 | ENCODE / RETRIEVE | 部分可执行 |
-| VIII 输出 | EXPRESS | 只有语言请求，无决策/计划 |
-| IX 元操作 | MONITOR / RECONCILE | 部分可执行 |
+`OperatorExecutor` 已提供统一入口：只接受 `OperatorRecord`，拒绝旧
+`MentalAction` 字符串；九类各有一条最小执行路径。它不是九类语义齐全。
 
-这说明：**九类是分类和记录骨架，不是九类都已实现。**
-旧 `MentalAction` 和九类不是一一对应；映射只用于迁移，不应反过来把旧动作当成九类。
+| 类 | 当前执行路径 | 执行状态 |
+|---|---|---|
+| I 门控 | select/inhibit/amplify/switch | 最小可用 |
+| II 保持 | refresh/protect/hold | 最小可用 |
+| III 变换 | recode/decompose/recompose | 最小可用 |
+| IV 关联 | compare/match/bind/... 关系结构 | 最小可用 |
+| V 赋值 | confidence/valence/salience/provenance | 最小可用 |
+| VI 生成 | hypothesis/predict，标记 generated | 最小可用、非语义推理 |
+| VII 固化/提取 | encode/retrieve/reconstruct/decay | 最小可用，EpisodicStore |
+| VIII 输出 | language/action/plan，ExitRequest | 最小可用 |
+| IX 元操作 | monitor/evaluate/interrupt | 最小可用 |
+
+未支持的操作返回 `ok=False`，不伪造语义。
+
+**关键限制**：执行器还没有接进 `CognitiveRuntime.tick()` 的事件闭环；
+Runtime 仍只做仲裁并记录。下一步必须完成“事件 → 记录 → 执行 → 出口”的闭环。
+
+旧 `MentalAction` 和九类不是一一对应；映射只用于迁移。
 
 ## 4. 六层的代码状态
 
@@ -92,6 +100,13 @@ test_operators.py: 6/6
   - 记录均含五元组字段
   - 旧动作能映射到九类
   - self-model 记录 last_operator_class
+
+test_operator_executor.py: 5/5
+  - 九类都能 dispatch
+  - 旧 MentalAction 字符串被拒绝
+  - EpisodicStore encode/retrieve 往返
+  - 输出是结构化 ExitRequest
+  - 未支持操作显式失败
 ```
 
 全量：`tools/run_suite.py` 当前 **126/126**。
@@ -110,7 +125,7 @@ test_operators.py: 6/6
 
 ## 8. 下一步（未做）
 
-1. 为九类各写一个最小可执行 `Operator.apply(InfoState) -> OperatorResult`；
+1. 把 `OperatorExecutor` 接进 `CognitiveRuntime.tick()`：事件 → OperatorRecord → 执行 → ExitRequest；
 2. 把旧 `MentalAction` 适配为算子记录，而不是继续新增动作；
 3. 接内部时钟/感知到 Event 层；
 4. 补调度抢占/资源配额；
