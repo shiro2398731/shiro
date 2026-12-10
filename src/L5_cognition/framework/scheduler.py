@@ -14,6 +14,8 @@ class Arbitration:
     executable: bool
     priority: float
     reason: str
+    effective_priority: float | None = None
+    aged: bool = False
 
     def to_dict(self) -> dict:
         return {
@@ -22,14 +24,20 @@ class Arbitration:
             "route": self.route,
             "executable": self.executable,
             "priority": float(self.priority),
+            "effective_priority": (float(self.priority)
+                                   if self.effective_priority is None
+                                   else float(self.effective_priority)),
+            "aged": bool(self.aged),
             "reason": self.reason,
         }
 
 
 class Scheduler:
-    def __init__(self, capacity: int = 128):
+    def __init__(self, capacity: int = 128, aging_bonus: float = 0.02):
         self.capacity = int(capacity)
+        self.aging_bonus = float(aging_bonus)
         self._pending: list[CognitiveEvent] = []
+        self._waited: dict[int, int] = {}
         self.log: list[Arbitration] = []
         self.workspace_owner: str | None = None
 
@@ -37,13 +45,24 @@ class Scheduler:
         if len(self._pending) >= self.capacity:
             return False
         self._pending.append(event)
+        self._waited[id(event)] = 0
         return True
 
     def arbitrate(self) -> Arbitration | None:
         if not self._pending:
             return None
-        best = max(self._pending,
-                   key=lambda e: (float(e.priority), -int(e.step), e.event_id))
+        for event in self._pending:
+            self._waited[id(event)] = self._waited.get(id(event), 0) + 1
+
+        def score(event: CognitiveEvent) -> tuple:
+            waited = self._waited.get(id(event), 0)
+            effective = float(event.priority) + self.aging_bonus * waited
+            return (effective, float(event.priority), -int(event.step),
+                    event.event_id)
+
+        best = max(self._pending, key=score)
+        waited = self._waited.pop(id(best), 0)
+        effective = float(best.priority) + self.aging_bonus * waited
         self._pending.remove(best)
         route = EVENT_TO_OPERATOR[best.source]
         actual = None
@@ -56,6 +75,7 @@ class Scheduler:
         operator = actual
         executable = actual is not None
         reason = "payload_operator" if actual else "no_payload_record"
+        aged = bool(waited and effective > float(best.priority))
         arb = Arbitration(
             event=best,
             operator=operator,
@@ -63,6 +83,8 @@ class Scheduler:
             executable=executable,
             priority=float(best.priority),
             reason=reason,
+            effective_priority=effective,
+            aged=aged,
         )
         self.workspace_owner = best.event_id or best.source.value
         self.log.append(arb)
