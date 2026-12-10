@@ -1,6 +1,6 @@
 # shiro_alice live handoff — 2026-12-11
 
-Battery at handoff: **11%**. Goal remains active; this is a safe stop point,
+Battery at handoff: **10%** (updated 2026-12-11). Goal remains active; this is a safe stop point,
 not a claim that the objective is complete.
 
 ## Current build
