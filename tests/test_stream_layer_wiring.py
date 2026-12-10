@@ -42,7 +42,24 @@ def test_stream_has_layer_wiring():
     print("       Stream wiring: drive/regulation/identity/consolidator/heard")
 
 
+def test_drive_regulation_identity_run():
+    st = Stream(dim=8)
+    st.calibrate(np.zeros((1, st.D)))
+    st.landscape.set_noise_amplitude(0.02)
+    for _ in range(8):
+        st.step()
+    ss = st.landscape.state_space
+    tilt = st.drive.deflection(ss, st.graph)
+    factors = st.regulation.factors(ss)
+    core = st.identity.observe(st.graph)
+    assert tilt is None or hasattr(tilt, "shape")
+    assert factors is not None
+    assert core is not None
+    print("       L4/L8 ran: factors", len(factors))
+
+
 if __name__ == "__main__":
     test_stream_has_layer_wiring()
     test_heard_record_perturbs_stream()
-    print("\n2/2 passed")
+    test_drive_regulation_identity_run()
+    print("\n3/3 passed")
