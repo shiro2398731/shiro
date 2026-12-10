@@ -16,6 +16,7 @@ src/L5_cognition/framework/
   executor.py          OperatorExecutor + EpisodicStore
   legacy_adapter.py    heard text → InfoState+CognitiveEvent（P2 shadow）
   contracts.py         TransitionContract + ContractRegistry
+  coverage.py          覆盖审计器 + CounterexampleSet
   composition.py       Composition：任务 = 算子记录组合
   runtime.py           事件→仲裁→执行→出口/trace
 src/L5_cognition/operators.py
@@ -134,14 +135,17 @@ test_runtime_execution.py       4/4
 test_five_tuple_execution.py    4/4
 test_scheduler_route.py         2/2
 test_legacy_adapter.py          2/2
-全量 tools/run_suite.py         133/133
+test_coverage_audit.py          5/5
+全量 tools/run_suite.py         134/134
 ```
 
 这些是契约/单元测试，不是 live 行为证明。
 
 ## 8. 未闭合点（按硬缺口排序）
 
-1. 五元组仍有剩余：structure/time/destination 已消费，但 `target` 仍只作为日志/标识，未参与算子语义。
+1. 覆盖审计器只验证**当前声明**：九类各一操作、六事件、route/operator 一致、
+   5 个反例；它不是操作/事件/调度闭合的证明。缺完整覆盖矩阵、状态机性质、
+   外部反例库。
 2. Composition 语义：时序、依赖、失败传播、回滚、部分成功未定义。
 3. 三闭合判据：覆盖矩阵、反例集、状态机性质尚未建立。
 4. 事件源完备性：六类事件未论证穷尽；内部时钟未接。
