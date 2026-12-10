@@ -48,20 +48,31 @@ record 为准，并防御性拒绝不一致。
 
 ## Output bridge (new)
 
-`FrameworkOutputBridge` now runs:
+P2 now submits a framework `OUTPUT language` event for every heard text:
 
 ```text
-legacy candidate text
-→ TRANSFORM recode
-→ OUTPUT language
+incoming text
+→ CognitiveEvent(PERCEPTION, record=OUTPUT language)
+→ CognitiveRuntime.tick()
+→ OperatorExecutor
 → structured ExitRequest
 → P2 publishes ExitRequest payload as l5.expression
+→ P4
 ```
 
-If the bridge fails, P2 does not publish a bypass expression.
+The old cycle no longer publishes `l5.expression` directly.
 
-Unit evidence: `test_legacy_adapter.py` 3/3 (`framework output bridge produced: 你好？`).
+Unit evidence: `test_legacy_adapter.py` 4/4, including
+`framework output event -> ExitRequest: 你好？`.
 
-Live status: P2 was restarted with this code, but the old cycle produced no
-candidate within the observation window; no live bridge output was observed.
-This is not a claim that P4 is already consuming framework output in live.
+Live evidence (2026-12-10):
+
+```text
+[P2] cognitive heard: '你好？'
+[P2] framework expression: '你好？'
+[P4] in (hash) [7]: 你好？
+[P4] say: 你好？
+```
+
+This is live framework output. Content is currently echo/scaffold, not learned
+language; the semantic quality is not claimed.

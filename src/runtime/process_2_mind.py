@@ -228,6 +228,9 @@ def main() -> int:
     shadow = CognitiveRuntime()
     shadow_adapter = LegacyAdapter()
     output_bridge = FrameworkOutputBridge()
+    framework_output = CognitiveRuntime()
+    framework_out_step = {"n": 0}
+    framework_out_seen = {"n": 0}
     shadow_step = {"n": 0}
     shadow_seen = {"n": 0}
     last_cognitive_save = time.monotonic()
@@ -377,6 +380,9 @@ def main() -> int:
             try:
                 shadow.submit(shadow_adapter.heard_event(
                     text, step=shadow_step["n"]))
+                framework_out_step["n"] += 1
+                framework_output.submit(output_bridge.output_event(
+                    text, step=framework_out_step["n"]))
             except (TypeError, ValueError):
                 pass
             print(f"[P2] cognitive heard: {text[:40]!r}", flush=True)
@@ -551,6 +557,23 @@ def main() -> int:
             cognitive.step()
             try:
                 shadow.tick()
+                framework_output.tick()
+                if len(framework_output.trace) > framework_out_seen["n"]:
+                    framework_out_seen["n"] = len(framework_output.trace)
+                    res = framework_output.last_result
+                    if res is not None and res.exit_request is not None:
+                        text = LegacyAdapter().language_text(res.exit_request)
+                        if text and text != last_expression["text"]:
+                            last_expression["text"] = text
+                            bus.publish("l5.expression", TextSignalEvent(
+                                vector=[0.0] * 128,
+                                tags={},
+                                text=text,
+                                encoder="framework-exit",
+                                t_event=datetime.now(timezone.utc).isoformat(),
+                            ))
+                            print(f"[P2] framework expression: {text!r}",
+                                  flush=True)
                 if len(shadow.trace) > shadow_seen["n"]:
                     row = shadow.trace[-1]
                     shadow_seen["n"] = len(shadow.trace)
@@ -572,26 +595,6 @@ def main() -> int:
                 last_cognitive_uid["uid"] = None if _uid is None else int(_uid)
             except (TypeError, ValueError, AttributeError):
                 pass
-            if cognitive.last_output and cognitive.last_output != last_expression["text"]:
-                try:
-                    framed = output_bridge.language_request(
-                        cognitive.last_output, step=cognitive.step_count)
-                except Exception:  # noqa: BLE001
-                    framed = None
-                if framed:
-                    last_expression["text"] = framed
-                    try:
-                        bus.publish("l5.expression", TextSignalEvent(
-                            vector=[0.0] * 128,
-                            tags={},
-                            text=framed,
-                            encoder="framework-exit",
-                            t_event=datetime.now(timezone.utc).isoformat(),
-                        ))
-                        print(f"[P2] framework expression: {framed!r}",
-                              flush=True)
-                    except Exception:  # noqa: BLE001
-                        pass
             if time.monotonic() - last_cognitive_save >= 60.0:
                 try:
                     cognitive.save(_cognitive_path)

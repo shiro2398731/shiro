@@ -67,3 +67,21 @@ class FrameworkOutputBridge:
         if not result.ok or not result.exit_requests:
             return None
         return LegacyAdapter().language_text(result.exit_requests[-1])
+
+    def output_event(self, text: str, step: int) -> CognitiveEvent:
+        """Direct framework output event for the live integration scaffold."""
+        record = OperatorRecord(
+            OperatorClass.OUTPUT, "language", "target", "none",
+            "workspace", "online")
+        state = InfoState(content=str(text), handle=f"framework:{step}",
+                          kind=RepresentationKind.ATOM,
+                          provenance="framework_live")
+        return CognitiveEvent(
+            source=EventSource.PERCEPTION,
+            payload={"record": record, "inputs": [state],
+                     "context": OperatorContext(step=step)},
+            priority=0.6,
+            event_id=f"framework:{step}",
+            step=step,
+            note="framework_live_output",
+        )

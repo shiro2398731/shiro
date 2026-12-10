@@ -41,8 +41,21 @@ def test_framework_output_bridge():
     print("       framework output bridge produced:", text)
 
 
+def test_framework_output_event_executes():
+    rt = CognitiveRuntime()
+    event = FrameworkOutputBridge().output_event("你好？", step=1)
+    assert rt.submit(event)
+    arb = rt.tick()
+    assert arb is not None and arb.operator == "output"
+    assert rt.last_result is not None
+    text = LegacyAdapter().language_text(rt.last_result.exit_request)
+    assert text == "你好？"
+    print("       framework output event -> ExitRequest:", text)
+
+
 if __name__ == "__main__":
     test_adapter_builds_record_event()
     test_shadow_runtime_executes()
     test_framework_output_bridge()
-    print("\n3/3 passed")
+    test_framework_output_event_executes()
+    print("\n4/4 passed")
