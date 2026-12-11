@@ -140,7 +140,13 @@ class DialogueMemory:
         row = dict(row)
         row.setdefault("t", datetime.now(timezone.utc).isoformat())
         if len(self.turns) >= self.capacity:
-            old = self.turns.popleft()
+            rows = list(self.turns)
+            # Salience-first eviction; keep high-salience early turns.
+            victim = min(
+                range(len(rows)),
+                key=lambda i: (float(rows[i].get("salience", 0) or 0), i))
+            old = rows[victim]
+            del self.turns[victim]
             self.evicted += 1
             self.evicted_rows.append(dict(old))
             self._consolidate_evicted(old)

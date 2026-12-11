@@ -365,6 +365,16 @@ def test_consolidation_trace_from_evictions():
     print("       consolidated trace:", trace["text"][:30])
 
 
+def test_low_salience_evicted_before_high():
+    mem = DialogueMemory(capacity=2)
+    mem.heard("低", context={"salience": 0})
+    mem.heard("高", context={"salience": 5})
+    mem.heard("新", context={"salience": 1})
+    texts = [r["text"] for r in mem.turns]
+    assert "高" in texts and "低" not in texts
+    print("       salience-first eviction:", texts)
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -413,5 +423,6 @@ if __name__ == "__main__":
     test_archive_index_reaches_beyond_recent_lines()
     test_contextual_trace_fields()
     test_consolidation_trace_from_evictions()
+    test_low_salience_evicted_before_high()
     test_dialogue_memory_persists()
-    print("\n32/32 passed")
+    print("\n33/33 passed")

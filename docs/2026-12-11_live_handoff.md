@@ -474,3 +474,10 @@ action, not an emergent one. After removal, a no-input recall still changed
 speed by +0.00324 and the next action happened to be leave->hold; this is
 correlation with normal dynamics, not evidence that memory selected the action.
 Action coupling remains unproven.
+
+## Salience-first eviction (r127)
+
+When the 256-turn window is full, the lowest-salience turn is evicted
+first (ties: oldest), not strict FIFO. High-salience early turns survive.
+Test: capacity=2 with salience 0/5, then new -> kept [高, 新].
+This reduces recency bias but is still a bounded working set.
