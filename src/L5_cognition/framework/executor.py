@@ -80,12 +80,16 @@ class OperatorExecutor:
                  contracts: ContractRegistry | None = None,
                  strict_contracts: bool = True,
                  semantic_generator=None,
-                 memory_candidate_provider=None):
+                 memory_candidate_provider=None,
+                 memory_pool_provider=None,
+                 memory_matcher=None):
         self.store = store or EpisodicStore()
         self.contracts = contracts or default_registry()
         self.strict_contracts = bool(strict_contracts)
         self.semantic_generator = semantic_generator
         self.memory_candidate_provider = memory_candidate_provider
+        self.memory_pool_provider = memory_pool_provider
+        self.memory_matcher = memory_matcher
 
     def execute(self, record: OperatorRecord,
                 inputs: Sequence[InfoState],
@@ -208,6 +212,18 @@ class OperatorExecutor:
 
     # ----- IV associate -----
     def _op_associate(self, record, rows, ctx):
+        if record.operation == "match_pool":
+            if self.memory_matcher is None:
+                return self._unsupported(record, rows[0],
+                                         "no_memory_matcher")
+            state = copy.deepcopy(rows[0])
+            text = self.memory_matcher(state.content)
+            if not text:
+                return self._unsupported(record, state, "empty_match")
+            state.content = str(text)
+            state.provenance = "selected"
+            state.destination = Destination.WORKSPACE
+            return OperatorResult(True, state, record)
         if len(rows) < 2:
             raise ValueError("associate requires at least two InfoState")
         a, b = rows[0], rows[1]
@@ -278,6 +294,16 @@ class OperatorExecutor:
             if got is None:
                 return self._unsupported(record, state, "missing_episode")
             state = got
+            state.destination = Destination.WORKSPACE
+        elif record.operation == "retrieve_pool":
+            if self.memory_pool_provider is None:
+                return self._unsupported(record, state,
+                                         "no_memory_pool_provider")
+            data = self.memory_pool_provider(str(state.content))
+            if not isinstance(data, dict):
+                return self._unsupported(record, state, "invalid_memory_pool")
+            state.content = data
+            state.provenance = "retrieved"
             state.destination = Destination.WORKSPACE
         elif record.operation == "candidate":
             if self.memory_candidate_provider is None:

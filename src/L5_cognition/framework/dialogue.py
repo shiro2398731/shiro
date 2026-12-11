@@ -233,61 +233,52 @@ class DialogueMemory:
         current = set(tokens(self.last_heard)) & set(language.unigram)
         return not current or bool(set(tokens(candidate)) & current)
 
-    def sample_candidate(self, language: LanguageLearner, rng,
-                         max_tokens: int = 4) -> str | None:
-        # Blend previous and current heard. Prefer a phrase that is neither
-        # the current input nor the immediately previous output.
+    def _acceptable(self, candidate: str | None, current: str,
+                    language: LanguageLearner) -> bool:
+        if not candidate or len(tokens(candidate)) < 2:
+            return False
+        if candidate == self.last_heard or candidate == self.last_output:
+            return False
+        supported = set(tokens(current)) & set(language.unigram)
+        if supported and not (set(tokens(candidate)) & supported):
+            return False
+        content = supported - STOP_TOKENS
+        if content and not (set(tokens(candidate)) & content):
+            return False
+        return True
+
+    def build_candidate_pool(self, language: LanguageLearner, rng,
+                             max_tokens: int = 4) -> dict:
+        """CONSOLIDATE retrieve: collect proposals, do not choose."""
+        current = self.last_heard
         previous = self.previous_heard()
-        prior = self.recall_prior(self.last_heard)
-        current_allowed = tokens(self.last_heard)
+        prior = self.recall_prior(current)
+        current_allowed = tokens(current)
         prior_allowed = tokens(prior)
         prev_allowed = tokens(previous)
         output_allowed = tokens(self.last_output)
-        archive_allowed = tokens(self.recall_archived(self.last_heard))
-        self.last_source = "none"
-        current_set = set(current_allowed)
-        current_supported = current_set & set(language.unigram)
+        archive_allowed = tokens(self.recall_archived(current))
+        supported = set(current_allowed) & set(language.unigram)
+        pool = []
 
-        def acceptable(candidate: str | None) -> bool:
-            if not candidate or len(tokens(candidate)) < 2:
-                return False
-            if candidate == self.last_heard or candidate == self.last_output:
-                return False
-            if current_supported and not (set(tokens(candidate)) & current_supported):
-                return False
-            current_content = current_supported - STOP_TOKENS
-            if current_content and not (set(tokens(candidate)) & current_content):
-                return False
-            return True
+        def add(source, text):
+            text = clean_candidate(text)
+            if text:
+                pool.append({"source": source, "text": text})
 
-        # Associative memory: a response seen after a related heard turn.
-        associated = clean_candidate(self.associate(self.last_heard))
-        if acceptable(associated):
-            self.last_source = "associate"
-            return associated
-
-        associated_arch = clean_candidate(
-            self.associate_archived(self.last_heard))
-        if acceptable(associated_arch):
-            self.last_source = "associate_archive"
-            return associated_arch
-
-        # Prefer a complete earlier phrase over a bare prefix of the current
-        # prompt. It must overlap on a content token, not just 吗/了.
+        add("associate", self.associate(current))
+        add("associate_archive", self.associate_archived(current))
         for label, phrase in (
-                ("prior_phrase", self.recall_prior(self.last_heard)),
-                ("archive_phrase", self.recall_archived(self.last_heard))):
-            cleaned_phrase = clean_candidate(phrase)
-            overlap = (set(tokens(cleaned_phrase))
-                       & set(tokens(self.last_heard))) - STOP_TOKENS
-            if (acceptable(cleaned_phrase)
-                    and overlap
-                    and not self.last_heard.startswith(cleaned_phrase)):
-                self.last_source = label
-                return cleaned_phrase
-
+                ("prior_phrase", prior),
+                ("archive_phrase", self.recall_archived(current))):
+            cleaned = clean_candidate(phrase)
+            overlap = (set(tokens(cleaned)) & set(tokens(current))) - STOP_TOKENS
+            if cleaned and overlap and not current.startswith(cleaned):
+                pool.append({"source": label, "text": cleaned})
+        add("leading", sample_leading(language, rng, current, 2))
+        if supported:
+            add("prefix", "".join(tokens(current)[:2]))
         for label, allowed in (
-                ("leading", current_allowed),
                 ("current", current_allowed),
                 ("prior", prior_allowed),
                 ("blend", prev_allowed + current_allowed),
@@ -296,31 +287,34 @@ class DialogueMemory:
                 ("output", output_allowed)):
             if not allowed:
                 continue
-            if label == "leading":
-                leading = clean_candidate(
-                    sample_leading(language, rng, self.last_heard, 2),
-                    min_tokens=2)
-                if acceptable(leading):
-                    self.last_source = label
-                    return leading
-                prefix = clean_candidate(
-                    "".join(tokens(self.last_heard)[:2]), min_tokens=2)
-                if current_supported and acceptable(prefix):
-                    self.last_source = "prefix"
-                    return prefix
-                continue
             for _ in range(3):
-                candidate = clean_candidate(
-                    language.sample_tokens(allowed, rng, max_tokens))
-                if acceptable(candidate):
-                    self.last_source = label
-                    return candidate
+                add(label, language.sample_tokens(allowed, rng, max_tokens))
         for _ in range(3):
-            candidate = clean_candidate(language.sample(rng, max_tokens))
-            if acceptable(candidate):
-                self.last_source = "language_sample"
-                return candidate
+            add("language_sample", language.sample(rng, max_tokens))
+        return {"current": current, "pool": pool}
+
+    def select_candidate_pool(self, data: dict,
+                              language: LanguageLearner) -> str | None:
+        """ASSOCIATE/GENERATE match: choose the first acceptable proposal."""
+        self.last_source = "none"
+        current = str(data.get("current", ""))
+        for row in data.get("pool") or []:
+            source = str(row.get("source", ""))
+            text = clean_candidate(str(row.get("text", "")))
+            if not self._acceptable(text, current, language):
+                continue
+            if source in ("prior_phrase", "archive_phrase"):
+                overlap = (set(tokens(text)) & set(tokens(current))) - STOP_TOKENS
+                if not overlap or current.startswith(text):
+                    continue
+            self.last_source = source
+            return text
         return None
+
+    def sample_candidate(self, language: LanguageLearner, rng,
+                         max_tokens: int = 4) -> str | None:
+        data = self.build_candidate_pool(language, rng, max_tokens)
+        return self.select_candidate_pool(data, language)
 
     def to_dict(self) -> dict:
         return {"turns": list(self.turns), "last_heard": self.last_heard,

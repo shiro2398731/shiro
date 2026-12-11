@@ -311,3 +311,15 @@ silent = 0/20
 This is a semantic-LLM pass, not a claim that the local non-LLM candidate
 path passes. The semantic layer is opt-in; the local path baseline remains
 12/20 non-prefix.
+
+## Memory pipeline decomposition (r105)
+
+`CONSOLIDATE candidate` was split into an explicit composition:
+
+```text
+CONSOLIDATE retrieve_pool -> ASSOCIATE match_pool
+```
+
+The pool provider still wraps DialogueMemory recall, but retrieval and matching
+are now separate operator steps. Live local path:
+`妈妈在吗 -> 妈妈在呀，小灯想你了。` source=associate, 17.9 ms.

@@ -132,6 +132,18 @@ def _retrieved_text(inputs, result):
             and result.state.provenance == "retrieved")
 
 
+def _pool_retrieved(inputs, result):
+    return (result is not None
+            and isinstance(result.state.content, dict)
+            and result.state.provenance == "retrieved")
+
+
+def _pool_selected(inputs, result):
+    return (result is not None
+            and isinstance(result.state.content, str)
+            and result.state.provenance == "selected")
+
+
 def _generated_marked(inputs, result):
     return (result is not None and result.state.provenance == "generated"
             and isinstance(result.state.content, dict))
@@ -210,6 +222,18 @@ def default_registry() -> ContractRegistry:
         failures=("no provider or empty candidate",), idempotent=False,
         produces="workspace", pre=lambda xs, r: len(xs) == 1,
         post=_retrieved_text))
+    reg.register(TransitionContract(
+        OperatorClass.CONSOLIDATE, "retrieve_pool", min_inputs=1, max_inputs=1,
+        requires=("one prompt state",), ensures=("candidate pool dict",),
+        failures=("no provider or invalid pool",), idempotent=False,
+        produces="workspace", pre=lambda xs, r: len(xs) == 1,
+        post=_pool_retrieved))
+    reg.register(TransitionContract(
+        OperatorClass.ASSOCIATE, "match_pool", min_inputs=1, max_inputs=1,
+        requires=("one candidate pool",), ensures=("selected text",),
+        failures=("no matcher or empty match",), idempotent=False,
+        produces="workspace", pre=lambda xs, r: len(xs) == 1,
+        post=_pool_selected))
     reg.register(TransitionContract(
         OperatorClass.OUTPUT, "language", min_inputs=1, max_inputs=1,
         requires=("one state",), ensures=("language ExitRequest",),
