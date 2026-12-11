@@ -67,7 +67,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r131"
+P2_BUILD = "2026-12-11-r132"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -248,7 +248,7 @@ def main() -> int:
     framework_output = CognitiveRuntime()
     semantic = (SemanticResponder()
                 if _os.environ.get("SHIRO_SEMANTIC") == "1" else None)
-    autonomy = (_os.environ.get("SHIRO_AUTONOMY") == "1")
+    autonomy = (_os.environ.get("SHIRO_AUTONOMY", "1") != "0")
     volition = Volition(reply_threshold=float(
         _os.environ.get("SHIRO_AUTONOMY_THRESHOLD", "0.6")))
 

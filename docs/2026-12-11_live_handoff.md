@@ -505,3 +505,11 @@ and `妈在`. This is replay/recall, not novel generation, and is off by default
 Autonomy recall now tries `DialogueMemory.recombine()` over two remembered
 texts before replay. Live output was fragmentary (`开心`), not semantic
 composition. This is a mechanism demo, not expressive quality.
+
+## Autonomy is now the default trial (r132)
+
+`SHIRO_AUTONOMY` defaults to on (`SHIRO_AUTONOMY=0` disables). Input passes
+through volition before any candidate is generated. Live: autonomy=true;
+a statement had urgency 0.8 and still passed because current tension is high,
+so this is not unconditional silence. It is still input-shaped until the
+drive/threshold policy is tuned.
