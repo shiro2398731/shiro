@@ -668,3 +668,9 @@ recombination. Negative result: the corpus is too noisy for this generator.
 Spontaneous output uses only the first / segment of cognitive.last_output
 and skips empty last_output. Live r157: no `"None"` output; candidate
 妈妈在吗. This is a bug fix, not generation quality.
+
+## Question-input candidate filter (r158)
+
+When the input is a question, question-shaped memory candidates are
+skipped. Live: 你在吗？ now yields 你在 (still a fragment, no longer
+妈妈在吗). This is filtering, not answering.

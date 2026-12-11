@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r157"
+P2_BUILD = "2026-12-11-r158"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -829,7 +829,10 @@ def main() -> int:
                             data, cognitive.language, cognitive.rng),
                         memory_matcher=lambda data:
                         dialogue_memory.select_candidate_pool(
-                            data, cognitive.language))
+                            data, cognitive.language,
+                            avoid_question=any(
+                                q in text for q in
+                                ("吗", "?", "？", "什么", "怎么", "哪"))))
                     mem_result = CompositionRunner(mem_executor).run(
                         compose("memory_pipeline",
                                 [retrieve_record, archive_record, match_record],

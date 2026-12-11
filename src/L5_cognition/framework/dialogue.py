@@ -484,7 +484,8 @@ class DialogueMemory:
         return self.merge_archive_pool(hot, language, rng, max_tokens)
 
     def select_candidate_pool(self, data: dict,
-                              language: LanguageLearner) -> str | None:
+                              language: LanguageLearner,
+                              avoid_question: bool = False) -> str | None:
         """ASSOCIATE/GENERATE match: choose the first acceptable proposal."""
         self.last_source = "none"
         current = str(data.get("current", ""))
@@ -511,6 +512,11 @@ class DialogueMemory:
         for row in rows:
             source = str(row.get("source", ""))
             text = clean_candidate(str(row.get("text", "")))
+            if not text:
+                continue
+            if avoid_question and any(
+                    q in text for q in ("吗", "?", "？", "什么", "怎么", "哪")):
+                continue
             if not self._acceptable(text, current, language):
                 continue
             if source in ("prior_phrase", "archive_phrase"):
