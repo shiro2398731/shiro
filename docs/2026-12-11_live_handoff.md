@@ -591,3 +591,8 @@ All memory entry points are operator-backed now; internal helper methods remain.
 No-input recall now queries `recall_archived(last_heard)` and adds the
 best archive row to the pool before injecting a thought. Live: archive_recalls=2,
 errors=0. Archive retrieval still token-overlap, not semantic.
+
+## Archive query fallback (r145)
+
+When last_heard is empty, archive recall now queries the latest anchor
+instead of a hardcoded 妈妈. Live: archive_recalls=2, errors=0.

@@ -67,7 +67,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r144"
+P2_BUILD = "2026-12-11-r145"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -1134,8 +1134,12 @@ def main() -> int:
             if (not got and time.monotonic() - last_recall["t"] >= 30.0):
                 pool = (list(dialogue_memory.anchors)
                         + list(dialogue_memory.consolidated))
+                archive_query = dialogue_memory.last_heard
+                if not archive_query and dialogue_memory.anchors:
+                    archive_query = str(
+                        dialogue_memory.anchors[-1].get("text", ""))
                 archive_text = dialogue_memory.recall_archived(
-                    dialogue_memory.last_heard or "妈妈", max_lines=200)
+                    archive_query, max_lines=200) if archive_query else ""
                 if archive_text:
                     pool.append({"text": archive_text,
                                  "salience": 1.0,
