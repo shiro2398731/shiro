@@ -209,10 +209,10 @@ def test_prefix_fallback_preserves_leading_token():
 
 def test_memory_keeps_more_than_16_turns():
     mem = DialogueMemory()
-    for i in range(20):
+    for i in range(100):
         mem.heard(f"第{i}轮")
-    assert len(mem.turns) == 20
-    print("       dialogue memory keeps 20 turns")
+    assert len(mem.turns) == 100
+    print("       dialogue memory keeps 100 turns")
 
 
 def test_numeric_candidate_rejected():

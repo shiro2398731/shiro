@@ -21,7 +21,7 @@ Live log also distinguishes:
 ## Current build
 
 ```text
-P2 build = 2026-12-11-r51
+P2 build = 2026-12-11-r57
 ```
 
 `live_status.py` shows P1–P4 heartbeats. At the last check all four were fresh.
@@ -60,7 +60,7 @@ Observed live:
 ## Implemented in this run
 
 - non-echo candidate source (memory / current / prior / previous / output / cycle);
-- cross-restart dialogue memory (`dialogue_memory.json`), capacity 64;
+- cross-restart dialogue memory (`dialogue_memory.json`), capacity 256;
   After a 20-input live burst `turns` reached the 64 cap, output_errors=0.
 Those probe turns were later identified as polluting real candidates; the
 memory was reset to real observed turns. `tools/memory_cleanup.py --apply`
@@ -153,7 +153,7 @@ P2 publish→P4 receive (~0.45ms). There is no audio playback measurement.
 If P2 is restarted, verify:
 
 ```text
-[P2] build=2026-12-11-r51
+[P2] build=2026-12-11-r57
 [P2] dialogue resumed: turns=...
 ```
 

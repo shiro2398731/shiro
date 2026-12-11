@@ -59,7 +59,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r51"
+P2_BUILD = "2026-12-11-r57"
 import src.common.persist as persist
 
 
