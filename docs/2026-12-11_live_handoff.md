@@ -61,7 +61,11 @@ Observed live:
 
 - non-echo candidate source (memory / current / prior / previous / output / cycle);
 - cross-restart dialogue memory (`dialogue_memory.json`), capacity 64;
-  after a 20-input live burst `turns` reached the 64 cap, output_errors=0;
+  After a 20-input live burst `turns` reached the 64 cap, output_errors=0.
+Those probe turns were later identified as polluting real candidates; the
+memory was reset to six real observed turns. The polluted copies are kept
+outside git as `data/state/dialogue_memory.polluted*.json` for audit.
+
 - L3 heard seed when local memory is empty;
 - output gate: 2s minimum, pending merge, input-priority preemption;
 - spontaneous candidate on internal clock;
