@@ -296,3 +296,18 @@ retrieve/match/generate operators. Do not claim all memory processing is
 operatorized; the entry points and contracts are.
 
 Live: `今天累吗 -> 不累，水里游得挺开心。` source/origin=semantic, r104.
+
+## Operator semantic acceptance (r104)
+
+20 real-memory prompts through `GENERATE semantic_reply` composition:
+
+```text
+non_silent = 20/20
+non_prefix = 20/20
+prefix_echo = 0/20
+silent = 0/20
+```
+
+This is a semantic-LLM pass, not a claim that the local non-LLM candidate
+path passes. The semantic layer is opt-in; the local path baseline remains
+12/20 non-prefix.
