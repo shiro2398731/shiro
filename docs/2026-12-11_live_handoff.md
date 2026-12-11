@@ -520,3 +520,10 @@ With autonomy default on and no input, an internal L5 `recall` action can
 now emit a memory-recombined line (cooldown 20 s). Live log:
 `internal RECALL action -> memory output: 开心`; memory_spontaneous=3.
 No user input and no LLM; output quality is still fragmentary.
+
+## Self-sequence attempt (r134)
+
+A two-step self-sequence was added after an internal RECALL action. In a
+60 s no-input run no natural recall action occurred, so the sequence never
+started; memory_spontaneous=3 was a prior counter, not new evidence.
+Negative result: the trigger is too rare in current dynamics.

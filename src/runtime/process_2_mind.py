@@ -67,7 +67,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r133"
+P2_BUILD = "2026-12-11-r134"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -333,6 +333,7 @@ def main() -> int:
                 "semantic_failures": (semantic.failures if semantic else 0),
                 "recalls": recalls["n"],
                 "memory_spontaneous": memory_spontaneous["n"],
+                "self_sequence_remaining": self_sequence["remaining"],
                 "last_recall": status.get("last_recall", ""),
                 "last_recall_effect": status.get("last_recall_effect", {}),
                 "recall_step_effect": status.get("recall_step_effect", {}),
@@ -530,6 +531,7 @@ def main() -> int:
     last_action = {"value": None}
     memory_spontaneous = {"n": 0}
     last_memory_emit = {"t": 0.0}
+    self_sequence = {"remaining": 0, "next": 0.0}
 
     def on_surprise(topic, obj):
         state["surprise"] = obj.s_t
@@ -651,6 +653,8 @@ def main() -> int:
         if text:
             if not probe:
                 cognitive.observe_text(text)
+                # A user turn interrupts the current self-sequence.
+                self_sequence["remaining"] = 0
             turn_seq["n"] += 1
             turn_latency["started"] = time.monotonic()
             spontaneity.note_input(time.monotonic())
@@ -984,11 +988,29 @@ def main() -> int:
                     if ready:
                         last_memory_emit["t"] = time.monotonic()
                         memory_spontaneous["n"] += 1
+                        self_sequence["remaining"] = 2
+                        self_sequence["next"] = time.monotonic() + 8.0
                         _submit_candidate(ready, origin="memory")
                         framework_output.tick()
                         _publish_framework_result()
                         print(f"[P2] internal RECALL action -> memory output: "
                               f"{ready!r}", flush=True)
+            if (autonomy and not got and self_sequence["remaining"] > 0
+                    and time.monotonic() >= self_sequence["next"]):
+                mem_text = dialogue_memory.recombine()
+                if mem_text:
+                    ready = output_gate.offer(
+                        mem_text, time.monotonic(), priority=False)
+                    if ready:
+                        self_sequence["remaining"] -= 1
+                        self_sequence["next"] = time.monotonic() + 8.0
+                        memory_spontaneous["n"] += 1
+                        _submit_candidate(ready, origin="memory")
+                        framework_output.tick()
+                        _publish_framework_result()
+                        print(f"[P2] self-sequence output: {ready!r} "
+                              f"(remaining={self_sequence['remaining']})",
+                              flush=True)
             if recall_probe["pending"]:
                 st_after = stream.stream_state()
                 before = dict(recall_probe["before"])
