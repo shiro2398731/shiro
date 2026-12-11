@@ -59,7 +59,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r57"
+P2_BUILD = "2026-12-11-r59"
 import src.common.persist as persist
 
 
@@ -514,6 +514,7 @@ def main() -> int:
                 if not probe:
                     dialogue_memory.heard(text)
                     _save_dialogue()
+                output_gate.cancel_pending()
                 try:
                     candidate = dialogue_memory.sample_candidate(
                         cognitive.language, cognitive.rng)

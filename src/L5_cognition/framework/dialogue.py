@@ -248,6 +248,9 @@ class OutputGate:
     def silence(self) -> None:
         self.pending = None
 
+    def cancel_pending(self) -> None:
+        self.pending = None
+
     def to_dict(self) -> dict:
         return {"min_interval_s": self.min_interval_s,
                 "last_emit": self.last_emit, "pending": self.pending}

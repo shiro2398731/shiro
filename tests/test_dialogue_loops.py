@@ -221,6 +221,15 @@ def test_numeric_candidate_rejected():
     print("       numeric candidates rejected")
 
 
+def test_new_input_clears_pending():
+    gate = OutputGate(min_interval_s=2.0)
+    assert gate.offer("旧", 0.0) == "旧"
+    assert gate.offer("待发", 0.5) is None
+    gate.cancel_pending()
+    assert gate.tick(5.0) is None
+    print("       new input clears stale pending")
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -255,8 +264,9 @@ if __name__ == "__main__":
     test_accept_rejects_offtopic_cycle_candidate()
     test_input_priority_bypasses_spontaneous_window()
     test_spontaneity_quiet_after_input()
+    test_new_input_clears_pending()
     test_prefix_fallback_preserves_leading_token()
     test_memory_keeps_more_than_16_turns()
     test_numeric_candidate_rejected()
     test_dialogue_memory_persists()
-    print("\n21/21 passed")
+    print("\n22/22 passed")
