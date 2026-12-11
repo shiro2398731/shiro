@@ -60,7 +60,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r84"
+P2_BUILD = "2026-12-11-r85"
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
 
@@ -278,6 +278,7 @@ def main() -> int:
                 "turns": len(dialogue_memory.turns),
                 "evicted": dialogue_memory.evicted,
                 "input_truncated": input_truncated["n"],
+                "concerns": len(cognitive.unresolved_concerns()),
                 "archive_bytes": (_dialogue_archive.stat().st_size
                                   if _dialogue_archive.exists() else 0),
                 "layer_state": _layer_state(),

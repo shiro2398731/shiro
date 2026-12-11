@@ -62,6 +62,7 @@ def main() -> int:
         "meta_interrupts": status.get("meta_interrupts", 0),
         "shadow_sources": status.get("shadow_sources", {}),
         "archive_bytes": status.get("archive_bytes", 0),
+        "concerns": status.get("concerns", 0),
         "layer_state": status.get("layer_state", {}),
         "p2_log": str(p2.name) if p2 else None,
         "p2_tail": _tail(p2, 3),
