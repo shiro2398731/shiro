@@ -73,6 +73,19 @@ Across processes (P1–P4) concurrency is the ZeroMQ bus:
 - **Failure isolation**: lane failure is reported per lane; runtime
   `execute_error` records and does not execute mismatched records.
 
+## 3b. Meta boundary
+
+- `MetaLayer` is one level only: it observes `Arbitration` and can enqueue
+  `META_REQUEST` at a high-water mark (`pending/capacity >= 0.8`).
+- There is **no second meta layer** observing the meta layer in-process.
+- The external process watchdog is `tools/keeper.py` (heartbeat/process
+  restart), not a cognitive layer.
+- "Who watches the meta layer" is therefore an external engineering process,
+  not another in-framework recursion.
+
+This is a boundary, not a quality proof: meta metrics and thresholds are still
+minimal.
+
 ## 4. What is deliberately not claimed
 
 - no shared-state fork/join composition;
