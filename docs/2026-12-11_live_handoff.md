@@ -466,3 +466,11 @@ After a no-input memory recall, the next action is set to RECALL for one
 tick. Live: before action=hold, after action=recall, tension ~6163.
 This is an explicit implementation-level coupling, not emergent semantics.
 It does prove the memory path can alter L5 action.
+
+## Forced recall-action coupling removed (r126)
+
+The `_memory_recall_pending -> RECALL` override was removed. It was a forced
+action, not an emergent one. After removal, a no-input recall still changed
+speed by +0.00324 and the next action happened to be leave->hold; this is
+correlation with normal dynamics, not evidence that memory selected the action.
+Action coupling remains unproven.

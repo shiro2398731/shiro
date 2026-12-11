@@ -1087,7 +1087,6 @@ class Stream:
         self.thoughts.ingest("recall", (int(key),), self._step_count,
                              float(activation))
         self._last_memory_recall = str(text)[:80]
-        self._memory_recall_pending = True
         return int(key)
 
     def _apply_recall(self) -> Optional[Recall]:
@@ -1143,9 +1142,6 @@ class Stream:
 
         if self.force_action is not None:
             action = int(self.force_action)
-        elif getattr(self, "_memory_recall_pending", False):
-            action = RECALL
-            self._memory_recall_pending = False
         elif self.use_action_values:
             action = self.action_values.choose((HOLD, LEAVE, RECALL), self.rng)
         else:
