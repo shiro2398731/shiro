@@ -15,11 +15,18 @@ class Volition:
     def urgency(self, text: str, tension: float = 0.0,
                 concerns: int = 0) -> float:
         text = str(text or "")
+        question = any(q in text for q in
+                       ("吗", "?", "？", "什么", "怎么", "哪"))
         u = self.input_base
-        if any(q in text for q in ("吗", "?", "？", "什么", "怎么", "哪")):
+        if question:
             u += self.question_bonus
-        u += min(1.0, max(0.0, float(tension))) * self.tension_gain
-        u += min(4, max(0, int(concerns))) * self.concern_gain
+            u += min(1.0, max(0.0, float(tension))) * self.tension_gain
+            u += min(4, max(0, int(concerns))) * self.concern_gain
+        else:
+            # A statement is not a request. High tension alone must not turn
+            # it into a command to answer.
+            u += min(1.0, max(0.0, float(tension))) * 0.15
+            u += min(4, max(0, int(concerns))) * 0.05
         return min(1.0, u)
 
     def should_reply(self, urgency: float) -> bool:

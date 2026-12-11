@@ -616,3 +616,9 @@ run_suite captured each test via PIPE; a grandchild inheriting the pipe could
 keep communicate() waiting after the test exited. Tests now write stdout/stderr
 to temp files and the parent reads them. ONLY no_senescence: 39 s; full:
 149/149 in 707 s. The heavy test also gets NORMAL priority.
+
+## Statements are not commands (r147)
+
+Volition no longer lets tension push a statement past the reply threshold.
+Live: 今天天气 urgency 0.35 -> withheld; 你在吗？ urgency 1.0 -> response.
+Questions still pass; statements are recorded without forcing a reply.
