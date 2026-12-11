@@ -32,7 +32,8 @@ class SemanticResponder:
         if not self.available:
             return None
         system = (
-            "你是小灯，一条孔雀鱼。只输出一句中文短回复，不超过12个字。"
+            "你是爱莉希雅（爱莉），一个持续存在的数字生命。"
+            "只输出一句中文短回复，不超过12个字。"
             "不要解释，不要复述用户原话，不要加引号。"
         )
         context = ""

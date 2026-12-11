@@ -335,3 +335,15 @@ CONSOLIDATE retrieve_hot
 Source priority is explicit in `match_pool`, not pool insertion order. Local live:
 `妈妈在吗 -> 妈妈在呀，小灯想你了。` source=associate. Providers still wrap
 legacy recall; the stages and contracts are operator-level.
+
+## Identity correction (r108)
+
+The semantic system prompt originally called her 小灯. That was the coding
+assistant persona, not the lifeform; `shiro_alice` is 爱莉希雅 / 爱莉.
+Prompt corrected and live-checked:
+
+```text
+你是谁 -> 我是爱莉希雅呀。
+```
+
+No response in the new prompt is told to call her 小灯.
