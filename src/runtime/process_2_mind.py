@@ -60,7 +60,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r70"
+P2_BUILD = "2026-12-11-r72"
 import src.common.persist as persist
 
 
@@ -297,6 +297,7 @@ def main() -> int:
     spontaneous = {"n": 0}
     output_errors = {"n": 0}
     output_origin = {"value": "reply"}
+    pending_output_id = {"value": None}
     shadow_step = {"n": 0}
     shadow_seen = {"n": 0}
     shadow_sources = collections.Counter()
@@ -485,6 +486,7 @@ def main() -> int:
                 print("[P2] output event dropped", flush=True)
                 _save_status()
                 return
+            pending_output_id["value"] = event.event_id
             if remember:
                 dialogue_memory.spoke(candidate)
                 _save_dialogue()
@@ -507,6 +509,7 @@ def main() -> int:
         if text and (text != last_expression["text"] or not same_turn):
             last_expression["text"] = text
             last_expression["turn"] = turn_seq["n"]
+            pending_output_id["value"] = None
             bus.publish("l5.expression", TextSignalEvent(
                 vector=[0.0] * 128,
                 tags={"origin": output_origin["value"]},
@@ -535,6 +538,9 @@ def main() -> int:
                     dialogue_memory.heard(text)
                     _save_dialogue()
                 output_gate.cancel_pending()
+                if pending_output_id["value"]:
+                    framework_output.scheduler.cancel(pending_output_id["value"])
+                    pending_output_id["value"] = None
                 try:
                     candidate = dialogue_memory.sample_candidate(
                         cognitive.language, cognitive.rng)
