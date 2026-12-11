@@ -109,7 +109,7 @@ exists. A full run with P2/P4 still live then passed **147/147** (312 s);
 `keeper.hold` and `suite.lock` were both removed afterward, and all P1–P4
 heartbeats stayed green.
 
-## Turn correlation
+## Session/turn reset\n\n`l5.expression` also carries a P2 `session` id. P4 keeps the last session and\nresets its turn high-water mark when the id changes. Live check: after only P2\nwas restarted, P4 logged `session changed ...; turn reset` and accepted the new\n`reply t1` instead of dropping it as stale.\n\n## Turn correlation
 
 `l5.expression` now carries `turn`; P4 prints `tN`, stores `turn_id`, and drops
 an expression whose turn is older than the largest already seen (logged as

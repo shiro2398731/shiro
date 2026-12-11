@@ -149,6 +149,7 @@ def main() -> int:
     seen = {"n": 0}
     last_said = {"text": None}
     last_turn = {"n": -1}
+    last_session = {"id": None}
 
     def append_utterance(text: str, note: str = "learned-express",
                          latency_ms: float | None = None,
@@ -187,6 +188,13 @@ def main() -> int:
             tags = getattr(obj, "tags", {}) or {}
             origin = str(tags.get("origin", "") or "unknown")
             turn_id = tags.get("turn")
+            session = str(tags.get("session", "") or "")
+            if session and session != last_session["id"]:
+                if last_session["id"] is not None:
+                    print(f"[P4] session changed {last_session['id']} -> "
+                          f"{session}; turn reset", flush=True)
+                last_session["id"] = session
+                last_turn["n"] = -1
             try:
                 turn_n = int(turn_id) if turn_id is not None else None
             except (TypeError, ValueError):

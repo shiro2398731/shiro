@@ -60,7 +60,8 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r86"
+P2_BUILD = "2026-12-11-r92"
+P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
 
@@ -267,6 +268,7 @@ def main() -> int:
             _status_path.parent.mkdir(parents=True, exist_ok=True)
             payload = {
                 "build": P2_BUILD,
+                "session": P2_SESSION,
                 "last_heard": dialogue_memory.last_heard,
                 "last_candidate": status["last_candidate"],
                 "last_source": status.get("last_source", ""),
@@ -559,7 +561,8 @@ def main() -> int:
             bus.publish("l5.expression", TextSignalEvent(
                 vector=[0.0] * 128,
                 tags={"origin": output_origin["value"],
-                      "turn": turn_seq["n"]},
+                      "turn": turn_seq["n"],
+                      "session": P2_SESSION},
                 text=text,
                 encoder="framework-exit",
                 t_event=datetime.now(timezone.utc).isoformat(),
