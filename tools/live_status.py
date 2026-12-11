@@ -60,6 +60,7 @@ def main() -> int:
         "spontaneous": status.get("spontaneous", 0),
         "output_errors": status.get("output_errors", 0),
         "meta_interrupts": status.get("meta_interrupts", 0),
+        "shadow_sources": status.get("shadow_sources", {}),
         "p2_log": str(p2.name) if p2 else None,
         "p2_tail": _tail(p2, 3),
         "p4_log": str(p4.name) if p4 else None,

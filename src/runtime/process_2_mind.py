@@ -60,7 +60,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r63"
+P2_BUILD = "2026-12-11-r66"
 import src.common.persist as persist
 
 
@@ -261,6 +261,7 @@ def main() -> int:
                 "spontaneous": spontaneous["n"],
                 "output_errors": output_errors["n"],
                 "meta_interrupts": len(framework_output.meta.interrupts),
+                "shadow_sources": dict(shadow_sources),
             }
             tmp = atomics.unique_tmp(_status_path)
             tmp.write_text(json.dumps(payload, ensure_ascii=False),
@@ -294,6 +295,7 @@ def main() -> int:
     output_origin = {"value": "reply"}
     shadow_step = {"n": 0}
     shadow_seen = {"n": 0}
+    shadow_sources = collections.Counter()
     shadow_event_seen = {"goal": -1e9, "conflict": -1e9}
 
     def _emit_shadow_event(source, key, payload, priority):
@@ -305,6 +307,7 @@ def main() -> int:
             source, payload=payload, priority=priority,
             event_id=f"{key}:{shadow_step['n']}",
             step=shadow_step["n"]))
+        shadow_sources[source.value] += 1
         print(f"[P2] event: {source.value}", flush=True)
     last_cognitive_save = time.monotonic()
     last_cognitive_uid = {"uid": None}
@@ -559,6 +562,7 @@ def main() -> int:
             try:
                 shadow.submit(shadow_adapter.heard_event(
                     text, step=shadow_step["n"]))
+                shadow_sources["perception"] += 1
             except (TypeError, ValueError):
                 pass
             print(f"[P2] cognitive heard: {text[:40]!r}", flush=True)
@@ -737,6 +741,7 @@ def main() -> int:
                         event_id=f"memory:{time.monotonic()}",
                         step=shadow_step.get("n", 0),
                     ))
+                    shadow_sources["memory_activation"] += 1
             except OSError:
                 pass
 
@@ -772,6 +777,7 @@ def main() -> int:
                 clock_event = framework_output.enqueue_clock(time.monotonic())
                 if clock_event is not None:
                     clock_events["n"] += 1
+                    shadow_sources["internal_time"] += 1
                     with dialogue_lock:
                         _save_status()
                     if clock_events["n"] == 1 or clock_events["n"] % 10 == 0:
