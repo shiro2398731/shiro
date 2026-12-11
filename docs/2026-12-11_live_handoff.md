@@ -628,3 +628,9 @@ Questions still pass; statements are recorded without forcing a reply.
 Recombination now ranks remembered rows by salience (then length) and
 combines top pairs, instead of ranking by longest text. Live output remained
 fragmentary (妈记住 / 开心); this is an ordering fix, not a quality jump.
+
+## Autonomous output floor (r149)
+
+Self-output now requires >=3 chars and >=3 distinct chars; shorter or
+repetitive fragments are suppressed. Live r149: memory_spontaneous=2,
+记住我们的约定 passes; older 长超长超 was from the pre-restart process.

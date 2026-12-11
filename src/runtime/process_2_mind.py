@@ -62,12 +62,13 @@ from src.L5_cognition.framework.legacy_adapter import (
 from src.L5_cognition.framework.dialogue import (
     DialogueMemory, OutputGate, PROBE_MARKER, SpontaneityPolicy,
     clean_candidate,
+    self_candidate_ok,
 )
 from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r148"
+P2_BUILD = "2026-12-11-r149"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -1111,6 +1112,9 @@ def main() -> int:
                     if mem_text in memory_recent[-5:]:
                         mem_text = ""
                 if mem_text:
+                    if not self_candidate_ok(mem_text):
+                        mem_text = ""
+                if mem_text:
                     ready = output_gate.offer(
                         mem_text, time.monotonic(), priority=False)
                     if ready:
@@ -1129,6 +1133,9 @@ def main() -> int:
                     and time.monotonic() >= self_sequence["next"]):
                 mem_text = dialogue_memory.recombine(
                     avoid=tuple(memory_recent[-5:]))
+                if mem_text:
+                    if not self_candidate_ok(mem_text):
+                        mem_text = ""
                 if mem_text:
                     ready = output_gate.offer(
                         mem_text, time.monotonic(), priority=False)

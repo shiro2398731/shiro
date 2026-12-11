@@ -436,6 +436,14 @@ def test_self_talk_does_not_consume_dialogue_window():
     print("       self-talk kept out of dialogue window")
 
 
+def test_self_candidate_floor():
+    from src.L5_cognition.framework.dialogue import self_candidate_ok
+    assert not self_candidate_ok("开心")
+    assert not self_candidate_ok("长超长超")
+    assert self_candidate_ok("妈记住")
+    print("       self-output floor: 3 chars / 3 distinct")
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -491,5 +499,6 @@ if __name__ == "__main__":
     test_recombine_avoids_historical_memory_outputs()
     test_self_output_history_survives_eviction()
     test_self_talk_does_not_consume_dialogue_window()
+    test_self_candidate_floor()
     test_dialogue_memory_persists()
-    print("\n39/39 passed")
+    print("\n40/40 passed")

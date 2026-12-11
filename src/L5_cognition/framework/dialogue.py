@@ -37,6 +37,12 @@ def clean_candidate(text: str | None, max_repeat: int = 2,
     return cleaned
 
 
+def self_candidate_ok(text: str | None) -> bool:
+    """Autonomous output floor: at least 3 chars and 3 distinct chars."""
+    text = str(text or "")
+    return len(text) >= 3 and len(set(text)) >= 3
+
+
 def sample_leading(language: LanguageLearner, rng, text: str,
                    max_tokens: int = 2) -> str | None:
     ts = tokens(text)
