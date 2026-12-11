@@ -283,3 +283,16 @@ candidate path (`DialogueMemory.sample_candidate`) is still a P2 adapter and
 is NOT yet expressed as a five-tuple composition. Do not claim all memory
 processing is operatorized; the next refactor is to make retrieve/match/generate
 an explicit composition.
+
+## Operator entry points (r104)
+
+Semantic and local memory candidates now both enter as operator compositions:
+
+- `GENERATE semantic_reply` (opt-in semantic generator)
+- `CONSOLIDATE candidate` (provider adapts DialogueMemory.sample_candidate)
+
+The providers are migration adapters, not yet a full internal decomposition into
+retrieve/match/generate operators. Do not claim all memory processing is
+operatorized; the entry points and contracts are.
+
+Live: `今天累吗 -> 不累，水里游得挺开心。` source/origin=semantic, r104.

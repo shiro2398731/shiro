@@ -41,8 +41,26 @@ def test_semantic_operator_composition():
     print("       semantic is an operator composition")
 
 
+def test_memory_candidate_is_operator_composition():
+    from src.L5_cognition.framework.composition import compose, CompositionRunner
+    from src.L5_cognition.framework.executor import OperatorExecutor
+    from src.L5_cognition.framework.state import InfoState
+    from src.L5_cognition.operators import OperatorClass, OperatorRecord
+    record = OperatorRecord(
+        OperatorClass.CONSOLIDATE, "candidate",
+        "target", "none", "workspace", "online")
+    ex = OperatorExecutor(memory_candidate_provider=lambda text: "妈在")
+    res = CompositionRunner(ex).run(
+        compose("mem", [record]),
+        [InfoState(content="妈妈在吗", handle="m")])
+    assert res.ok
+    assert res.results[-1].state.content == "妈在"
+    print("       memory candidate is an operator composition")
+
+
 if __name__ == "__main__":
     test_unavailable_without_key()
     test_enabled_with_key_but_no_call_without_key()
     test_semantic_operator_composition()
-    print("\n3/3 passed")
+    test_memory_candidate_is_operator_composition()
+    print("\n4/4 passed")

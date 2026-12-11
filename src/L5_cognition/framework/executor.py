@@ -79,11 +79,13 @@ class OperatorExecutor:
     def __init__(self, store: EpisodicStore | None = None,
                  contracts: ContractRegistry | None = None,
                  strict_contracts: bool = True,
-                 semantic_generator=None):
+                 semantic_generator=None,
+                 memory_candidate_provider=None):
         self.store = store or EpisodicStore()
         self.contracts = contracts or default_registry()
         self.strict_contracts = bool(strict_contracts)
         self.semantic_generator = semantic_generator
+        self.memory_candidate_provider = memory_candidate_provider
 
     def execute(self, record: OperatorRecord,
                 inputs: Sequence[InfoState],
@@ -276,6 +278,16 @@ class OperatorExecutor:
             if got is None:
                 return self._unsupported(record, state, "missing_episode")
             state = got
+            state.destination = Destination.WORKSPACE
+        elif record.operation == "candidate":
+            if self.memory_candidate_provider is None:
+                return self._unsupported(record, state,
+                                         "no_memory_candidate_provider")
+            text = self.memory_candidate_provider(str(state.content))
+            if not text:
+                return self._unsupported(record, state, "empty_memory_candidate")
+            state.content = str(text)
+            state.provenance = "retrieved"
             state.destination = Destination.WORKSPACE
         elif record.operation == "decay":
             state.salience = max(0.0, float(state.salience) * 0.5)

@@ -65,7 +65,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r103"
+P2_BUILD = "2026-12-11-r104"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -658,8 +658,21 @@ def main() -> int:
 
             with dialogue_lock:
                 try:
-                    candidate = dialogue_memory.sample_candidate(
-                        cognitive.language, cognitive.rng)
+                    mem_record = OperatorRecord(
+                        OperatorClass.CONSOLIDATE, "candidate",
+                        "target", "none", "workspace", "online")
+                    mem_executor = OperatorExecutor(
+                        memory_candidate_provider=lambda prompt:
+                        dialogue_memory.sample_candidate(
+                            cognitive.language, cognitive.rng))
+                    mem_result = CompositionRunner(mem_executor).run(
+                        compose("memory_candidate", [mem_record]),
+                        [InfoState(content=text, handle="memory:prompt")])
+                    candidate = None
+                    if mem_result.ok and mem_result.results:
+                        state = mem_result.results[-1].state
+                        if state is not None:
+                            candidate = str(state.content or "")
                     source = dialogue_memory.last_source
                     if not candidate:
                         candidate = cognitive.expression_candidate()

@@ -126,6 +126,12 @@ def _semantic_generated(inputs, result):
             and result.state.provenance == "generated")
 
 
+def _retrieved_text(inputs, result):
+    return (result is not None
+            and isinstance(result.state.content, str)
+            and result.state.provenance == "retrieved")
+
+
 def _generated_marked(inputs, result):
     return (result is not None and result.state.provenance == "generated"
             and isinstance(result.state.content, dict))
@@ -198,6 +204,12 @@ def default_registry() -> ContractRegistry:
         requires=("one stored handle",), ensures=("workspace state",),
         failures=("missing episode",), idempotent=True, produces="workspace",
         pre=lambda xs, r: len(xs) == 1, post=_retrieved_workspace))
+    reg.register(TransitionContract(
+        OperatorClass.CONSOLIDATE, "candidate", min_inputs=1, max_inputs=1,
+        requires=("one prompt state",), ensures=("retrieved text",),
+        failures=("no provider or empty candidate",), idempotent=False,
+        produces="workspace", pre=lambda xs, r: len(xs) == 1,
+        post=_retrieved_text))
     reg.register(TransitionContract(
         OperatorClass.OUTPUT, "language", min_inputs=1, max_inputs=1,
         requires=("one state",), ensures=("language ExitRequest",),
