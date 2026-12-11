@@ -656,3 +656,9 @@ output gate. Live r152: 今天累吗, no new old-string repeats.
 
 P2/P4 force stdout/stderr to UTF-8 at startup. Live logs now show Chinese
 memory recall text instead of GBK mojibake. This is observability only.
+
+## Bigram recombination reverted (r155)
+
+A char-bigram walk over memory was tried (r154) and produced degraded
+fragments (妈长超 / 长超长聊10). It was reverted to salience-paired
+recombination. Negative result: the corpus is too noisy for this generator.
