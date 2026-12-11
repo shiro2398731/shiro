@@ -58,7 +58,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r32"
+P2_BUILD = "2026-12-11-r39"
 import src.common.persist as persist
 
 
@@ -251,6 +251,7 @@ def main() -> int:
                 "last_source": status.get("last_source", ""),
                 "last_ready": status["last_ready"],
                 "last_origin": output_origin["value"],
+                "last_latency_ms": turn_latency["last_ms"],
                 "last_output": dialogue_memory.last_output,
                 "gate_pending": output_gate.pending,
                 "turns": len(dialogue_memory.turns),
@@ -295,6 +296,7 @@ def main() -> int:
     last_cognitive_uid = {"uid": None}
     last_expression = {"text": None, "turn": -1}
     turn_seq = {"n": 0}
+    turn_latency = {"started": None, "last_ms": None}
     ledger = ExperienceLedger()
     runner = L5Runner(dim=128)
 
@@ -473,6 +475,12 @@ def main() -> int:
         if res is None or res.exit_request is None:
             return
         text = LegacyAdapter().language_text(res.exit_request)
+        if text:
+            started = turn_latency["started"]
+            if started is not None:
+                turn_latency["last_ms"] = round(
+                    (time.monotonic() - started) * 1000, 2)
+                turn_latency["started"] = None
         same_turn = turn_seq["n"] == last_expression["turn"]
         if text and (text != last_expression["text"] or not same_turn):
             last_expression["text"] = text
@@ -492,6 +500,7 @@ def main() -> int:
         if text:
             cognitive.observe_text(text)
             turn_seq["n"] += 1
+            turn_latency["started"] = time.monotonic()
             spontaneity.note_input(time.monotonic())
             with dialogue_lock:
                 dialogue_memory.heard(text)
