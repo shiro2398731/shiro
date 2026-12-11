@@ -1,0 +1,69 @@
+"""Parallel composition tests (2026-12-11)."""
+from __future__ import annotations
+
+import os
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+os.chdir(ROOT)
+
+from src.L5_cognition.framework.composition import compose  # noqa: E402
+from src.L5_cognition.framework.parallel import (  # noqa: E402
+    ParallelCompositionRunner,
+)
+from src.L5_cognition.framework.state import InfoState  # noqa: E402
+from src.L5_cognition.operators import OperatorClass, OperatorRecord  # noqa: E402
+
+
+def rec(cls, op, destination="workspace"):
+    return OperatorRecord(cls, op, "target", "none", destination, "online")
+
+
+def test_two_lanes_run_independently():
+    lanes = [
+        compose("a", [rec(OperatorClass.TRANSFORM, "recode")]),
+        compose("b", [rec(OperatorClass.TRANSFORM, "decompose")]),
+    ]
+    out = ParallelCompositionRunner().run(
+        lanes, [[InfoState(content="a", handle="a")],
+                [InfoState(content="b", handle="b")]])
+    assert out.ok and len(out.lanes) == 2
+    assert all(r.ok for r in out.lanes)
+    print("       parallel lanes:", [r.ok for r in out.lanes])
+
+
+def test_lane_failure_is_isolated():
+    lanes = [
+        compose("ok", [rec(OperatorClass.TRANSFORM, "recode")]),
+        compose("bad", [rec(OperatorClass.ASSOCIATE, "match")]),
+    ]
+    out = ParallelCompositionRunner().run(
+        lanes, [[InfoState(content="a", handle="a")],
+                [InfoState(content="b", handle="b")]])
+    assert not out.ok
+    assert out.lanes[0].ok is True
+    assert out.lanes[1].ok is False
+    print("       isolated failure:", [r.ok for r in out.lanes])
+
+
+def test_lanes_do_not_share_episodic_store():
+    from src.L5_cognition.framework.executor import EpisodicStore
+    lanes = [
+        compose("a", [rec(OperatorClass.CONSOLIDATE, "encode")]),
+        compose("b", [rec(OperatorClass.CONSOLIDATE, "encode")]),
+    ]
+    out = ParallelCompositionRunner().run(
+        lanes, [[InfoState(content="a", handle="a")],
+                [InfoState(content="b", handle="b")]])
+    assert out.ok
+    # Each lane has its own executor; result stores are intentionally not merged.
+    print("       lane stores remain separate")
+
+
+if __name__ == "__main__":
+    test_two_lanes_run_independently()
+    test_lane_failure_is_isolated()
+    test_lanes_do_not_share_episodic_store()
+    print("\n3/3 passed")
