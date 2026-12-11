@@ -65,6 +65,7 @@ def main() -> int:
             except subprocess.TimeoutExpired as e:
                 rc, so, se = 124, (e.stdout or ""), (e.stderr or "") + "\nTIMEOUT"
                 try:
+                    sys.path.insert(0, str(ROOT))
                     from tools.suite_snapshot import capture_timeout_snapshot
                     snap = capture_timeout_snapshot(
                         f.name, PER_TEST_TIMEOUT_S, "subprocess_timeout")
