@@ -62,7 +62,7 @@ for _stream in (_sys.stdout, _sys.stderr):
 def _set_console_title() -> None:
     try:
         import ctypes
-        ctypes.windll.kernel32.SetConsoleTitleW("小灯｜和她说话（P4）")
+        ctypes.windll.kernel32.SetConsoleTitleW("爱莉｜声音（P4）")
     except (AttributeError, OSError):
         pass
 

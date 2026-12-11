@@ -640,3 +640,8 @@ repetitive fragments are suppressed. Live r149: memory_spontaneous=2,
 Semantic prompt no longer says 妈妈说; it says 听见. Identity/persona
 must not assume every input comes from a mother figure. Semantic remains
 off by default.
+
+## P4 title identity fix (r150)
+
+P4 console title no longer says 小灯; it says 爱莉｜声音（P4）.
+Source audit: no 小灯 in src; only semantic prompt names 爱莉希雅 as her.
