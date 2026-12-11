@@ -375,6 +375,15 @@ def test_low_salience_evicted_before_high():
     print("       salience-first eviction:", texts)
 
 
+def test_reinforce_updates_salience():
+    mem = DialogueMemory(capacity=2)
+    mem.anchor("重要", "heard")
+    n = mem.reinforce("重要", 2.0)
+    assert n >= 1
+    assert mem.anchors[0]["salience"] == 2.0
+    print("       recall consequence reinforces salience:", n)
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -424,5 +433,6 @@ if __name__ == "__main__":
     test_contextual_trace_fields()
     test_consolidation_trace_from_evictions()
     test_low_salience_evicted_before_high()
+    test_reinforce_updates_salience()
     test_dialogue_memory_persists()
-    print("\n33/33 passed")
+    print("\n34/34 passed")

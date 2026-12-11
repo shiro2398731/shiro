@@ -136,6 +136,21 @@ class DialogueMemory:
             return
         self.anchors.append({"role": str(role), "text": text})
 
+    def reinforce(self, text: str, delta: float = 1.0) -> int:
+        """Raise salience of a trace after a recalled memory changed the next
+        action. Returns the number of rows updated."""
+        text = str(text or "")
+        if not text:
+            return 0
+        count = 0
+        for rows in (self.anchors, self.consolidated, self.turns):
+            for row in rows:
+                if text.startswith(str(row.get("text", ""))[:20]) or \
+                        str(row.get("text", "")).startswith(text[:20]):
+                    row["salience"] = float(row.get("salience", 0) or 0) + delta
+                    count += 1
+        return count
+
     def _append(self, row: dict) -> None:
         row = dict(row)
         row.setdefault("t", datetime.now(timezone.utc).isoformat())

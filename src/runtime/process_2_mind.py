@@ -67,7 +67,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r126"
+P2_BUILD = "2026-12-11-r128"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -961,6 +961,12 @@ def main() -> int:
             if recall_probe["pending"]:
                 st_after = stream.stream_state()
                 before = dict(recall_probe["before"])
+                action_changed = before.get("action") != st_after.get("action")
+                reinforced = 0
+                if action_changed:
+                    reinforced = dialogue_memory.reinforce(
+                        str(recall_probe.get("text", "")), 1.0)
+                    _save_dialogue()
                 status["recall_step_effect"] = {
                     "before": before,
                     "after": {
@@ -971,6 +977,8 @@ def main() -> int:
                     "delta_speed": round(
                         float(st_after.get("speed") or 0.0)
                         - float(before.get("speed") or 0.0), 5),
+                    "action_changed": action_changed,
+                    "reinforced": reinforced,
                 }
                 recall_probe["pending"] = False
                 recall_probe["before"] = {}
@@ -997,6 +1005,7 @@ def main() -> int:
                         recalls["n"] += 1
                         last_recall["t"] = time.monotonic()
                         status["last_recall"] = text[:80]
+                        recall_probe["text"] = text
                         status["last_recall_effect"] = {
                             "before": before_atoms,
                             "after": after_atoms,

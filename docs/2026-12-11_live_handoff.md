@@ -481,3 +481,9 @@ When the 256-turn window is full, the lowest-salience turn is evicted
 first (ties: oldest), not strict FIFO. High-salience early turns survive.
 Test: capacity=2 with salience 0/5, then new -> kept [高, 新].
 This reduces recency bias but is still a bounded working set.
+
+## Consequence reinforcement (r128)
+
+If the next action after a recall differs from before, the recalled trace
+gets salience +1. Live: leave->hold, reinforced=1. This is correlation, not
+causal proof: normal dynamics also change actions.
