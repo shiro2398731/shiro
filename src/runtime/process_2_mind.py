@@ -48,7 +48,7 @@ from src.common.types import (StreamState, StateVector, SurpriseSignal,
 from src.L5_cognition.stream import Stream
 from src.L5_cognition.cognitive_cycle import CognitiveCycle
 from src.L5_cognition.framework.events import CognitiveEvent, EventSource
-from src.L5_cognition.semantic import SemanticResponder
+from src.L5_cognition.semantic import SemanticResponder, correct_identity
 from src.L5_cognition.framework.runtime import CognitiveRuntime
 from src.L5_cognition.framework.composition import compose, CompositionRunner
 from src.L5_cognition.framework.executor import OperatorExecutor
@@ -65,7 +65,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r108"
+P2_BUILD = "2026-12-11-r109"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -709,6 +709,7 @@ def main() -> int:
                 status["last_ready"] = ready is not None
                 _save_status()
             if ready:
+                ready = correct_identity(ready)
                 _submit_candidate(ready, remember=not probe)
             shadow_step["n"] += 1
             try:

@@ -356,3 +356,8 @@ Backups: `dialogue_memory.bad_identity.json` and
 `dialogue_archive.bad_identity.jsonl`. P2 restarted; both files now contain
 zero 小灯 mentions. The lifeform is 爱莉希雅 / 爱莉; 小灯 is the coding
 assistant persona only.
+
+## Identity guard (r109)
+
+`correct_identity()` replaces 小灯 -> 爱莉 at both the semantic response
+and the P2 candidate exit. This is a defensive guard, not a prompt-only fix.
