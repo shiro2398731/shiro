@@ -49,6 +49,7 @@ from src.L5_cognition.stream import Stream
 from src.L5_cognition.cognitive_cycle import CognitiveCycle
 from src.L5_cognition.framework.events import CognitiveEvent, EventSource
 from src.L5_cognition.framework.salience import salience
+from src.L5_cognition.framework.volition import Volition
 from src.L5_cognition.semantic import SemanticResponder
 from src.L5_cognition.framework.runtime import CognitiveRuntime
 from src.L5_cognition.framework.composition import compose, CompositionRunner
@@ -66,7 +67,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r117"
+P2_BUILD = "2026-12-11-r118"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -247,6 +248,9 @@ def main() -> int:
     framework_output = CognitiveRuntime()
     semantic = (SemanticResponder()
                 if _os.environ.get("SHIRO_SEMANTIC") == "1" else None)
+    autonomy = (_os.environ.get("SHIRO_AUTONOMY") == "1")
+    volition = Volition(reply_threshold=float(
+        _os.environ.get("SHIRO_AUTONOMY_THRESHOLD", "0.6")))
 
     def semantic_via_operator(prompt: str, history: list[str]) -> str | None:
         if semantic is None or not semantic.available:
@@ -327,6 +331,8 @@ def main() -> int:
                 "semantic_available": bool(semantic and semantic.available),
                 "semantic_calls": (semantic.calls if semantic else 0),
                 "semantic_failures": (semantic.failures if semantic else 0),
+                "autonomy": autonomy,
+                "last_urgency": status.get("last_urgency"),
                 "shadow_sources": dict(shadow_sources),
             }
             tmp = atomics.unique_tmp(_status_path)
@@ -656,6 +662,21 @@ def main() -> int:
                     pending_output_id["value"] = None
                 history = [str(r.get("text", "")) for r in dialogue_memory.turns
                            if r.get("role") == "heard"][-6:]
+
+            if autonomy and not probe:
+                urgency = volition.urgency(
+                    text,
+                    tension=float(stream.drive.summary().get("sum", 0.0)),
+                    concerns=len(cognitive.unresolved_concerns()))
+                status["last_urgency"] = round(urgency, 3)
+                if not volition.should_reply(urgency):
+                    with dialogue_lock:
+                        status["last_source"] = "withheld"
+                        status["last_candidate"] = None
+                        status["last_ready"] = False
+                        _save_status()
+                    print(f"[P2] withheld: urgency={urgency:.2f}", flush=True)
+                    return
 
             # Optional semantic layer: deliberately outside the lock because
             # it is a network call and may be slow/fail.

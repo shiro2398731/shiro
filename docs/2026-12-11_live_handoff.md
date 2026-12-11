@@ -425,3 +425,14 @@ Every 8 evicted turns become one extractive trace: top-3 by salience,
 provenance=consolidated, members=8. Traces enter the candidate pool as
 source=trace. Live: traces=2, evicted=2300, errors=0. This is extractive,
 not semantic summarization; old traces with salience=0 are arbitrary.
+
+## Optional autonomy (r118)
+
+`SHIRO_AUTONOMY=1` makes input a perturbation, not a command:
+
+- urgency = base + question bonus + tension + concerns
+- below threshold: memory is written, but no candidate/output (`withheld`)
+
+Live with threshold 0.95:
+`今天天气` urgency 0.8 -> withheld; `你在吗？` urgency 1.0 -> response.
+Default remains off; this is an opt-in mode, not yet the product default.
