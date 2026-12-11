@@ -151,24 +151,39 @@ class DialogueMemory:
                     count += 1
         return count
 
-    def recombine(self) -> str:
-        """Recombine fragments from two remembered texts (no LLM)."""
+    def recombine(self, avoid: str | tuple = "") -> str:
+        """Recombine fragments from two remembered texts (no LLM).
+
+        `avoid` prevents recent self-outputs from repeating forever.
+        """
+        banned = {avoid} if isinstance(avoid, str) else set(avoid or ())
         rows = []
         for source in (self.anchors, self.consolidated, self.turns):
             for row in source:
                 text = str(row.get("text", ""))
                 if len(text) >= 2:
                     rows.append(text)
+        rows = list(dict.fromkeys(rows))
         if len(rows) < 2:
             return ""
-        rows = sorted(rows, key=lambda t: -len(t))[:2]
-        left = tokens(rows[0])[:2]
-        right = tokens(rows[1])[:2]
-        merged = []
-        for token in left + right:
-            if token not in merged:
-                merged.append(token)
-        return clean_candidate("".join(merged), min_tokens=2) or ""
+        pairs = []
+        for i in range(len(rows)):
+            for j in range(i + 1, len(rows)):
+                pairs.append((i, j))
+        pairs.sort(key=lambda ij: (
+            float(self.turns[0].get("salience", 0) or 0) if self.turns else 0,
+            -len(rows[ij[0]]) - len(rows[ij[1]])))
+        for i, j in pairs[:24]:
+            left = tokens(rows[i])[:2]
+            right = tokens(rows[j])[:2]
+            merged = []
+            for token in left + right:
+                if token not in merged:
+                    merged.append(token)
+            candidate = clean_candidate("".join(merged), min_tokens=2) or ""
+            if candidate and candidate not in banned:
+                return candidate
+        return ""
 
     def _append(self, row: dict) -> None:
         row = dict(row)

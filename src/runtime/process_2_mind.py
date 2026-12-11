@@ -67,7 +67,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r134"
+P2_BUILD = "2026-12-11-r135"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -530,6 +530,8 @@ def main() -> int:
     action_stats = {"ticks": 0, "changes": 0}
     last_action = {"value": None}
     memory_spontaneous = {"n": 0}
+    last_memory_text = {"value": ""}
+    memory_recent = []
     last_memory_emit = {"t": 0.0}
     self_sequence = {"remaining": 0, "next": 0.0}
 
@@ -977,17 +979,22 @@ def main() -> int:
             last_action["value"] = _cur_action
             if (autonomy and _cur_action == "recall"
                     and time.monotonic() - last_memory_emit["t"] >= 20.0):
-                mem_text = dialogue_memory.recombine()
+                mem_text = dialogue_memory.recombine(
+                    avoid=tuple(memory_recent[-5:]))
                 if not mem_text and dialogue_memory.anchors:
                     mem_text = clean_candidate(
                         str(dialogue_memory.anchors[0].get("text", "")),
                         min_tokens=2)
+                    if mem_text in memory_recent[-5:]:
+                        mem_text = ""
                 if mem_text:
                     ready = output_gate.offer(
                         mem_text, time.monotonic(), priority=False)
                     if ready:
                         last_memory_emit["t"] = time.monotonic()
                         memory_spontaneous["n"] += 1
+                        last_memory_text["value"] = ready
+                        memory_recent.append(ready)
                         self_sequence["remaining"] = 2
                         self_sequence["next"] = time.monotonic() + 8.0
                         _submit_candidate(ready, origin="memory")
@@ -997,7 +1004,8 @@ def main() -> int:
                               f"{ready!r}", flush=True)
             if (autonomy and not got and self_sequence["remaining"] > 0
                     and time.monotonic() >= self_sequence["next"]):
-                mem_text = dialogue_memory.recombine()
+                mem_text = dialogue_memory.recombine(
+                    avoid=tuple(memory_recent[-5:]))
                 if mem_text:
                     ready = output_gate.offer(
                         mem_text, time.monotonic(), priority=False)
@@ -1005,6 +1013,8 @@ def main() -> int:
                         self_sequence["remaining"] -= 1
                         self_sequence["next"] = time.monotonic() + 8.0
                         memory_spontaneous["n"] += 1
+                        last_memory_text["value"] = ready
+                        memory_recent.append(ready)
                         _submit_candidate(ready, origin="memory")
                         framework_output.tick()
                         _publish_framework_result()

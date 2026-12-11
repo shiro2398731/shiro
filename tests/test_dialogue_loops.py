@@ -394,6 +394,17 @@ def test_recombine_two_memories():
     print("       recombined:", got)
 
 
+def test_recombine_avoids_repeat():
+    mem = DialogueMemory(capacity=4)
+    mem.anchor("妈妈抱抱", "heard")
+    mem.anchor("时间到了", "heard")
+    mem.anchor("我们回家", "heard")
+    first = mem.recombine()
+    second = mem.recombine(avoid=first)
+    assert second and second != first
+    print("       recombination avoids repeat:", first, "->", second)
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -445,5 +456,6 @@ if __name__ == "__main__":
     test_low_salience_evicted_before_high()
     test_reinforce_updates_salience()
     test_recombine_two_memories()
+    test_recombine_avoids_repeat()
     test_dialogue_memory_persists()
-    print("\n35/35 passed")
+    print("\n36/36 passed")

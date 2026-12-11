@@ -527,3 +527,9 @@ A two-step self-sequence was added after an internal RECALL action. In a
 60 s no-input run no natural recall action occurred, so the sequence never
 started; memory_spontaneous=3 was a prior counter, not new evidence.
 Negative result: the trigger is too rare in current dynamics.
+
+## Recombination novelty guard (r135)
+
+Autonomous memory output now avoids the last five self-outputs. A pre-restart
+old process had repeated 开心妈; the current r135 process produced three
+distinct fragments (开心妈 / 开心 / 开心安呀). This is anti-looping, not quality.
