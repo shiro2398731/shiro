@@ -60,7 +60,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r95"
+P2_BUILD = "2026-12-11-r97"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -265,6 +265,8 @@ def main() -> int:
 
     def _save_status() -> None:
         try:
+            pending_now = framework_output.scheduler.pending_count()
+            output_pending_peak["n"] = max(output_pending_peak["n"], pending_now)
             _status_path.parent.mkdir(parents=True, exist_ok=True)
             payload = {
                 "build": P2_BUILD,
@@ -290,6 +292,7 @@ def main() -> int:
                 "output_errors": output_errors["n"],
                 "meta_interrupts": len(framework_output.meta.interrupts),
                 "output_pending": framework_output.scheduler.pending_count(),
+                "output_pending_peak": output_pending_peak["n"],
                 "output_capacity": framework_output.scheduler.capacity,
                 "shadow_sources": dict(shadow_sources),
             }
@@ -369,6 +372,7 @@ def main() -> int:
             pass
 
     input_truncated = {"n": _load_input_stats()}
+    output_pending_peak = {"n": 0}
     ledger = ExperienceLedger()
     runner = L5Runner(dim=128)
 
@@ -591,7 +595,11 @@ def main() -> int:
             turn_latency["started"] = time.monotonic()
             spontaneity.note_input(time.monotonic())
             with dialogue_lock:
-                if not probe:
+                if probe:
+                    # Keep probe inputs out of the turn log, but let the
+                    # candidate stage see the current probe prompt.
+                    dialogue_memory.last_heard = text
+                else:
                     dialogue_memory.heard(text)
                     _save_dialogue()
                 output_gate.cancel_pending()
