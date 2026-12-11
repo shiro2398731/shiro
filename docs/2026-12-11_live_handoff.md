@@ -275,3 +275,11 @@ Composition[GENERATE semantic_reply]
 It is off by default (`SHIRO_SEMANTIC=1` plus key required). Live check:
 `今天累吗 -> 不累，水里游得可开心。` origin=semantic, 684 ms. The key is
 read from the environment and never committed.
+
+## Operator debt (important)
+
+`GENERATE semantic_reply` is now a real operator composition. The local
+candidate path (`DialogueMemory.sample_candidate`) is still a P2 adapter and
+is NOT yet expressed as a five-tuple composition. Do not claim all memory
+processing is operatorized; the next refactor is to make retrieve/match/generate
+an explicit composition.
