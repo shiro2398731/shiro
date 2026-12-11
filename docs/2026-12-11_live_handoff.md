@@ -487,3 +487,9 @@ This reduces recency bias but is still a bounded working set.
 If the next action after a recall differs from before, the recalled trace
 gets salience +1. Live: leave->hold, reinforced=1. This is correlation, not
 causal proof: normal dynamics also change actions.
+
+## Action control rate (r129)
+
+Baseline action-change rate over ordinary ticks: 0.5. The earlier
+recall leave->hold was therefore not evidence of causal coupling; a later
+recall showed action_changed=false. Memory->action remains unproven.

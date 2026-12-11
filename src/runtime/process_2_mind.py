@@ -67,7 +67,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r128"
+P2_BUILD = "2026-12-11-r129"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -335,6 +335,8 @@ def main() -> int:
                 "last_recall": status.get("last_recall", ""),
                 "last_recall_effect": status.get("last_recall_effect", {}),
                 "recall_step_effect": status.get("recall_step_effect", {}),
+                "action_change_rate": round(
+                    action_stats["changes"] / max(1, action_stats["ticks"]), 4),
                 "autonomy": autonomy,
                 "last_urgency": status.get("last_urgency"),
                 "shadow_sources": dict(shadow_sources),
@@ -523,6 +525,8 @@ def main() -> int:
     last_recall = {"t": 0.0}
     recalls = {"n": 0}
     recall_probe = {"pending": False, "before": {}}
+    action_stats = {"ticks": 0, "changes": 0}
+    last_action = {"value": None}
 
     def on_surprise(topic, obj):
         state["surprise"] = obj.s_t
@@ -958,6 +962,12 @@ def main() -> int:
             _prev_ign = int(stream.workspace.total_ignitions)
             _exp_pre = experience_snapshot(stream)
             ev = stream.step()
+            _cur_action = stream.stream_state().get("action")
+            if last_action["value"] is not None:
+                action_stats["ticks"] += 1
+                if _cur_action != last_action["value"]:
+                    action_stats["changes"] += 1
+            last_action["value"] = _cur_action
             if recall_probe["pending"]:
                 st_after = stream.stream_state()
                 before = dict(recall_probe["before"])
