@@ -255,6 +255,24 @@ def test_eviction_archives_to_file():
     print("       eviction archived:", lines[0])
 
 
+def test_archive_recall_after_eviction():
+    import json as _json
+    import tempfile
+    from pathlib import Path
+    with tempfile.TemporaryDirectory() as d:
+        archive = Path(d) / "archive.jsonl"
+        archive.write_text(
+            _json.dumps({"role": "heard", "text": "抱抱你"},
+                        ensure_ascii=False) + "\n", encoding="utf-8")
+        mem = DialogueMemory(archive_path=str(archive))
+        lang = LanguageLearner()
+        lang.hear("抱抱你")
+        mem.heard("抱抱")
+        cand = mem.sample_candidate(lang, __import__("random").Random(2))
+    assert cand and "抱" in cand
+    print("       archive recall:", cand)
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -295,5 +313,6 @@ if __name__ == "__main__":
     test_numeric_candidate_rejected()
     test_memory_eviction_is_observable()
     test_eviction_archives_to_file()
+    test_archive_recall_after_eviction()
     test_dialogue_memory_persists()
-    print("\n24/24 passed")
+    print("\n25/25 passed")

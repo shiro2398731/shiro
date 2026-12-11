@@ -128,6 +128,31 @@ class DialogueMemory:
                 best, score = text, overlap
         return best
 
+    def recall_archived(self, current: str, max_lines: int = 200) -> str:
+        """Best token-overlap turn from the eviction archive, latest wins."""
+        if not self.archive_path:
+            return ""
+        want = set(tokens(current))
+        path = Path(self.archive_path)
+        if not path.exists() or not want:
+            return ""
+        try:
+            lines = path.read_text(encoding="utf-8",
+                                   errors="replace").splitlines()[-max_lines:]
+        except OSError:
+            return ""
+        best, score = "", 0
+        for line in reversed(lines):
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            text = str(row.get("text", ""))
+            overlap = len(want & set(tokens(text)))
+            if overlap > score:
+                best, score = text, overlap
+        return best
+
     def seed_heard(self, texts) -> int:
         rows = [str(t).strip() for t in texts if str(t).strip()]
         for text in rows:
@@ -153,6 +178,7 @@ class DialogueMemory:
         prior_allowed = tokens(prior)
         prev_allowed = tokens(previous)
         output_allowed = tokens(self.last_output)
+        archive_allowed = tokens(self.recall_archived(self.last_heard))
         self.last_source = "none"
         current_set = set(current_allowed)
         current_supported = current_set & set(language.unigram)
@@ -172,6 +198,7 @@ class DialogueMemory:
                 ("prior", prior_allowed),
                 ("blend", prev_allowed + current_allowed),
                 ("previous", prev_allowed),
+                ("archive", archive_allowed),
                 ("output", output_allowed)):
             if not allowed:
                 continue
