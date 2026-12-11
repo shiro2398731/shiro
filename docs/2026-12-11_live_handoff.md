@@ -101,11 +101,13 @@ snapshot written to `data/exp/`.
 
 ## Test isolation
 
-With P2/P4 live and writing `data/state`/`data/output`, `test_show.py` and
-`test_show_progress.py` can race the live writers and fail intermittently
-(observed 146/147 and 145/147). Running the same suite with live P2/P4 stopped
-gave **147/147**; live processes were restarted afterward and all heartbeats
-returned. This is a test-isolation condition, not a passing-by-retry claim.
+Live P2/P4 write `data/state` while read-only tests inspect it, which previously
+caused intermittent `test_show.py` / `test_show_progress.py` failures.
+`run_suite.py` now holds `data/state/suite.lock`; the production P2 memory
+instance (`respect_suite_lock=True`) skips archive appends while the lock
+exists. A full run with P2/P4 still live then passed **147/147** (312 s);
+`keeper.hold` and `suite.lock` were both removed afterward, and all P1–P4
+heartbeats stayed green.
 
 ## Turn correlation
 
