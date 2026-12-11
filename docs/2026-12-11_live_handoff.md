@@ -499,3 +499,9 @@ recall showed action_changed=false. Memory->action remains unproven.
 With `SHIRO_AUTONOMY=1` and no input, a recall can emit a spontaneous line
 from the recalled trace: live `memory_spontaneous=2`, outputs `想我了吗`
 and `妈在`. This is replay/recall, not novel generation, and is off by default.
+
+## Memory recombination (r131)
+
+Autonomy recall now tries `DialogueMemory.recombine()` over two remembered
+texts before replay. Live output was fragmentary (`开心`), not semantic
+composition. This is a mechanism demo, not expressive quality.

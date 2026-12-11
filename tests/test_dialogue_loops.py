@@ -384,6 +384,16 @@ def test_reinforce_updates_salience():
     print("       recall consequence reinforces salience:", n)
 
 
+def test_recombine_two_memories():
+    mem = DialogueMemory(capacity=4)
+    mem.anchor("妈妈抱抱", "heard")
+    mem.anchor("时间到了", "heard")
+    got = mem.recombine()
+    assert got
+    assert got != "妈妈抱抱" and got != "时间到了"
+    print("       recombined:", got)
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -434,5 +444,6 @@ if __name__ == "__main__":
     test_consolidation_trace_from_evictions()
     test_low_salience_evicted_before_high()
     test_reinforce_updates_salience()
+    test_recombine_two_memories()
     test_dialogue_memory_persists()
-    print("\n34/34 passed")
+    print("\n35/35 passed")

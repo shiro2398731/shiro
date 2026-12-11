@@ -151,6 +151,25 @@ class DialogueMemory:
                     count += 1
         return count
 
+    def recombine(self) -> str:
+        """Recombine fragments from two remembered texts (no LLM)."""
+        rows = []
+        for source in (self.anchors, self.consolidated, self.turns):
+            for row in source:
+                text = str(row.get("text", ""))
+                if len(text) >= 2:
+                    rows.append(text)
+        if len(rows) < 2:
+            return ""
+        rows = sorted(rows, key=lambda t: -len(t))[:2]
+        left = tokens(rows[0])[:2]
+        right = tokens(rows[1])[:2]
+        merged = []
+        for token in left + right:
+            if token not in merged:
+                merged.append(token)
+        return clean_candidate("".join(merged), min_tokens=2) or ""
+
     def _append(self, row: dict) -> None:
         row = dict(row)
         row.setdefault("t", datetime.now(timezone.utc).isoformat())
