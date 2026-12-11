@@ -540,3 +540,9 @@ The intermittent test_show_progress failure was a GBK stdout UnicodeEncodeError
 on the ✓ character, not a live-file race. `run_suite.py` now passes
 PYTHONIOENCODING=utf-8 and PYTHONUTF8=1 to every test subprocess.
 Result: 149/149, 0 failed, 284 s.
+
+## Containment novelty guard (r137)
+
+Recombination now rejects a candidate if it contains any historical
+output:memory text (not just exact equality). Old 开心系 repeats are filtered;
+current r137 produced distinct 饭吃了吗 / 妈妈在吗.

@@ -405,6 +405,18 @@ def test_recombine_avoids_repeat():
     print("       recombination avoids repeat:", first, "->", second)
 
 
+def test_recombine_avoids_historical_memory_outputs():
+    mem = DialogueMemory(capacity=8)
+    mem.anchor("妈妈抱抱", "heard")
+    mem.anchor("时间到了", "heard")
+    mem.anchor("我们回家", "heard")
+    mem.spoke("开心", context={"provenance": "output:memory"})
+    for _ in range(4):
+        got = mem.recombine()
+        assert got and "开心" not in got
+    print("       historical memory fragments excluded")
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -457,5 +469,6 @@ if __name__ == "__main__":
     test_reinforce_updates_salience()
     test_recombine_two_memories()
     test_recombine_avoids_repeat()
+    test_recombine_avoids_historical_memory_outputs()
     test_dialogue_memory_persists()
-    print("\n36/36 passed")
+    print("\n37/37 passed")

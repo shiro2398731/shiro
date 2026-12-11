@@ -157,6 +157,12 @@ class DialogueMemory:
         `avoid` prevents recent self-outputs from repeating forever.
         """
         banned = {avoid} if isinstance(avoid, str) else set(avoid or ())
+        for row in self.turns:
+            if (row.get("role") == "said"
+                    and str(row.get("provenance", "")).endswith(":memory")):
+                text = str(row.get("text", ""))
+                if text:
+                    banned.add(text)
         rows = []
         for source in (self.anchors, self.consolidated, self.turns):
             for row in source:
@@ -181,7 +187,9 @@ class DialogueMemory:
                 if token not in merged:
                     merged.append(token)
             candidate = clean_candidate("".join(merged), min_tokens=2) or ""
-            if candidate and candidate not in banned:
+            if candidate and not any(
+                    b and (b in candidate or candidate in b)
+                    for b in banned):
                 return candidate
         return ""
 
