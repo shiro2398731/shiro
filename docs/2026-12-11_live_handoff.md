@@ -436,3 +436,9 @@ not semantic summarization; old traces with salience=0 are arbitrary.
 Live with threshold 0.95:
 `今天天气` urgency 0.8 -> withheld; `你在吗？` urgency 1.0 -> response.
 Default remains off; this is an opt-in mode, not yet the product default.
+
+## No-input recall (r120)
+
+Every ~30 s without fresh input, one anchor/consolidated trace is injected
+into L5 `thoughts` as a `recall` atom. This does not generate a reply.
+Live: recalls=2; last_recall is now persisted in status.

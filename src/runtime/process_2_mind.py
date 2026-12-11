@@ -67,7 +67,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r118"
+P2_BUILD = "2026-12-11-r120"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -331,6 +331,8 @@ def main() -> int:
                 "semantic_available": bool(semantic and semantic.available),
                 "semantic_calls": (semantic.calls if semantic else 0),
                 "semantic_failures": (semantic.failures if semantic else 0),
+                "recalls": recalls["n"],
+                "last_recall": status.get("last_recall", ""),
                 "autonomy": autonomy,
                 "last_urgency": status.get("last_urgency"),
                 "shadow_sources": dict(shadow_sources),
@@ -516,6 +518,8 @@ def main() -> int:
     # 预测与计分在 Stream.step() 内完成，下游只读增益。
 
     running = {"flag": True}
+    last_recall = {"t": 0.0}
+    recalls = {"n": 0}
 
     def on_surprise(topic, obj):
         state["surprise"] = obj.s_t
@@ -894,6 +898,7 @@ def main() -> int:
     try:
         while running["flag"]:
             if CONTINUOUS:
+                got = False
                 # 2026-11-17：她一直在走。不等事件，每步之后由她自己的状态决定停多久。
                 # 事件只是把 pause 压短（fresh.set() 让 wait(0) 立刻返回），不改变「她一直在跑」。
                 _pause = self_pace()
@@ -950,6 +955,24 @@ def main() -> int:
             _prev_ign = int(stream.workspace.total_ignitions)
             _exp_pre = experience_snapshot(stream)
             ev = stream.step()
+            if (not got and time.monotonic() - last_recall["t"] >= 30.0):
+                pool = (list(dialogue_memory.anchors)
+                        + list(dialogue_memory.consolidated))
+                if pool:
+                    import zlib
+                    picked = pool[(stream._step_count + recalls["n"])
+                                  % len(pool)]
+                    text = str(picked.get("text", ""))
+                    if text:
+                        key = zlib.crc32(text.encode("utf-8")) & 0x7FFFFFFF
+                        stream.thoughts.ingest(
+                            "recall", (int(key),), stream._step_count, 1.0)
+                        recalls["n"] += 1
+                        last_recall["t"] = time.monotonic()
+                        status["last_recall"] = text[:80]
+                        print(f"[P2] memory recall -> thoughts: {text[:40]!r}",
+                              flush=True)
+                        _save_status()
             try:
                 _tension = float(stream.drive.summary().get("sum", 0.0))
                 if _tension > 0.1:
