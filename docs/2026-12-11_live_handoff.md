@@ -596,3 +596,10 @@ errors=0. Archive retrieval still token-overlap, not semantic.
 
 When last_heard is empty, archive recall now queries the latest anchor
 instead of a hardcoded 妈妈. Live: archive_recalls=2, errors=0.
+
+## Single-instance P2 lock (r146)
+
+P2 takes an exclusive OS lock on data/state/p2.lock at startup.
+A duplicate process prints `another instance holds p2.lock; exiting` and
+returns without opening the bus or writing status. This prevents old/new
+P2 instances from mixing outputs.

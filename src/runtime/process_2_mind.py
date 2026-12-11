@@ -67,7 +67,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r145"
+P2_BUILD = "2026-12-11-r146"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -221,8 +221,46 @@ class L5Runner:
         return True
 
 
+_P2_LOCK = None
+
+
+def _acquire_instance_lock():
+    """Windows single-instance lock; second P2 exits instead of double-writing."""
+    global _P2_LOCK
+    path = Path("data/state/p2.lock")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        fh = open(path, "a+", encoding="utf-8")
+        fh.seek(0, 2)
+        if fh.tell() == 0:
+            fh.write("0")
+            fh.flush()
+        fh.seek(0)
+        try:
+            import msvcrt
+            msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+        except ImportError:
+            import fcntl
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        try:
+            fh.close()
+        except Exception:  # noqa: BLE001
+            pass
+        return None
+    fh.seek(0)
+    fh.truncate()
+    fh.write(str(_os.getpid()))
+    fh.flush()
+    _P2_LOCK = fh
+    return fh
+
+
 def main() -> int:
     global _CURRENT_BUS
+    if _acquire_instance_lock() is None:
+        print("[P2] another instance holds p2.lock; exiting", flush=True)
+        return 0
     log_dir = Path("data/logs")
     log_dir.mkdir(parents=True, exist_ok=True)
 
