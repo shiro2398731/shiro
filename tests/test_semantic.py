@@ -81,10 +81,38 @@ def test_memory_pipeline_is_two_operator_composition():
     print("       memory pipeline is retrieve->match composition")
 
 
+def test_memory_pipeline_is_three_operator_composition():
+    from src.L5_cognition.framework.composition import compose, CompositionRunner
+    from src.L5_cognition.framework.executor import OperatorExecutor
+    from src.L5_cognition.framework.state import InfoState
+    from src.L5_cognition.operators import OperatorClass, OperatorRecord
+    hot = OperatorRecord(
+        OperatorClass.CONSOLIDATE, "retrieve_hot",
+        "target", "none", "workspace", "online")
+    archive = OperatorRecord(
+        OperatorClass.CONSOLIDATE, "retrieve_archive",
+        "target", "none", "workspace", "online")
+    match = OperatorRecord(
+        OperatorClass.ASSOCIATE, "match_pool",
+        "target", "similarity", "workspace", "online")
+    ex = OperatorExecutor(
+        memory_pool_provider=lambda prompt: {
+            "current": prompt, "pool": [{"source": "hot", "text": "好呀"}]},
+        memory_archive_provider=lambda data: data,
+        memory_matcher=lambda data: data["pool"][0]["text"])
+    res = CompositionRunner(ex).run(
+        compose("mem", [hot, archive, match], edges=((0, 1), (1, 2))),
+        [InfoState(content="来吗", handle="p")])
+    assert res.ok
+    assert res.results[-1].state.content == "好呀"
+    print("       memory pipeline is hot->archive->match")
+
+
 if __name__ == "__main__":
     test_unavailable_without_key()
     test_enabled_with_key_but_no_call_without_key()
     test_semantic_operator_composition()
     test_memory_candidate_is_operator_composition()
     test_memory_pipeline_is_two_operator_composition()
-    print("\n5/5 passed")
+    test_memory_pipeline_is_three_operator_composition()
+    print("\n6/6 passed")

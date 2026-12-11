@@ -323,3 +323,15 @@ CONSOLIDATE retrieve_pool -> ASSOCIATE match_pool
 The pool provider still wraps DialogueMemory recall, but retrieval and matching
 are now separate operator steps. Live local path:
 `妈妈在吗 -> 妈妈在呀，小灯想你了。` source=associate, 17.9 ms.
+
+## Three-step memory composition (r107)
+
+```text
+CONSOLIDATE retrieve_hot
+→ CONSOLIDATE retrieve_archive
+→ ASSOCIATE match_pool
+```
+
+Source priority is explicit in `match_pool`, not pool insertion order. Local live:
+`妈妈在吗 -> 妈妈在呀，小灯想你了。` source=associate. Providers still wrap
+legacy recall; the stages and contracts are operator-level.

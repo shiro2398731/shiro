@@ -247,9 +247,9 @@ class DialogueMemory:
             return False
         return True
 
-    def build_candidate_pool(self, language: LanguageLearner, rng,
-                             max_tokens: int = 4) -> dict:
-        """CONSOLIDATE retrieve: collect proposals, do not choose."""
+    def build_hot_pool(self, language: LanguageLearner, rng,
+                       max_tokens: int = 4) -> dict:
+        """CONSOLIDATE retrieve_hot: hot-memory proposals only."""
         current = self.last_heard
         previous = self.previous_heard()
         prior = self.recall_prior(current)
@@ -257,7 +257,6 @@ class DialogueMemory:
         prior_allowed = tokens(prior)
         prev_allowed = tokens(previous)
         output_allowed = tokens(self.last_output)
-        archive_allowed = tokens(self.recall_archived(current))
         supported = set(current_allowed) & set(language.unigram)
         pool = []
 
@@ -267,14 +266,10 @@ class DialogueMemory:
                 pool.append({"source": source, "text": text})
 
         add("associate", self.associate(current))
-        add("associate_archive", self.associate_archived(current))
-        for label, phrase in (
-                ("prior_phrase", prior),
-                ("archive_phrase", self.recall_archived(current))):
-            cleaned = clean_candidate(phrase)
-            overlap = (set(tokens(cleaned)) & set(tokens(current))) - STOP_TOKENS
-            if cleaned and overlap and not current.startswith(cleaned):
-                pool.append({"source": label, "text": cleaned})
+        cleaned = clean_candidate(prior)
+        overlap = (set(tokens(cleaned)) & set(tokens(current))) - STOP_TOKENS
+        if cleaned and overlap and not current.startswith(cleaned):
+            pool.append({"source": "prior_phrase", "text": cleaned})
         add("leading", sample_leading(language, rng, current, 2))
         if supported:
             add("prefix", "".join(tokens(current)[:2]))
@@ -283,7 +278,6 @@ class DialogueMemory:
                 ("prior", prior_allowed),
                 ("blend", prev_allowed + current_allowed),
                 ("previous", prev_allowed),
-                ("archive", archive_allowed),
                 ("output", output_allowed)):
             if not allowed:
                 continue
@@ -293,12 +287,56 @@ class DialogueMemory:
             add("language_sample", language.sample(rng, max_tokens))
         return {"current": current, "pool": pool}
 
+    def merge_archive_pool(self, data: dict, language: LanguageLearner,
+                           rng, max_tokens: int = 4) -> dict:
+        """CONSOLIDATE retrieve_archive: add archive proposals."""
+        current = str(data.get("current", ""))
+        pool = list(data.get("pool") or [])
+        archive_text = self.recall_archived(current)
+        add = lambda source, text: pool.append(
+            {"source": source, "text": clean_candidate(text)}
+        ) if clean_candidate(text) else None
+        add("associate_archive", self.associate_archived(current))
+        cleaned = clean_candidate(archive_text)
+        overlap = (set(tokens(cleaned)) & set(tokens(current))) - STOP_TOKENS
+        if cleaned and overlap and not current.startswith(cleaned):
+            pool.append({"source": "archive_phrase", "text": cleaned})
+        archive_allowed = tokens(archive_text)
+        if archive_allowed:
+            for _ in range(3):
+                add("archive",
+                    language.sample_tokens(archive_allowed, rng, max_tokens))
+        return {"current": current, "pool": pool}
+
+    def build_candidate_pool(self, language: LanguageLearner, rng,
+                             max_tokens: int = 4) -> dict:
+        hot = self.build_hot_pool(language, rng, max_tokens)
+        return self.merge_archive_pool(hot, language, rng, max_tokens)
+
     def select_candidate_pool(self, data: dict,
                               language: LanguageLearner) -> str | None:
         """ASSOCIATE/GENERATE match: choose the first acceptable proposal."""
         self.last_source = "none"
         current = str(data.get("current", ""))
-        for row in data.get("pool") or []:
+        priority = {
+            "associate": 0,
+            "associate_archive": 1,
+            "prior_phrase": 2,
+            "archive_phrase": 3,
+            "leading": 4,
+            "prefix": 5,
+            "current": 6,
+            "prior": 7,
+            "blend": 8,
+            "previous": 9,
+            "archive": 10,
+            "output": 11,
+            "language_sample": 12,
+        }
+        rows = sorted(
+            (r for r in (data.get("pool") or []) if isinstance(r, dict)),
+            key=lambda r: priority.get(str(r.get("source", "")), 99))
+        for row in rows:
             source = str(row.get("source", ""))
             text = clean_candidate(str(row.get("text", "")))
             if not self._acceptable(text, current, language):

@@ -82,7 +82,8 @@ class OperatorExecutor:
                  semantic_generator=None,
                  memory_candidate_provider=None,
                  memory_pool_provider=None,
-                 memory_matcher=None):
+                 memory_matcher=None,
+                 memory_archive_provider=None):
         self.store = store or EpisodicStore()
         self.contracts = contracts or default_registry()
         self.strict_contracts = bool(strict_contracts)
@@ -90,6 +91,7 @@ class OperatorExecutor:
         self.memory_candidate_provider = memory_candidate_provider
         self.memory_pool_provider = memory_pool_provider
         self.memory_matcher = memory_matcher
+        self.memory_archive_provider = memory_archive_provider
 
     def execute(self, record: OperatorRecord,
                 inputs: Sequence[InfoState],
@@ -295,13 +297,23 @@ class OperatorExecutor:
                 return self._unsupported(record, state, "missing_episode")
             state = got
             state.destination = Destination.WORKSPACE
-        elif record.operation == "retrieve_pool":
+        elif record.operation in ("retrieve_pool", "retrieve_hot"):
             if self.memory_pool_provider is None:
                 return self._unsupported(record, state,
                                          "no_memory_pool_provider")
             data = self.memory_pool_provider(str(state.content))
             if not isinstance(data, dict):
                 return self._unsupported(record, state, "invalid_memory_pool")
+            state.content = data
+            state.provenance = "retrieved"
+            state.destination = Destination.WORKSPACE
+        elif record.operation == "retrieve_archive":
+            if self.memory_archive_provider is None:
+                return self._unsupported(record, state,
+                                         "no_memory_archive_provider")
+            data = self.memory_archive_provider(state.content)
+            if not isinstance(data, dict):
+                return self._unsupported(record, state, "invalid_archive_pool")
             state.content = data
             state.provenance = "retrieved"
             state.destination = Destination.WORKSPACE

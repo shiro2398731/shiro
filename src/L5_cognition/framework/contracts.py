@@ -229,6 +229,18 @@ def default_registry() -> ContractRegistry:
         produces="workspace", pre=lambda xs, r: len(xs) == 1,
         post=_pool_retrieved))
     reg.register(TransitionContract(
+        OperatorClass.CONSOLIDATE, "retrieve_hot", min_inputs=1, max_inputs=1,
+        requires=("one prompt state",), ensures=("candidate pool dict",),
+        failures=("no provider or invalid pool",), idempotent=False,
+        produces="workspace", pre=lambda xs, r: len(xs) == 1,
+        post=_pool_retrieved))
+    reg.register(TransitionContract(
+        OperatorClass.CONSOLIDATE, "retrieve_archive", min_inputs=1, max_inputs=1,
+        requires=("one candidate pool",), ensures=("merged pool dict",),
+        failures=("no provider or invalid pool",), idempotent=False,
+        produces="workspace", pre=lambda xs, r: len(xs) == 1,
+        post=_pool_retrieved))
+    reg.register(TransitionContract(
         OperatorClass.ASSOCIATE, "match_pool", min_inputs=1, max_inputs=1,
         requires=("one candidate pool",), ensures=("selected text",),
         failures=("no matcher or empty match",), idempotent=False,

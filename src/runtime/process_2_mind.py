@@ -65,7 +65,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r105"
+P2_BUILD = "2026-12-11-r107"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -659,22 +659,28 @@ def main() -> int:
             with dialogue_lock:
                 try:
                     retrieve_record = OperatorRecord(
-                        OperatorClass.CONSOLIDATE, "retrieve_pool",
+                        OperatorClass.CONSOLIDATE, "retrieve_hot",
+                        "target", "none", "workspace", "online")
+                    archive_record = OperatorRecord(
+                        OperatorClass.CONSOLIDATE, "retrieve_archive",
                         "target", "none", "workspace", "online")
                     match_record = OperatorRecord(
                         OperatorClass.ASSOCIATE, "match_pool",
                         "target", "similarity", "workspace", "online")
                     mem_executor = OperatorExecutor(
                         memory_pool_provider=lambda prompt:
-                        dialogue_memory.build_candidate_pool(
+                        dialogue_memory.build_hot_pool(
                             cognitive.language, cognitive.rng),
+                        memory_archive_provider=lambda data:
+                        dialogue_memory.merge_archive_pool(
+                            data, cognitive.language, cognitive.rng),
                         memory_matcher=lambda data:
                         dialogue_memory.select_candidate_pool(
                             data, cognitive.language))
                     mem_result = CompositionRunner(mem_executor).run(
                         compose("memory_pipeline",
-                                [retrieve_record, match_record],
-                                edges=((0, 1),)),
+                                [retrieve_record, archive_record, match_record],
+                                edges=((0, 1), (1, 2))),
                         [InfoState(content=text, handle="memory:prompt")])
                     candidate = None
                     if mem_result.ok and mem_result.results:
