@@ -493,3 +493,9 @@ causal proof: normal dynamics also change actions.
 Baseline action-change rate over ordinary ticks: 0.5. The earlier
 recall leave->hold was therefore not evidence of causal coupling; a later
 recall showed action_changed=false. Memory->action remains unproven.
+
+## Memory-initiated output under autonomy (r130)
+
+With `SHIRO_AUTONOMY=1` and no input, a recall can emit a spontaneous line
+from the recalled trace: live `memory_spontaneous=2`, outputs `想我了吗`
+and `妈在`. This is replay/recall, not novel generation, and is off by default.

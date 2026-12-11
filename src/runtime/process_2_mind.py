@@ -67,7 +67,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r129"
+P2_BUILD = "2026-12-11-r130"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -332,6 +332,7 @@ def main() -> int:
                 "semantic_calls": (semantic.calls if semantic else 0),
                 "semantic_failures": (semantic.failures if semantic else 0),
                 "recalls": recalls["n"],
+                "memory_spontaneous": memory_spontaneous["n"],
                 "last_recall": status.get("last_recall", ""),
                 "last_recall_effect": status.get("last_recall_effect", {}),
                 "recall_step_effect": status.get("recall_step_effect", {}),
@@ -527,6 +528,7 @@ def main() -> int:
     recall_probe = {"pending": False, "before": {}}
     action_stats = {"ticks": 0, "changes": 0}
     last_action = {"value": None}
+    memory_spontaneous = {"n": 0}
 
     def on_surprise(topic, obj):
         state["surprise"] = obj.s_t
@@ -1025,6 +1027,21 @@ def main() -> int:
                               f"atoms={before_atoms}->{after_atoms} "
                               f"act={status['last_recall_effect']['activation']}",
                               flush=True)
+                        if autonomy:
+                            mem_text = clean_candidate(
+                                str(text).split(" / ")[0], min_tokens=2)
+                            if mem_text:
+                                ready = output_gate.offer(
+                                    mem_text, time.monotonic(),
+                                    priority=False)
+                                if ready:
+                                    memory_spontaneous["n"] += 1
+                                    _submit_candidate(
+                                        ready, origin="memory")
+                                    framework_output.tick()
+                                    _publish_framework_result()
+                                    print("[P2] memory spontaneous: "
+                                          f"{ready!r}", flush=True)
                         _save_status()
             try:
                 _tension = float(stream.drive.summary().get("sum", 0.0))
