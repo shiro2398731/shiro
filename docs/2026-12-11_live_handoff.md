@@ -105,6 +105,22 @@ Live run with empty input, a 120×`超长` line, and `#probe#边界探针`:
 P2 stayed up, `output_errors=0`; the long line is now capped at 500 chars (`input_truncated` counts it) and produced a truncated candidate
 and the probe input wrote no dialogue/language state.
 
+## Layer state
+
+`dialogue_status.json` now exposes a compact L3/L4/L8 view:
+
+```json
+"layer_state": {
+  "viability": {"n": 2312, "frac_below": 0.97, "median_ratio": 0.65},
+  "tensions": {"n": 1316, "max": 38.4, "sum": 5618.5},
+  "identity_edges": 0,
+  "recall_strength": 0.0
+}
+```
+
+`identity_edges=0` means L8 has not formed identity structure in this run; it is
+reported, not hidden.
+
 ## Restart recovery
 
 P2 restarted at build r75: `dialogue resumed: turns=256`, `evicted=175`,

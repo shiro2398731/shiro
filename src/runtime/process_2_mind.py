@@ -60,7 +60,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r78"
+P2_BUILD = "2026-12-11-r80"
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
 
@@ -245,6 +245,18 @@ def main() -> int:
     _status_path = Path("data/state/dialogue_status.json")
     status = {"last_candidate": None, "last_ready": None}
 
+    def _layer_state() -> dict:
+        try:
+            s = stream.stream_state()
+            return {
+                "viability": s.get("viability"),
+                "tensions": s.get("tensions"),
+                "identity_edges": s.get("identity"),
+                "recall_strength": s.get("recall_strength"),
+            }
+        except (AttributeError, TypeError, ValueError):
+            return {}
+
     def _save_status() -> None:
         try:
             _status_path.parent.mkdir(parents=True, exist_ok=True)
@@ -263,6 +275,7 @@ def main() -> int:
                 "input_truncated": input_truncated["n"],
                 "archive_bytes": (_dialogue_archive.stat().st_size
                                   if _dialogue_archive.exists() else 0),
+                "layer_state": _layer_state(),
                 "clock_events": clock_events["n"],
                 "spontaneous": spontaneous["n"],
                 "output_errors": output_errors["n"],
