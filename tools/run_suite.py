@@ -69,7 +69,9 @@ def main() -> int:
                 out = subprocess.run(
                     [str(PY), str(f)], cwd=str(ROOT),
                     capture_output=True, text=True, encoding="utf-8",
-                    errors="replace", timeout=PER_TEST_TIMEOUT_S)
+                    errors="replace", timeout=PER_TEST_TIMEOUT_S,
+                    env={**os.environ, "PYTHONIOENCODING": "utf-8",
+                         "PYTHONUTF8": "1"})
                 rc, so, se = out.returncode, out.stdout, out.stderr
             except subprocess.TimeoutExpired as e:
                 rc, so, se = 124, (e.stdout or ""), (e.stderr or "") + "\nTIMEOUT"

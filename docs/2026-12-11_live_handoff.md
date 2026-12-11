@@ -533,3 +533,10 @@ Negative result: the trigger is too rare in current dynamics.
 Autonomous memory output now avoids the last five self-outputs. A pre-restart
 old process had repeated 开心妈; the current r135 process produced three
 distinct fragments (开心妈 / 开心 / 开心安呀). This is anti-looping, not quality.
+
+## Full-suite encoding fix (r135)
+
+The intermittent test_show_progress failure was a GBK stdout UnicodeEncodeError
+on the ✓ character, not a live-file race. `run_suite.py` now passes
+PYTHONIOENCODING=utf-8 and PYTHONUTF8=1 to every test subprocess.
+Result: 149/149, 0 failed, 284 s.
