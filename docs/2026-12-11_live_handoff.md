@@ -386,3 +386,16 @@ The first real heard turn is anchored outside the 256-turn hot window:
 `anchors` are persisted with dialogue memory, included first in the candidate
 pool (`source=anchor`), and survive eviction. This only protects the first
 interaction; salience-based anchoring/consolidation is still missing.
+
+## Salience anchoring (r113)
+
+A turn is anchored when it hits explainable high-salience terms (记住/答应/约定/
+名字/生日/第一次...), not only the first turn. Live:
+
+```text
+anchors=1: 妈妈在吗
++ 记住我们的约定 -> anchors=2
+今天天气 -> anchors stays 2
+```
+
+This is still a hand-authored salience rule, not learned salience.

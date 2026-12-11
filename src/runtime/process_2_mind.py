@@ -48,6 +48,7 @@ from src.common.types import (StreamState, StateVector, SurpriseSignal,
 from src.L5_cognition.stream import Stream
 from src.L5_cognition.cognitive_cycle import CognitiveCycle
 from src.L5_cognition.framework.events import CognitiveEvent, EventSource
+from src.L5_cognition.framework.salience import salience
 from src.L5_cognition.semantic import SemanticResponder
 from src.L5_cognition.framework.runtime import CognitiveRuntime
 from src.L5_cognition.framework.composition import compose, CompositionRunner
@@ -65,7 +66,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r112"
+P2_BUILD = "2026-12-11-r113"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -630,7 +631,8 @@ def main() -> int:
                     dialogue_memory.last_heard = text
                 else:
                     dialogue_memory.heard(text)
-                    if not dialogue_memory.anchors:
+                    score, _hits = salience(text)
+                    if not dialogue_memory.anchors or score >= 2:
                         dialogue_memory.anchor(text, "heard")
                     _save_dialogue()
                 output_gate.cancel_pending()

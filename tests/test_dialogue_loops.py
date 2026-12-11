@@ -313,6 +313,14 @@ def test_anchor_survives_eviction_and_reload():
     print("       anchor survives eviction/reload")
 
 
+def test_salience_anchors_high_value_turn():
+    from src.L5_cognition.framework.salience import salience
+    score, hits = salience("记住我们的约定")
+    assert score >= 2 and "记住" in hits
+    assert salience("今天天气")[0] == 0
+    print("       salience anchors high-value turn")
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -357,5 +365,6 @@ if __name__ == "__main__":
     test_associative_memory_prefers_learned_pair()
     test_archive_associative_pair()
     test_anchor_survives_eviction_and_reload()
+    test_salience_anchors_high_value_turn()
     test_dialogue_memory_persists()
-    print("\n28/28 passed")
+    print("\n29/29 passed")
