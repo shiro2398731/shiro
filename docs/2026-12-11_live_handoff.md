@@ -406,3 +406,15 @@ This is still a hand-authored salience rule, not learned salience.
 Existing archives are backfilled on load. Live: 112 indexed tokens, 11 KB.
 This lets recall reach rows older than the last-200-line scan; it is still
 token retrieval, not a semantic summary.
+
+## Contextual trace encoding (r116)
+
+New heard/said rows carry session, turn, salience, provenance and timestamp.
+Live row for `记住我们的约定`:
+
+```json
+{"role":"heard","text":"记住我们的约定","session":"29f5337d",
+ "turn":1,"salience":4,"provenance":"perception"}
+```
+
+Old rows without context remain; this is encode-time context, not consolidation.

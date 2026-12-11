@@ -341,6 +341,19 @@ def test_archive_index_reaches_beyond_recent_lines():
     print("       archive index reaches old row:", got)
 
 
+def test_contextual_trace_fields():
+    mem = DialogueMemory()
+    mem.heard("记住约定", context={
+        "session": "s1", "turn": 3, "salience": 2,
+        "provenance": "perception"})
+    row = mem.turns[-1]
+    assert row["session"] == "s1" and row["turn"] == 3
+    assert row["salience"] == 2 and row["provenance"] == "perception"
+    assert "t" in row
+    print("       contextual trace fields:", {k: row[k] for k in
+                                              ("session", "turn", "salience")})
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -387,5 +400,6 @@ if __name__ == "__main__":
     test_anchor_survives_eviction_and_reload()
     test_salience_anchors_high_value_turn()
     test_archive_index_reaches_beyond_recent_lines()
+    test_contextual_trace_fields()
     test_dialogue_memory_persists()
-    print("\n30/30 passed")
+    print("\n31/31 passed")

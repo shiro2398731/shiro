@@ -66,7 +66,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r115"
+P2_BUILD = "2026-12-11-r116"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -576,7 +576,12 @@ def main() -> int:
                 return
             pending_output_id["value"] = event.event_id
             if remember:
-                dialogue_memory.spoke(candidate)
+                dialogue_memory.spoke(candidate, context={
+                    "session": P2_SESSION,
+                    "turn": turn_seq["n"],
+                    "salience": salience(candidate)[0],
+                    "provenance": f"output:{output_origin['value']}",
+                })
                 _save_dialogue()
             _save_status()
     def _publish_framework_result() -> None:
@@ -634,8 +639,13 @@ def main() -> int:
                     # candidate stage see the current probe prompt.
                     dialogue_memory.last_heard = text
                 else:
-                    dialogue_memory.heard(text)
                     score, _hits = salience(text)
+                    dialogue_memory.heard(text, context={
+                        "session": P2_SESSION,
+                        "turn": turn_seq["n"],
+                        "salience": score,
+                        "provenance": "perception",
+                    })
                     if not dialogue_memory.anchors or score >= 2:
                         dialogue_memory.anchor(text, "heard")
                     _save_dialogue()

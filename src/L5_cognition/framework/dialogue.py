@@ -5,6 +5,7 @@ import copy
 import json
 from collections import deque
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 
 from src.L6_expression.learned import LanguageLearner, tokens
@@ -112,6 +113,8 @@ class DialogueMemory:
         self.anchors.append({"role": str(role), "text": text})
 
     def _append(self, row: dict) -> None:
+        row = dict(row)
+        row.setdefault("t", datetime.now(timezone.utc).isoformat())
         if len(self.turns) >= self.capacity:
             old = self.turns.popleft()
             self.evicted += 1
@@ -131,15 +134,19 @@ class DialogueMemory:
                     pass
         self.turns.append(row)
 
-    def heard(self, text: str) -> None:
+    def heard(self, text: str, context: dict | None = None) -> None:
         self.last_heard = str(text or "").strip()
         if self.last_heard:
-            self._append({"role": "heard", "text": self.last_heard})
+            row = {"role": "heard", "text": self.last_heard}
+            row.update(context or {})
+            self._append(row)
 
-    def spoke(self, text: str) -> None:
+    def spoke(self, text: str, context: dict | None = None) -> None:
         self.last_output = str(text or "").strip()
         if self.last_output:
-            self._append({"role": "said", "text": self.last_output})
+            row = {"role": "said", "text": self.last_output}
+            row.update(context or {})
+            self._append(row)
 
     def previous_heard(self) -> str:
         rows = [str(r.get("text", "")) for r in self.turns
