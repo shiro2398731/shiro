@@ -105,7 +105,12 @@ Live run with empty input, a 120×`超长` line, and `#probe#边界探针`:
 P2 stayed up, `output_errors=0`; the long line is now capped at 500 chars (`input_truncated` counts it) and produced a truncated candidate
 and the probe input wrote no dialogue/language state.
 
-## Event-source liveness
+## Restart recovery
+
+P2 restarted at build r75: `dialogue resumed: turns=256`, `evicted=175`,
+archive 5533 bytes; next input `晚上好` produced `晚安` at 93.65 ms with
+`output_errors=0`. The eviction archive is on disk, not just in memory.
+
 `dialogue_status.json` now carries `shadow_sources`, counted over the live run.
 Observed sample:
 
