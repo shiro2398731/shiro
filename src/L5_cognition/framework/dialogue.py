@@ -78,16 +78,25 @@ class DialogueMemory:
     last_heard: str = ""
     last_output: str = ""
     last_source: str = ""
+    evicted: int = 0
+    evicted_rows: deque = field(default_factory=lambda: deque(maxlen=64))
+
+    def _append(self, row: dict) -> None:
+        if len(self.turns) >= self.capacity:
+            old = self.turns.popleft()
+            self.evicted += 1
+            self.evicted_rows.append(dict(old))
+        self.turns.append(row)
 
     def heard(self, text: str) -> None:
         self.last_heard = str(text or "").strip()
         if self.last_heard:
-            self.turns.append({"role": "heard", "text": self.last_heard})
+            self._append({"role": "heard", "text": self.last_heard})
 
     def spoke(self, text: str) -> None:
         self.last_output = str(text or "").strip()
         if self.last_output:
-            self.turns.append({"role": "said", "text": self.last_output})
+            self._append({"role": "said", "text": self.last_output})
 
     def previous_heard(self) -> str:
         rows = [str(r.get("text", "")) for r in self.turns
@@ -186,7 +195,9 @@ class DialogueMemory:
     def to_dict(self) -> dict:
         return {"turns": list(self.turns), "last_heard": self.last_heard,
                 "last_output": self.last_output,
-                "last_source": self.last_source}
+                "last_source": self.last_source,
+                "evicted": int(self.evicted),
+                "evicted_rows": list(self.evicted_rows)}
 
     @classmethod
     def from_dict(cls, data: dict) -> "DialogueMemory":
@@ -196,6 +207,9 @@ class DialogueMemory:
         obj.last_heard = str(data.get("last_heard", ""))
         obj.last_output = str(data.get("last_output", ""))
         obj.last_source = str(data.get("last_source", ""))
+        obj.evicted = int(data.get("evicted", 0))
+        obj.evicted_rows = deque(
+            (data.get("evicted_rows") or [])[-64:], maxlen=64)
         return obj
 
     def copy(self) -> "DialogueMemory":

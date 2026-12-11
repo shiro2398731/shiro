@@ -60,7 +60,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r66"
+P2_BUILD = "2026-12-11-r68"
 import src.common.persist as persist
 
 
@@ -257,6 +257,7 @@ def main() -> int:
                 "last_output": dialogue_memory.last_output,
                 "gate_pending": output_gate.pending,
                 "turns": len(dialogue_memory.turns),
+                "evicted": dialogue_memory.evicted,
                 "clock_events": clock_events["n"],
                 "spontaneous": spontaneous["n"],
                 "output_errors": output_errors["n"],

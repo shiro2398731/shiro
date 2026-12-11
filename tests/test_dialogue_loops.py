@@ -230,6 +230,18 @@ def test_new_input_clears_pending():
     print("       new input clears stale pending")
 
 
+def test_memory_eviction_is_observable():
+    mem = DialogueMemory(capacity=2)
+    mem.heard("一")
+    mem.heard("二")
+    mem.heard("三")
+    assert mem.evicted == 1
+    assert mem.evicted_rows[0]["text"] == "一"
+    restored = DialogueMemory.from_dict(mem.to_dict())
+    assert restored.evicted == 1
+    print("       eviction observable:", mem.evicted)
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -268,5 +280,6 @@ if __name__ == "__main__":
     test_prefix_fallback_preserves_leading_token()
     test_memory_keeps_more_than_16_turns()
     test_numeric_candidate_rejected()
+    test_memory_eviction_is_observable()
     test_dialogue_memory_persists()
-    print("\n22/22 passed")
+    print("\n23/23 passed")
