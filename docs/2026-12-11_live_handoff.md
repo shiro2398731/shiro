@@ -453,3 +453,9 @@ No-input recall now records the ThoughtStream atom delta:
 
 So the injected anchor/trace is not only a log line; it changes the thought
 pool. It still does not prove a change in prediction or action.
+
+## Recall step probe (r123)
+
+Next tick after recall: speed 0.39562 -> 0.39773 (delta +0.00211),
+action stayed leave, tension 6142.63 -> 6151.99. The thought pool changed,
+but no action change was observed. Correlation, not causation.

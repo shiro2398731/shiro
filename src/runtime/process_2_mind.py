@@ -67,7 +67,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r122"
+P2_BUILD = "2026-12-11-r123"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -334,6 +334,7 @@ def main() -> int:
                 "recalls": recalls["n"],
                 "last_recall": status.get("last_recall", ""),
                 "last_recall_effect": status.get("last_recall_effect", {}),
+                "recall_step_effect": status.get("recall_step_effect", {}),
                 "autonomy": autonomy,
                 "last_urgency": status.get("last_urgency"),
                 "shadow_sources": dict(shadow_sources),
@@ -521,6 +522,7 @@ def main() -> int:
     running = {"flag": True}
     last_recall = {"t": 0.0}
     recalls = {"n": 0}
+    recall_probe = {"pending": False, "before": {}}
 
     def on_surprise(topic, obj):
         state["surprise"] = obj.s_t
@@ -956,6 +958,23 @@ def main() -> int:
             _prev_ign = int(stream.workspace.total_ignitions)
             _exp_pre = experience_snapshot(stream)
             ev = stream.step()
+            if recall_probe["pending"]:
+                st_after = stream.stream_state()
+                before = dict(recall_probe["before"])
+                status["recall_step_effect"] = {
+                    "before": before,
+                    "after": {
+                        "speed": st_after.get("speed"),
+                        "action": st_after.get("action"),
+                        "tension": st_after.get("tension_now"),
+                    },
+                    "delta_speed": round(
+                        float(st_after.get("speed") or 0.0)
+                        - float(before.get("speed") or 0.0), 5),
+                }
+                recall_probe["pending"] = False
+                recall_probe["before"] = {}
+                _save_status()
             if (not got and time.monotonic() - last_recall["t"] >= 30.0):
                 pool = (list(dialogue_memory.anchors)
                         + list(dialogue_memory.consolidated))
@@ -967,6 +986,13 @@ def main() -> int:
                     if text:
                         key = zlib.crc32(text.encode("utf-8")) & 0x7FFFFFFF
                         before_atoms = len(stream.thoughts.atoms)
+                        before_state = stream.stream_state()
+                        recall_probe["before"] = {
+                            "speed": before_state.get("speed"),
+                            "action": before_state.get("action"),
+                            "tension": before_state.get("tension_now"),
+                        }
+                        recall_probe["pending"] = True
                         atom = stream.thoughts.ingest(
                             "recall", (int(key),), stream._step_count, 1.0)
                         after_atoms = len(stream.thoughts.atoms)
