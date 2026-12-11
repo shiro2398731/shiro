@@ -59,6 +59,47 @@ class ParallelResult:
                 "conflicts": conflicts}
 
 
+def independent_lanes(composition: Composition) -> list[Composition]:
+    """Split a DAG into weakly connected components.
+
+    A composition without explicit edges is a linear chain and is returned
+    unchanged. Components are sorted by their smallest step index.
+    """
+    if not composition.edges:
+        return [composition]
+    n = len(composition.steps)
+    parent = list(range(n))
+
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for a, b in composition.edges:
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            parent[rb] = ra
+
+    groups: dict[int, list[int]] = {}
+    for i in range(n):
+        groups.setdefault(find(i), []).append(i)
+    lanes = []
+    for lane_index, root in enumerate(sorted(groups, key=lambda r: min(groups[r]))):
+        ids = sorted(groups[root])
+        index_of = {old: new for new, old in enumerate(ids)}
+        steps = tuple(composition.steps[i] for i in ids)
+        edges = tuple(
+            (index_of[a], index_of[b])
+            for a, b in composition.edges
+            if a in index_of and b in index_of
+        )
+        lanes.append(Composition(
+            name=f"{composition.name}:lane{lane_index}",
+            steps=steps, edges=edges))
+    return lanes
+
+
 class ParallelCompositionRunner:
     def __init__(self, executor_factory=OperatorExecutor,
                  max_workers: int | None = None):

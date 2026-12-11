@@ -12,7 +12,7 @@ os.chdir(ROOT)
 
 from src.L5_cognition.framework.composition import compose  # noqa: E402
 from src.L5_cognition.framework.parallel import (  # noqa: E402
-    ParallelCompositionRunner,
+    ParallelCompositionRunner, independent_lanes,
 )
 from src.L5_cognition.framework.state import InfoState  # noqa: E402
 from src.L5_cognition.framework.executor import OperatorExecutor  # noqa: E402
@@ -112,6 +112,19 @@ def test_lanes_really_run_concurrently():
     print("       barrier proved two lanes overlap")
 
 
+def test_split_independent_components():
+    c = compose("split", [
+        rec(OperatorClass.TRANSFORM, "recode"),
+        rec(OperatorClass.TRANSFORM, "decompose"),
+        rec(OperatorClass.TRANSFORM, "recode"),
+        rec(OperatorClass.TRANSFORM, "decompose"),
+    ], edges=((0, 1), (2, 3)))
+    lanes = independent_lanes(c)
+    assert len(lanes) == 2
+    assert [len(x.steps) for x in lanes] == [2, 2]
+    print("       split independent components:", [x.name for x in lanes])
+
+
 if __name__ == "__main__":
     test_two_lanes_run_independently()
     test_lane_failure_is_isolated()
@@ -119,4 +132,5 @@ if __name__ == "__main__":
     test_disjoint_lane_stores_merge()
     test_same_handle_merge_is_conflict()
     test_lanes_really_run_concurrently()
-    print("\n6/6 passed")
+    test_split_independent_components()
+    print("\n7/7 passed")

@@ -20,7 +20,7 @@ Rules:
   overwritten;
 - a shared-state fork/join inside a lane is still not implemented.
 
-Tests: `tests/test_parallel_composition.py` 6/6, including a barrier test that proves two lanes overlap (serial execution would break the barrier).
+`independent_lanes()` splits a DAG into weakly connected components (components sorted by smallest step index); a composition without edges is treated as one linear chain. Tests: `tests/test_parallel_composition.py` 7/7, including a barrier test that proves two lanes overlap (serial execution would break the barrier).
 
 ## 1b. Merge semantics
 
