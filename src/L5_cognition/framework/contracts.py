@@ -162,6 +162,12 @@ def _decayed(inputs, result):
             and int(result.state.meta.get("decayed", 0)) >= 0)
 
 
+def _consolidated(inputs, result):
+    return (result is not None
+            and result.state.provenance == "consolidated"
+            and "consolidated" in result.state.meta)
+
+
 def _generated_marked(inputs, result):
     return (result is not None and result.state.provenance == "generated"
             and isinstance(result.state.content, dict))
@@ -245,6 +251,11 @@ def default_registry() -> ContractRegistry:
         requires=("one turn state",), ensures=("anchored marker",),
         failures=("no anchor provider",), idempotent=True, produces="long_term",
         pre=lambda xs, r: len(xs) == 1, post=_anchored_turn))
+    reg.register(TransitionContract(
+        OperatorClass.CONSOLIDATE, "consolidate_pending", min_inputs=1, max_inputs=1,
+        requires=("one state",), ensures=("consolidated marker",),
+        failures=("no consolidator",), idempotent=False, produces="long_term",
+        pre=lambda xs, r: len(xs) == 1, post=_consolidated))
     reg.register(TransitionContract(
         OperatorClass.CONSOLIDATE, "decay_turns", min_inputs=1, max_inputs=1,
         requires=("one state",), ensures=("decayed marker",),

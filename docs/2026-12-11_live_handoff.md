@@ -578,3 +578,10 @@ direct DialogueMemory.anchor is only a fallback. Live: anchors=3,
 No-input autonomy every 60 s runs `CONSOLIDATE decay_turns` through
 CompositionRunner; provider applies DialogueMemory.decay(0.98). Live: decays=2,
 errors=0. Consolidation-on-eviction is still internal, not an operator.
+
+## Consolidation is now an operator (r143)
+
+DialogueMemory.defer_consolidation=True; evictions fill a buffer. Every
+60 s, `CONSOLIDATE consolidate_pending` runs through CompositionRunner and
+calls flush_consolidation. Live: consolidations=1, traces=64, evicted=3172.
+All memory entry points are operator-backed now; internal helper methods remain.

@@ -90,28 +90,36 @@ class DialogueMemory:
     consolidated: deque = field(default_factory=lambda: deque(maxlen=64))
     self_output_history: deque = field(default_factory=lambda: deque(maxlen=64))
     respect_suite_lock: bool = False
+    defer_consolidation: bool = False
 
     def _consolidate_evicted(self, row: dict) -> None:
         """Extractive consolidation, not summarization: keep the highest
         salience members of each 8-row eviction batch."""
         self.consolidation_buffer.append(dict(row))
+        if not self.defer_consolidation:
+            self.flush_consolidation()
+
+    def flush_consolidation(self) -> dict | None:
         if len(self.consolidation_buffer) < 8:
-            return
+            return None
         batch = list(self.consolidation_buffer)
         selected = sorted(
             batch, key=lambda r: float(r.get("salience", 0) or 0),
             reverse=True)[:3]
         texts = [str(r.get("text", "")) for r in selected if r.get("text")]
+        trace = None
         if texts:
-            self.consolidated.append({
+            trace = {
                 "role": "trace",
                 "text": " / ".join(texts),
                 "salience": sum(float(r.get("salience", 0) or 0)
                                 for r in selected),
                 "provenance": "consolidated",
                 "members": len(batch),
-            })
+            }
+            self.consolidated.append(trace)
         self.consolidation_buffer.clear()
+        return trace
 
     def _index_archive_text(self, text: str) -> None:
         for token in set(tokens(text)):

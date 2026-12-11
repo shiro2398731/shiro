@@ -153,6 +153,23 @@ def test_decay_is_operator_composition():
     print("       decay is an operator composition")
 
 
+def test_consolidate_pending_is_operator_composition():
+    from src.L5_cognition.framework.composition import compose, CompositionRunner
+    from src.L5_cognition.framework.executor import OperatorExecutor
+    from src.L5_cognition.framework.state import InfoState
+    from src.L5_cognition.operators import OperatorClass, OperatorRecord
+    rec = OperatorRecord(
+        OperatorClass.CONSOLIDATE, "consolidate_pending",
+        "target", "none", "long_term", "online")
+    ex = OperatorExecutor(memory_consolidator=lambda: {"text": "trace"})
+    res = CompositionRunner(ex).run(
+        compose("cons", [rec]),
+        [InfoState(content="c", handle="m")])
+    assert res.ok
+    assert res.results[-1].state.meta["consolidated"] is True
+    print("       consolidate_pending is an operator composition")
+
+
 if __name__ == "__main__":
     test_unavailable_without_key()
     test_enabled_with_key_but_no_call_without_key()
@@ -163,4 +180,5 @@ if __name__ == "__main__":
     test_semantic_failure_returns_none()
     test_encode_turn_is_operator_composition()
     test_decay_is_operator_composition()
-    print("\n9/9 passed")
+    test_consolidate_pending_is_operator_composition()
+    print("\n10/10 passed")

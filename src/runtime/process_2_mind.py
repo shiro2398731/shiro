@@ -67,7 +67,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r142"
+P2_BUILD = "2026-12-11-r143"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -335,6 +335,7 @@ def main() -> int:
                 "memory_spontaneous": memory_spontaneous["n"],
                 "self_sequence_remaining": self_sequence["remaining"],
                 "decays": decays["n"],
+                "consolidations": consolidations["n"],
                 "last_recall": status.get("last_recall", ""),
                 "last_recall_effect": status.get("last_recall_effect", {}),
                 "recall_step_effect": status.get("recall_step_effect", {}),
@@ -356,6 +357,7 @@ def main() -> int:
             _dialogue_path, archive_path=_dialogue_archive,
             archive_index_path=_dialogue_archive_index)
         dialogue_memory.respect_suite_lock = True
+        dialogue_memory.defer_consolidation = True
         print(f"[P2] dialogue resumed: turns={len(dialogue_memory.turns)}",
               flush=True)
     except Exception as exc:  # noqa: BLE001
@@ -364,6 +366,7 @@ def main() -> int:
         dialogue_memory.archive_path = str(_dialogue_archive)
         dialogue_memory.archive_index_path = str(_dialogue_archive_index)
         dialogue_memory.respect_suite_lock = True
+        dialogue_memory.defer_consolidation = True
     if not dialogue_memory.turns:
         try:
             rows, _ = HeardMemory().read_since()
@@ -537,6 +540,8 @@ def main() -> int:
     self_sequence = {"remaining": 0, "next": 0.0}
     last_decay = {"t": 0.0}
     decays = {"n": 0}
+    last_consolidate = {"t": 0.0}
+    consolidations = {"n": 0}
 
     def on_surprise(topic, obj):
         state["surprise"] = obj.s_t
@@ -1033,6 +1038,28 @@ def main() -> int:
                         print("[P2] decay_turns operator ran", flush=True)
                 except Exception as exc:  # noqa: BLE001
                     print(f"[P2] decay_turns failed: {exc}", flush=True)
+            if (autonomy and not got
+                    and time.monotonic() - last_consolidate["t"] >= 60.0):
+                try:
+                    c_record = OperatorRecord(
+                        OperatorClass.CONSOLIDATE, "consolidate_pending",
+                        "target", "none", "long_term", "online")
+                    c_executor = OperatorExecutor(
+                        memory_consolidator=dialogue_memory.flush_consolidation)
+                    c_result = CompositionRunner(c_executor).run(
+                        compose("consolidate_pending", [c_record]),
+                        [InfoState(content="consolidate", handle="memory:consolidate")],
+                        context=OperatorContext(value=1.0))
+                    if c_result.ok:
+                        last_consolidate["t"] = time.monotonic()
+                        if c_result.results[-1].state.meta.get("consolidated"):
+                            consolidations["n"] += 1
+                            _save_dialogue()
+                            status["consolidations"] = consolidations["n"]
+                            print("[P2] consolidate_pending operator wrote trace",
+                                  flush=True)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[P2] consolidate_pending failed: {exc}", flush=True)
             if (autonomy and _cur_action == "recall"
                     and time.monotonic() - last_memory_emit["t"] >= 20.0):
                 mem_text = dialogue_memory.recombine(
