@@ -634,3 +634,9 @@ fragmentary (妈记住 / 开心); this is an ordering fix, not a quality jump.
 Self-output now requires >=3 chars and >=3 distinct chars; shorter or
 repetitive fragments are suppressed. Live r149: memory_spontaneous=2,
 记住我们的约定 passes; older 长超长超 was from the pre-restart process.
+
+## No hardcoded speaker (r150)
+
+Semantic prompt no longer says 妈妈说; it says 听见. Identity/persona
+must not assume every input comes from a mother figure. Semantic remains
+off by default.

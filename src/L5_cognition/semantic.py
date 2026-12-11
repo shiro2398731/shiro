@@ -43,7 +43,7 @@ class SemanticResponder:
         context = ""
         if history:
             context = "最近对话：" + " / ".join(history[-4:]) + "\n"
-        user = context + "妈妈说：" + str(heard)
+        user = context + "听见：" + str(heard)
         body = json.dumps({
             "model": self.MODEL,
             "messages": [
