@@ -207,7 +207,8 @@
 **状态归属**：事件队列、内部时钟。
 **接口**：发布事件给调度层。
 **失败模式**：响应式死寂；事件风暴。
-**当前代码**：`framework/events.py` 的六类 `EventSource` + `CognitiveEvent`；尚未接 P2 主循环。
+**当前代码**：`framework/events.py` 的六类 `EventSource` + `CognitiveEvent`；
+P2 已 live 接入 `PERCEPTION` 和 `INTERNAL_TIME`，其余四类只有契约/测试路径。
 
 ## 4. 调度/资源层 Scheduler
 
@@ -234,21 +235,22 @@
 **状态归属**：输出缓冲。
 **接口**：接收结构化 `ExitRequest`。
 **失败模式**：LLM 反向污染认知；输出绕过决策。
-**当前代码**：`framework/exit.py` 的 `ExitLayer` + `ExitRequest`；P4 尚未接。
+**当前代码**：`framework/exit.py` 的 `ExitLayer` + `ExitRequest`；P4 已通过
+`l5.expression` 接收框架 ExitRequest 的 payload，但旧 L6 gate 仍在代码里。
 
 ---
 
 # 三、三闭合
 
 - **操作闭合**：任何信息处理都能分解为九类组合。当前只有分类和配方，没有覆盖矩阵。
-- **事件闭合**：任何内部/外部事件都能路由到算子序列。当前有六类事件，未接 live。
-- **调度闭合**：任何处理冲突都有裁决。当前有单次仲裁，缺抢占/资源配额/完整策略。
+- **事件闭合**：任何内部/外部事件都能路由到算子序列。当前六类事件有契约；P2 只 live 接了 PERCEPTION / INTERNAL_TIME。
+- **调度闭合**：任何处理冲突都有裁决。当前有 aging/TTL/cancel，缺抢占/资源配额/完整策略。
 
 ---
 
 # 四、当前实现边界
 
-- `framework/` 是骨架，未接 P2/P4 live。
+- `framework/` 已接 P2 live 出口（候选→Output→P4），但不是完整 live 认知替换。
 - 九类是分类，不是全部可执行算子。
 - `MentalAction` 是旧扁平实现，只覆盖部分类别；缺 II/III/IV。
 - 记忆配方只是验证组合，不是单独记忆模块。

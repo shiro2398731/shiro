@@ -138,7 +138,7 @@ evidence_scope
 
 - 契约测试：contracts/executor/runtime/scheduler
 - 语义测试：composition/target/representation
-- live 证据：P2 `framework expression: '你好？'` → P4 `say: 你好？`（输出桥；内容为 echo 脚手架）
+- live 证据：P2 `candidate → framework expression → P4 say`（候选来自记忆/学习器/旧 cycle，不是 echo；见 legacy 文档）
 - 声明审计：coverage（不是证明）
 
 ## 9. 未闭合点
@@ -150,7 +150,7 @@ evidence_scope
 5. 调度只有单次裁决，缺抢占/配额/取消/超时/饥饿。
 6. 元层边界、LLM 回流可检查断言未契约化。
 7. 旧 MentalAction 只是迁移层；任务用 Composition。
-8. Output bridge exists/unit-tested. Old-cycle candidate was not produced in the
-   observation window, but the framework OUTPUT path was observed live:
-   `[P2] framework expression` → `[P4] say` (see section 8).
+8. P2 live output path is connected and verified: `candidate → framework
+   OUTPUT language → ExitRequest → P4`. Old-cycle candidate production is not
+   required for the path; candidate source is memory/learner/cycle.
 

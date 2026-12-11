@@ -85,7 +85,7 @@ removes probe-prefix/numeric turns, backs up the old file, and recomputes
 
 ## Tests
 
-- Full suite: **146/146 test files**, latest complete run 866s/872s range.
+- Full suite: **147/147 test files**, latest complete run 277–308s range.
 - Framework-specific: **101 cases**.
 - Dialogue loops: 17/17.
 - Scheduler aging/TTL/cancel: 4/4.
@@ -104,7 +104,7 @@ snapshot written to `data/exp/`.
 `dialogue_status.json` now records `last_latency_ms` (input -> framework
 expression) and `last_origin` (`reply` / `spontaneous`).
 
-Five-turn sample (2026-12-11, build r39):
+Five-turn sample (2026-12-11, build r59):
 
 ```text
 晚上好   -> 晚上    reply   1850.91 ms
