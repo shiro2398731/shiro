@@ -99,8 +99,13 @@ removes probe-prefix/numeric turns, backs up the old file, and recomputes
 `SHIRO_SUITE_ONLY=test_no_senescence.py SHIRO_SUITE_TIMEOUT=1`;
 snapshot written to `data/exp/`.
 
-## Event-source liveness
+## Edge inputs
 
+Live run with empty input, a 120×`超长` line, and `#probe#边界探针`:
+P2 stayed up, `output_errors=0`; the long line produced a truncated candidate
+and the probe input wrote no dialogue/language state.
+
+## Event-source liveness
 `dialogue_status.json` now carries `shadow_sources`, counted over the live run.
 Observed sample:
 
