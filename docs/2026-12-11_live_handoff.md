@@ -361,3 +361,9 @@ assistant persona only.
 
 `correct_identity()` replaces 小灯 -> 爱莉 at both the semantic response
 and the P2 candidate exit. This is a defensive guard, not a prompt-only fix.
+
+## Identity guard reverted (r110)
+
+The `小灯 -> 爱莉` output replacement was removed: it was thought policing,
+not a clean fix. The bad-identity backups and the cleanup tool were deleted.
+She is not told what she may say; the prompt states her identity, nothing more.

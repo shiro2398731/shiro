@@ -108,13 +108,6 @@ def test_memory_pipeline_is_three_operator_composition():
     print("       memory pipeline is hot->archive->match")
 
 
-def test_wrong_identity_is_corrected():
-    from src.L5_cognition.semantic import correct_identity
-    assert correct_identity("小灯在这里") == "爱莉在这里"
-    assert correct_identity(None) is None
-    print("       wrong identity corrected to 爱莉")
-
-
 if __name__ == "__main__":
     test_unavailable_without_key()
     test_enabled_with_key_but_no_call_without_key()
@@ -122,5 +115,4 @@ if __name__ == "__main__":
     test_memory_candidate_is_operator_composition()
     test_memory_pipeline_is_two_operator_composition()
     test_memory_pipeline_is_three_operator_composition()
-    test_wrong_identity_is_corrected()
-    print("\n7/7 passed")
+    print("\n6/6 passed")

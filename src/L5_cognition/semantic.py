@@ -13,13 +13,6 @@ import urllib.error
 import urllib.request
 
 
-def correct_identity(text: str | None) -> str | None:
-    """小灯 is the coding assistant, never her spoken name."""
-    if text is None:
-        return None
-    return str(text).replace("小灯", "爱莉")
-
-
 class SemanticResponder:
     BASE_URL = "https://api.deepseek.com/chat/completions"
     MODEL = "deepseek-chat"
@@ -68,7 +61,6 @@ class SemanticResponder:
             text = data["choices"][0]["message"]["content"]
             text = str(text).strip().strip('"').strip("“”")
             text = " ".join(text.split())
-            text = correct_identity(text)
             if not text or len(text) > 24:
                 return None
             return text
