@@ -48,7 +48,12 @@ from src.common.types import (StreamState, StateVector, SurpriseSignal,
 from src.L5_cognition.stream import Stream
 from src.L5_cognition.cognitive_cycle import CognitiveCycle
 from src.L5_cognition.framework.events import CognitiveEvent, EventSource
+from src.L5_cognition.semantic import SemanticResponder
 from src.L5_cognition.framework.runtime import CognitiveRuntime
+from src.L5_cognition.framework.composition import compose, CompositionRunner
+from src.L5_cognition.framework.executor import OperatorExecutor
+from src.L5_cognition.operators import OperatorClass, OperatorRecord
+from src.L5_cognition.framework.state import InfoState
 from src.L5_cognition.framework.legacy_adapter import (
     FrameworkOutputBridge, LegacyAdapter,
 )
@@ -60,7 +65,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r101"
+P2_BUILD = "2026-12-11-r103"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -239,6 +244,26 @@ def main() -> int:
     shadow_adapter = LegacyAdapter()
     output_bridge = FrameworkOutputBridge()
     framework_output = CognitiveRuntime()
+    semantic = (SemanticResponder()
+                if _os.environ.get("SHIRO_SEMANTIC") == "1" else None)
+
+    def semantic_via_operator(prompt: str, history: list[str]) -> str | None:
+        if semantic is None or not semantic.available:
+            return None
+        record = OperatorRecord(
+            OperatorClass.GENERATE, "semantic_reply",
+            "target", "none", "workspace", "online")
+        executor = OperatorExecutor(
+            semantic_generator=lambda text: semantic.reply(text, history))
+        result = CompositionRunner(executor).run(
+            compose("semantic_reply", [record]),
+            [InfoState(content=str(prompt), handle="semantic:prompt")])
+        if not result.ok or not result.results:
+            return None
+        state = result.results[-1].state
+        if state is None or not isinstance(state.content, str):
+            return None
+        return state.content
     framework_out_step = {"n": 0}
     framework_out_seen = {"n": 0}
     _dialogue_path = Path("data/state/dialogue_memory.json")
@@ -294,6 +319,9 @@ def main() -> int:
                 "output_pending": framework_output.scheduler.pending_count(),
                 "output_pending_peak": output_pending_peak["n"],
                 "output_capacity": framework_output.scheduler.capacity,
+                "semantic_available": bool(semantic and semantic.available),
+                "semantic_calls": (semantic.calls if semantic else 0),
+                "semantic_failures": (semantic.failures if semantic else 0),
                 "shadow_sources": dict(shadow_sources),
             }
             tmp = atomics.unique_tmp(_status_path)
@@ -606,6 +634,29 @@ def main() -> int:
                 if pending_output_id["value"]:
                     framework_output.scheduler.cancel(pending_output_id["value"])
                     pending_output_id["value"] = None
+                history = [str(r.get("text", "")) for r in dialogue_memory.turns
+                           if r.get("role") == "heard"][-6:]
+
+            # Optional semantic layer: deliberately outside the lock because
+            # it is a network call and may be slow/fail.
+            if semantic is not None and not probe:
+                semantic_text = semantic_via_operator(text, history)
+                if semantic_text:
+                    with dialogue_lock:
+                        candidate = clean_candidate(semantic_text, min_tokens=2)
+                        ready = output_gate.offer(
+                            candidate, time.monotonic(), priority=True)
+                        status["last_source"] = "semantic"
+                        status["last_candidate"] = candidate
+                        status["last_ready"] = ready is not None
+                        _save_status()
+                    if ready:
+                        _submit_candidate(ready, origin="semantic")
+                        print(f"[P2] semantic candidate: {ready!r}",
+                              flush=True)
+                    return
+
+            with dialogue_lock:
                 try:
                     candidate = dialogue_memory.sample_candidate(
                         cognitive.language, cognitive.rng)
@@ -627,7 +678,6 @@ def main() -> int:
                 ready = output_gate.offer(candidate, time.monotonic(),
                                           priority=True)
                 status["last_source"] = source
-            with dialogue_lock:
                 status["last_candidate"] = candidate
                 status["last_ready"] = ready is not None
                 _save_status()

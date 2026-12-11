@@ -78,10 +78,12 @@ class EpisodicStore:
 class OperatorExecutor:
     def __init__(self, store: EpisodicStore | None = None,
                  contracts: ContractRegistry | None = None,
-                 strict_contracts: bool = True):
+                 strict_contracts: bool = True,
+                 semantic_generator=None):
         self.store = store or EpisodicStore()
         self.contracts = contracts or default_registry()
         self.strict_contracts = bool(strict_contracts)
+        self.semantic_generator = semantic_generator
 
     def execute(self, record: OperatorRecord,
                 inputs: Sequence[InfoState],
@@ -243,6 +245,15 @@ class OperatorExecutor:
         elif record.operation == "predict":
             state.content = {"prediction": True, "from": state.content}
             state.provenance = "generated"
+        elif record.operation == "semantic_reply":
+            if self.semantic_generator is None:
+                return self._unsupported(record, state, "no_semantic_generator")
+            text = self.semantic_generator(str(state.content))
+            if not text:
+                return self._unsupported(record, state, "empty_semantic_reply")
+            state.content = str(text)
+            state.provenance = "generated"
+            state.confidence = min(float(state.confidence), 0.7)
         else:
             return self._unsupported(record, state)
         state.destination = Destination.WORKSPACE

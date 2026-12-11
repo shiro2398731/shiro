@@ -120,6 +120,12 @@ def _confidence_in_range(inputs, result):
     return result is not None and 0.0 <= float(result.state.confidence) <= 1.0
 
 
+def _semantic_generated(inputs, result):
+    return (result is not None
+            and isinstance(result.state.content, str)
+            and result.state.provenance == "generated")
+
+
 def _generated_marked(inputs, result):
     return (result is not None and result.state.provenance == "generated"
             and isinstance(result.state.content, dict))
@@ -176,6 +182,12 @@ def default_registry() -> ContractRegistry:
         requires=("one source state",), ensures=("generated marker",),
         failures=("no source",), idempotent=False, produces="workspace",
         pre=lambda xs, r: len(xs) == 1, post=_generated_marked))
+    reg.register(TransitionContract(
+        OperatorClass.GENERATE, "semantic_reply", min_inputs=1, max_inputs=1,
+        requires=("one prompt state",), ensures=("generated text",),
+        failures=("no generator or empty text",), idempotent=False,
+        produces="workspace", pre=lambda xs, r: len(xs) == 1,
+        post=_semantic_generated))
     reg.register(TransitionContract(
         OperatorClass.CONSOLIDATE, "encode", min_inputs=1, max_inputs=1,
         requires=("one state",), ensures=("stored and long-term",),

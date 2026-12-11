@@ -1,0 +1,48 @@
+"""Semantic responder unit tests (no network)."""
+from __future__ import annotations
+
+import os
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from src.L5_cognition.semantic import SemanticResponder  # noqa: E402
+
+
+def test_unavailable_without_key():
+    r = SemanticResponder(api_key="")
+    assert not r.available
+    assert r.reply("你好") is None
+    print("       semantic unavailable without key")
+
+
+def test_enabled_with_key_but_no_call_without_key():
+    r = SemanticResponder(api_key="x")
+    assert r.available
+    print("       semantic enabled flag")
+
+
+def test_semantic_operator_composition():
+    from src.L5_cognition.framework.composition import compose, CompositionRunner
+    from src.L5_cognition.framework.executor import OperatorExecutor
+    from src.L5_cognition.framework.state import InfoState
+    from src.L5_cognition.operators import OperatorClass, OperatorRecord
+    record = OperatorRecord(
+        OperatorClass.GENERATE, "semantic_reply",
+        "target", "none", "workspace", "online")
+    ex = OperatorExecutor(semantic_generator=lambda text: "好呀")
+    res = CompositionRunner(ex).run(
+        compose("sem", [record]),
+        [InfoState(content="来吗", handle="p")])
+    assert res.ok
+    assert res.results[-1].state.content == "好呀"
+    print("       semantic is an operator composition")
+
+
+if __name__ == "__main__":
+    test_unavailable_without_key()
+    test_enabled_with_key_but_no_call_without_key()
+    test_semantic_operator_composition()
+    print("\n3/3 passed")

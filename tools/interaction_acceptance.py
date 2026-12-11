@@ -16,6 +16,7 @@ os.chdir(ROOT)
 from src.L5_cognition.framework.dialogue import PROBE_MARKER  # noqa: E402
 
 INBOX = ROOT / "data" / "input" / "inbox.txt"
+STATUS = ROOT / "data" / "state" / "dialogue_status.json"
 LOGS = ROOT / "data" / "logs"
 OUT = ROOT / "data" / "exp"
 
@@ -43,13 +44,21 @@ def main() -> int:
             fh.write(MARKER + prompt + "\n")
         time.sleep(INTERVAL)
         cand = src = None
-        if log and log.exists():
+        try:
+            st = json.loads(STATUS.read_text(encoding="utf-8"))
+            if st.get("last_heard") == prompt:
+                cand = st.get("last_candidate")
+                src = st.get("last_source")
+        except (OSError, ValueError):
+            cand = src = None
+        if cand is None and log and log.exists():
             with log.open("r", encoding="utf-8", errors="replace") as fh:
                 fh.seek(offset)
                 tail = fh.read()
                 offset = fh.tell()
             m = re.findall(
-                r"\[P2\] candidate: (.*?) source=(\S+) ready=(\w+)", tail)
+                r"\[P2\] (?:semantic )?candidate: (.*?) source=(\S+) ready=(\w+)",
+                tail)
             heard = f"[P2] cognitive heard: {prompt!r}"
             idx = tail.rfind(heard)
             if idx >= 0:

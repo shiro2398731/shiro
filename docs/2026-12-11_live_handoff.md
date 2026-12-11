@@ -260,3 +260,18 @@ Do not quote a live claim without checking build and heartbeat.
 - Real-memory 20-prompt acceptance: 20 non-silent, 12 non-prefix, 8 prefix echo, 0 silent.
 - Archived heard->said pairs improved non-prefix from 10 to 12; target 16 not reached.
 - This is still not a chat-interaction pass.
+
+## Semantic layer is an operator (r103)
+
+The optional semantic layer is not a P2 side channel anymore. It runs as:
+
+```text
+Composition[GENERATE semantic_reply]
+→ OperatorExecutor semantic_generator
+→ OperatorResult state.content
+→ OutputGate → OUTPUT language
+```
+
+It is off by default (`SHIRO_SEMANTIC=1` plus key required). Live check:
+`今天累吗 -> 不累，水里游得可开心。` origin=semantic, 684 ms. The key is
+read from the environment and never committed.
