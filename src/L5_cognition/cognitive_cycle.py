@@ -282,8 +282,12 @@ class CognitiveCycle:
     def observe_text(self, text: str) -> None:
         novel = self.language.unseen(text)
         self.language.hear(text)
-        if novel:
-            self._raise_concern("language", text, text, tokens=novel)
+        for token in novel:
+            # One concern per unseen token. Using a single "language" key made
+            # the unresolved count structurally capped at 1, so CONFLICT_SIGNAL
+            # (two concerns) could never fire.
+            self._raise_concern(f"language:{token}", text, text,
+                                tokens=[token])
 
     def _items(self):
         return self.wm.items()

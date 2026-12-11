@@ -76,6 +76,16 @@ def test_correct_prediction_auto_resolves():
     print("       correct prediction auto-resolved the concern")
 
 
+def test_observe_text_creates_distinct_concerns():
+    c = CognitiveCycle(seed=20)
+    c.observe_text("甲")
+    c.observe_text("乙")
+    rows = c.unresolved_concerns()
+    assert len(rows) == 2, rows
+    assert len({r["key"] for r in rows}) == 2
+    print("       distinct language concerns:", [r["key"] for r in rows])
+
+
 def test_concern_capacity_trims_lowest():
     c = CognitiveCycle(seed=18, concern_capacity=8)
     for i in range(20):

@@ -60,7 +60,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r92"
+P2_BUILD = "2026-12-11-r94"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -822,7 +822,6 @@ def main() -> int:
             _prev_ign = int(stream.workspace.total_ignitions)
             _exp_pre = experience_snapshot(stream)
             ev = stream.step()
-            cognitive.step()
             try:
                 _tension = float(stream.drive.summary().get("sum", 0.0))
                 if _tension > 0.1:
@@ -836,6 +835,7 @@ def main() -> int:
                         {"concerns": _concerns}, 0.8)
             except (TypeError, ValueError):
                 pass
+            cognitive.step()
             spont = clean_candidate(cognitive.last_output, min_tokens=2)
             if spont:
                 with dialogue_lock:
