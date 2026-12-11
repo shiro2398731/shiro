@@ -442,3 +442,14 @@ Default remains off; this is an opt-in mode, not yet the product default.
 Every ~30 s without fresh input, one anchor/consolidated trace is injected
 into L5 `thoughts` as a `recall` atom. This does not generate a reply.
 Live: recalls=2; last_recall is now persisted in status.
+
+## Recall effect measurement (r122)
+
+No-input recall now records the ThoughtStream atom delta:
+
+```json
+{"before":5,"after":6,"activation":1.0}
+```
+
+So the injected anchor/trace is not only a log line; it changes the thought
+pool. It still does not prove a change in prediction or action.

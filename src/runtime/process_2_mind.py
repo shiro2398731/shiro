@@ -67,7 +67,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r120"
+P2_BUILD = "2026-12-11-r122"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -333,6 +333,7 @@ def main() -> int:
                 "semantic_failures": (semantic.failures if semantic else 0),
                 "recalls": recalls["n"],
                 "last_recall": status.get("last_recall", ""),
+                "last_recall_effect": status.get("last_recall_effect", {}),
                 "autonomy": autonomy,
                 "last_urgency": status.get("last_urgency"),
                 "shadow_sources": dict(shadow_sources),
@@ -965,12 +966,22 @@ def main() -> int:
                     text = str(picked.get("text", ""))
                     if text:
                         key = zlib.crc32(text.encode("utf-8")) & 0x7FFFFFFF
-                        stream.thoughts.ingest(
+                        before_atoms = len(stream.thoughts.atoms)
+                        atom = stream.thoughts.ingest(
                             "recall", (int(key),), stream._step_count, 1.0)
+                        after_atoms = len(stream.thoughts.atoms)
                         recalls["n"] += 1
                         last_recall["t"] = time.monotonic()
                         status["last_recall"] = text[:80]
-                        print(f"[P2] memory recall -> thoughts: {text[:40]!r}",
+                        status["last_recall_effect"] = {
+                            "before": before_atoms,
+                            "after": after_atoms,
+                            "activation": round(float(
+                                getattr(atom, "activation", 0.0)), 3),
+                        }
+                        print(f"[P2] memory recall -> thoughts: {text[:40]!r} "
+                              f"atoms={before_atoms}->{after_atoms} "
+                              f"act={status['last_recall_effect']['activation']}",
                               flush=True)
                         _save_status()
             try:
