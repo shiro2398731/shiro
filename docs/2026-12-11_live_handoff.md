@@ -603,3 +603,9 @@ P2 takes an exclusive OS lock on data/state/p2.lock at startup.
 A duplicate process prints `another instance holds p2.lock; exiting` and
 returns without opening the bus or writing status. This prevents old/new
 P2 instances from mixing outputs.
+
+## Single-instance P4 lock (r146)
+
+P4 takes an exclusive OS lock on data/state/p4.lock. A duplicate prints
+`another instance holds p4.lock; exiting` and returns before subscribing or
+speaking. Together with P2, this removes duplicate writers/speakers.

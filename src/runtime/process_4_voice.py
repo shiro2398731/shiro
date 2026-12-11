@@ -93,7 +93,44 @@ def append_intent(symbols: dict, path: Path = INTENTS, max_lines: int = MAX_INTE
         pass
 
 
+_P4_LOCK = None
+
+
+def _acquire_instance_lock():
+    global _P4_LOCK
+    path = Path("data/state/p4.lock")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        fh = open(path, "a+", encoding="utf-8")
+        fh.seek(0, 2)
+        if fh.tell() == 0:
+            fh.write("0")
+            fh.flush()
+        fh.seek(0)
+        try:
+            import msvcrt
+            msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+        except ImportError:
+            import fcntl
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        try:
+            fh.close()
+        except Exception:  # noqa: BLE001
+            pass
+        return None
+    fh.seek(0)
+    fh.truncate()
+    fh.write(str(_os.getpid()))
+    fh.flush()
+    _P4_LOCK = fh
+    return fh
+
+
 def main() -> int:
+    if _acquire_instance_lock() is None:
+        print("[P4] another instance holds p4.lock; exiting", flush=True)
+        return 0
     _set_console_title()
     log_dir = Path("data/logs")
     log_dir.mkdir(parents=True, exist_ok=True)
