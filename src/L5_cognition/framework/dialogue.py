@@ -9,6 +9,8 @@ from pathlib import Path
 
 from src.L6_expression.learned import LanguageLearner, tokens
 
+PROBE_MARKER = "#probe#"
+
 
 def clean_candidate(text: str | None, max_repeat: int = 2,
                     min_tokens: int = 0) -> str | None:

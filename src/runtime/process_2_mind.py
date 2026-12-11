@@ -52,13 +52,14 @@ from src.L5_cognition.framework.legacy_adapter import (
     FrameworkOutputBridge, LegacyAdapter,
 )
 from src.L5_cognition.framework.dialogue import (
-    DialogueMemory, OutputGate, SpontaneityPolicy, clean_candidate,
+    DialogueMemory, OutputGate, PROBE_MARKER, SpontaneityPolicy,
+    clean_candidate,
 )
 from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r48"
+P2_BUILD = "2026-12-11-r51"
 import src.common.persist as persist
 
 
@@ -444,7 +445,8 @@ def main() -> int:
             pass
 
     def _submit_candidate(candidate: str | None,
-                          origin: str = "reply") -> None:
+                          origin: str = "reply",
+                          remember: bool = True) -> None:
         if not candidate:
             return
         with dialogue_lock:
@@ -463,10 +465,10 @@ def main() -> int:
                 print("[P2] output event dropped", flush=True)
                 _save_status()
                 return
-            dialogue_memory.spoke(candidate)
-            _save_dialogue()
+            if remember:
+                dialogue_memory.spoke(candidate)
+                _save_dialogue()
             _save_status()
-
     def _publish_framework_result() -> None:
         if len(framework_output.trace) <= framework_out_seen["n"]:
             return
@@ -499,14 +501,19 @@ def main() -> int:
 
     def on_text(topic, obj) -> None:
         text = getattr(obj, "text", "")
+        probe = str(text).startswith(PROBE_MARKER)
+        if probe:
+            text = str(text)[len(PROBE_MARKER):]
         if text:
-            cognitive.observe_text(text)
+            if not probe:
+                cognitive.observe_text(text)
             turn_seq["n"] += 1
             turn_latency["started"] = time.monotonic()
             spontaneity.note_input(time.monotonic())
             with dialogue_lock:
-                dialogue_memory.heard(text)
-                _save_dialogue()
+                if not probe:
+                    dialogue_memory.heard(text)
+                    _save_dialogue()
                 try:
                     candidate = dialogue_memory.sample_candidate(
                         cognitive.language, cognitive.rng)
@@ -533,7 +540,7 @@ def main() -> int:
                 status["last_ready"] = ready is not None
                 _save_status()
             if ready:
-                _submit_candidate(ready)
+                _submit_candidate(ready, remember=not probe)
             shadow_step["n"] += 1
             try:
                 shadow.submit(shadow_adapter.heard_event(
@@ -541,6 +548,8 @@ def main() -> int:
             except (TypeError, ValueError):
                 pass
             print(f"[P2] cognitive heard: {text[:40]!r}", flush=True)
+            if probe:
+                print("[P2] probe input: memory/language unchanged", flush=True)
             if candidate:
                 print(f"[P2] candidate: {candidate!r} "
                       f"source={status.get('last_source', '?')} "

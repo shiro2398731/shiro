@@ -10,6 +10,9 @@ ROOT = Path(__file__).resolve().parent.parent
 INBOX = ROOT / "data" / "input" / "inbox.txt"
 STATUS = ROOT / "data" / "state" / "dialogue_status.json"
 LOGS = ROOT / "data" / "logs"
+import sys
+sys.path.insert(0, str(ROOT))
+from src.L5_cognition.framework.dialogue import PROBE_MARKER  # noqa: E402
 
 
 def main() -> int:
@@ -23,7 +26,7 @@ def main() -> int:
     texts = [f"压力{i}" for i in range(1, 13)]
     with INBOX.open("a", encoding="utf-8") as fh:
         for text in texts:
-            fh.write(text + "\n")
+            fh.write(PROBE_MARKER + text + "\n")
             fh.flush()
             time.sleep(0.4)
     time.sleep(8)

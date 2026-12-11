@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from src.L6_expression.learned import tokens  # noqa: E402
+from src.L5_cognition.framework.dialogue import PROBE_MARKER  # noqa: E402
 
 INBOX = ROOT / "data" / "input" / "inbox.txt"
 LOGS = ROOT / "data" / "logs"
@@ -53,7 +54,7 @@ def main() -> int:
     rows = []
     for index, text in enumerate(inputs):
         with INBOX.open("a", encoding="utf-8") as fh:
-            fh.write(text + "\n")
+            fh.write(PROBE_MARKER + text + "\n")
         heard = _wait_for(log, start, f"[P2] cognitive heard: {text!r}", 8.0)
         cand_lines = [ln for ln in heard.splitlines()
                       if "[P2] candidate:" in ln]
