@@ -60,7 +60,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r77"
+P2_BUILD = "2026-12-11-r78"
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
 
@@ -323,7 +323,26 @@ def main() -> int:
     last_expression = {"text": None, "turn": -1}
     turn_seq = {"n": 0}
     turn_latency = {"started": None, "last_ms": None}
-    input_truncated = {"n": 0}
+    _input_stats_path = Path("data/state/input_stats.json")
+
+    def _load_input_stats() -> int:
+        try:
+            return int(json.loads(
+                _input_stats_path.read_text(encoding="utf-8")
+            ).get("truncated", 0))
+        except (OSError, ValueError, TypeError):
+            return 0
+
+    def _save_input_stats() -> None:
+        try:
+            _input_stats_path.parent.mkdir(parents=True, exist_ok=True)
+            _input_stats_path.write_text(
+                json.dumps({"truncated": input_truncated["n"]}),
+                encoding="utf-8")
+        except OSError:
+            pass
+
+    input_truncated = {"n": _load_input_stats()}
     ledger = ExperienceLedger()
     runner = L5Runner(dim=128)
 
@@ -535,6 +554,7 @@ def main() -> int:
         if len(text) > MAX_INPUT_CHARS:
             text = text[:MAX_INPUT_CHARS]
             input_truncated["n"] += 1
+            _save_input_stats()
             print(f"[P2] input truncated to {MAX_INPUT_CHARS} chars", flush=True)
         if text:
             if not probe:
