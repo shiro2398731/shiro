@@ -118,8 +118,11 @@ and the probe input wrote no dialogue/language state.
 }
 ```
 
-`identity_edges=0` means L8 has not formed identity structure in this run; it is
-reported, not hidden.
+`identity_edges=0` immediately after restart was a **warm-up artifact**:
+L8 observes every 64 steps, and `_last` is unserialized. After the next
+observation window the same run reported `identity_edges=1121`,
+`identity_last_edges=1121`, `graph_edges=11219`. So L8 does form a core; the
+earlier zero did not mean "no identity".
 
 ## Restart recovery
 
