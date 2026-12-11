@@ -67,7 +67,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r132"
+P2_BUILD = "2026-12-11-r133"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -529,6 +529,7 @@ def main() -> int:
     action_stats = {"ticks": 0, "changes": 0}
     last_action = {"value": None}
     memory_spontaneous = {"n": 0}
+    last_memory_emit = {"t": 0.0}
 
     def on_surprise(topic, obj):
         state["surprise"] = obj.s_t
@@ -970,6 +971,24 @@ def main() -> int:
                 if _cur_action != last_action["value"]:
                     action_stats["changes"] += 1
             last_action["value"] = _cur_action
+            if (autonomy and _cur_action == "recall"
+                    and time.monotonic() - last_memory_emit["t"] >= 20.0):
+                mem_text = dialogue_memory.recombine()
+                if not mem_text and dialogue_memory.anchors:
+                    mem_text = clean_candidate(
+                        str(dialogue_memory.anchors[0].get("text", "")),
+                        min_tokens=2)
+                if mem_text:
+                    ready = output_gate.offer(
+                        mem_text, time.monotonic(), priority=False)
+                    if ready:
+                        last_memory_emit["t"] = time.monotonic()
+                        memory_spontaneous["n"] += 1
+                        _submit_candidate(ready, origin="memory")
+                        framework_output.tick()
+                        _publish_framework_result()
+                        print(f"[P2] internal RECALL action -> memory output: "
+                              f"{ready!r}", flush=True)
             if recall_probe["pending"]:
                 st_after = stream.stream_state()
                 before = dict(recall_probe["before"])

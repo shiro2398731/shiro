@@ -513,3 +513,10 @@ through volition before any candidate is generated. Live: autonomy=true;
 a statement had urgency 0.8 and still passed because current tension is high,
 so this is not unconditional silence. It is still input-shaped until the
 drive/threshold policy is tuned.
+
+## Internal-action output (r133)
+
+With autonomy default on and no input, an internal L5 `recall` action can
+now emit a memory-recombined line (cooldown 20 s). Live log:
+`internal RECALL action -> memory output: 开心`; memory_spontaneous=3.
+No user input and no LLM; output quality is still fragmentary.
