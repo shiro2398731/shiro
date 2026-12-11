@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import pathlib
 import sys
+import threading
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -14,7 +15,8 @@ from src.L5_cognition.framework.parallel import (  # noqa: E402
     ParallelCompositionRunner,
 )
 from src.L5_cognition.framework.state import InfoState  # noqa: E402
-from src.L5_cognition.operators import OperatorClass, OperatorRecord  # noqa: E402
+from src.L5_cognition.framework.executor import OperatorExecutor  # noqa: E402
+from src.L5_cognition.operators import OperatorClass, OperatorRecord  # noqa: E402  # noqa: E402
 
 
 def rec(cls, op, destination="workspace"):
@@ -89,10 +91,32 @@ def test_same_handle_merge_is_conflict():
     print("       merge conflict detected:", merge["conflicts"])
 
 
+class BarrierExecutor(OperatorExecutor):
+    barrier = threading.Barrier(2)
+
+    def execute(self, record, inputs, context=None):
+        self.barrier.wait(timeout=2.0)
+        return super().execute(record, inputs, context)
+
+
+def test_lanes_really_run_concurrently():
+    lanes = [
+        compose("a", [rec(OperatorClass.TRANSFORM, "recode")]),
+        compose("b", [rec(OperatorClass.TRANSFORM, "recode")]),
+    ]
+    out = ParallelCompositionRunner(
+        executor_factory=BarrierExecutor).run(
+        lanes, [[InfoState(content="a", handle="a")],
+                [InfoState(content="b", handle="b")]])
+    assert out.ok, [r.error for r in out.lanes]
+    print("       barrier proved two lanes overlap")
+
+
 if __name__ == "__main__":
     test_two_lanes_run_independently()
     test_lane_failure_is_isolated()
     test_lanes_do_not_share_episodic_store()
     test_disjoint_lane_stores_merge()
     test_same_handle_merge_is_conflict()
-    print("\n5/5 passed")
+    test_lanes_really_run_concurrently()
+    print("\n6/6 passed")
