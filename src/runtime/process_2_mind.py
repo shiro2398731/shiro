@@ -53,7 +53,7 @@ from src.L5_cognition.framework.volition import Volition
 from src.L5_cognition.semantic import SemanticResponder
 from src.L5_cognition.framework.runtime import CognitiveRuntime
 from src.L5_cognition.framework.composition import compose, CompositionRunner
-from src.L5_cognition.framework.executor import OperatorExecutor
+from src.L5_cognition.framework.executor import OperatorExecutor, OperatorContext
 from src.L5_cognition.operators import OperatorClass, OperatorRecord
 from src.L5_cognition.framework.state import InfoState
 from src.L5_cognition.framework.legacy_adapter import (
@@ -67,7 +67,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r139"
+P2_BUILD = "2026-12-11-r140"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -667,12 +667,29 @@ def main() -> int:
                     dialogue_memory.last_heard = text
                 else:
                     score, _hits = salience(text)
-                    dialogue_memory.heard(text, context={
+                    ctx_meta = {
                         "session": P2_SESSION,
                         "turn": turn_seq["n"],
                         "salience": score,
                         "provenance": "perception",
-                    })
+                    }
+                    try:
+                        enc_record = OperatorRecord(
+                            OperatorClass.CONSOLIDATE, "encode_turn",
+                            "target", "none", "long_term", "online")
+                        enc_executor = OperatorExecutor(
+                            memory_encoder=lambda body, meta:
+                            dialogue_memory.heard(body, context=meta))
+                        enc_result = CompositionRunner(enc_executor).run(
+                            compose("encode_turn", [enc_record]),
+                            [InfoState(content=text, handle="turn:heard")],
+                            context=OperatorContext(meta=ctx_meta))
+                        if not enc_result.ok:
+                            dialogue_memory.heard(
+                                text, context=ctx_meta)
+                    except Exception as exc:  # noqa: BLE001
+                        print(f"[P2] encode_turn failed: {exc}", flush=True)
+                        dialogue_memory.heard(text, context=ctx_meta)
                     if not dialogue_memory.anchors or score >= 2:
                         dialogue_memory.anchor(text, "heard")
                     _save_dialogue()

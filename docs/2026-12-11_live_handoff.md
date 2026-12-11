@@ -558,3 +558,11 @@ any candidate containing a historical memory output. Test 38/38.
 `output:memory` lines no longer enter the 256-turn dialogue window; they go
 to `self_output_history` only. Live: 60 s no-input, 4 self-outputs, turns
 stayed 256. Self-talk is still memory replay, not new semantics.
+
+## Encode is an operator (r140)
+
+Heard turns now enter via `CONSOLIDATE encode_turn` composition; direct
+DialogueMemory.heard is only a failure fallback. Live row:
+`记住约定 / session / turn=1 / salience=4 / perception`.
+Retrieval and encoding are both operator entries now; consolidation of
+evictions still happens inside DialogueMemory, not as a separate operator.
