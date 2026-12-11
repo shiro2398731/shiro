@@ -347,3 +347,12 @@ Prompt corrected and live-checked:
 ```
 
 No response in the new prompt is told to call her 小灯.
+
+## Identity purge (r108)
+
+`tools/memory_identity_cleanup.py --apply` removed wrong-identity turns
+containing 小灯 from dialogue memory (256 -> 217) and archive (1800 -> 1790).
+Backups: `dialogue_memory.bad_identity.json` and
+`dialogue_archive.bad_identity.jsonl`. P2 restarted; both files now contain
+zero 小灯 mentions. The lifeform is 爱莉希雅 / 爱莉; 小灯 is the coding
+assistant persona only.
