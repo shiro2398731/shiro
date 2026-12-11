@@ -26,6 +26,7 @@ PROMPTS = [
     "我有点累", "夸夸我", "你在干嘛", "喜欢什么", "明天见", "晚安呀",
 ]
 REAL = os.environ.get("SHIRO_ACCEPT_REAL") == "1"
+INTERVAL = float(os.environ.get("SHIRO_ACCEPT_INTERVAL", "2.5"))
 MARKER = "" if REAL else PROBE_MARKER
 
 
@@ -40,7 +41,7 @@ def main() -> int:
     for prompt in PROMPTS:
         with INBOX.open("a", encoding="utf-8") as fh:
             fh.write(MARKER + prompt + "\n")
-        time.sleep(1.4)
+        time.sleep(INTERVAL)
         cand = src = None
         if log and log.exists():
             with log.open("r", encoding="utf-8", errors="replace") as fh:
