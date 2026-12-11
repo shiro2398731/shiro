@@ -546,3 +546,9 @@ Result: 149/149, 0 failed, 284 s.
 Recombination now rejects a candidate if it contains any historical
 output:memory text (not just exact equality). Old 开心系 repeats are filtered;
 current r137 produced distinct 饭吃了吗 / 妈妈在吗.
+
+## Persistent self-output history (r138)
+
+`self_output_history` is persisted separately from the 256-turn window, so
+salience eviction cannot let old memory outputs return. Recombination bans
+any candidate containing a historical memory output. Test 38/38.

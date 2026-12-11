@@ -88,6 +88,7 @@ class DialogueMemory:
     archive_index: dict = field(default_factory=dict)
     consolidation_buffer: deque = field(default_factory=lambda: deque(maxlen=8))
     consolidated: deque = field(default_factory=lambda: deque(maxlen=64))
+    self_output_history: deque = field(default_factory=lambda: deque(maxlen=64))
     respect_suite_lock: bool = False
 
     def _consolidate_evicted(self, row: dict) -> None:
@@ -157,6 +158,7 @@ class DialogueMemory:
         `avoid` prevents recent self-outputs from repeating forever.
         """
         banned = {avoid} if isinstance(avoid, str) else set(avoid or ())
+        banned.update(str(t) for t in self.self_output_history if t)
         for row in self.turns:
             if (row.get("role") == "said"
                     and str(row.get("provenance", "")).endswith(":memory")):
@@ -234,6 +236,8 @@ class DialogueMemory:
         if self.last_output:
             row = {"role": "said", "text": self.last_output}
             row.update(context or {})
+            if str(row.get("provenance", "")).endswith(":memory"):
+                self.self_output_history.append(self.last_output)
             self._append(row)
 
     def previous_heard(self) -> str:
@@ -503,7 +507,8 @@ class DialogueMemory:
                 "evicted": int(self.evicted),
                 "evicted_rows": list(self.evicted_rows),
                 "anchors": list(self.anchors),
-                "consolidated": list(self.consolidated)}
+                "consolidated": list(self.consolidated),
+                "self_output_history": list(self.self_output_history)}
 
     @classmethod
     def from_dict(cls, data: dict) -> "DialogueMemory":
@@ -520,6 +525,8 @@ class DialogueMemory:
             (data.get("anchors") or [])[-64:], maxlen=64)
         obj.consolidated = deque(
             (data.get("consolidated") or [])[-64:], maxlen=64)
+        obj.self_output_history = deque(
+            (data.get("self_output_history") or [])[-64:], maxlen=64)
         return obj
 
     def copy(self) -> "DialogueMemory":
