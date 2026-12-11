@@ -66,20 +66,42 @@ def main() -> int:
             if heavy:
                 _set_priority(0x20)
             try:
-                out = subprocess.run(
-                    [str(PY), str(f)], cwd=str(ROOT),
-                    capture_output=True, text=True, encoding="utf-8",
-                    errors="replace", timeout=PER_TEST_TIMEOUT_S,
-                    env={**os.environ, "PYTHONIOENCODING": "utf-8",
-                         "PYTHONUTF8": "1"})
-                rc, so, se = out.returncode, out.stdout, out.stderr
+                exp_dir = ROOT / "data" / "exp"
+                exp_dir.mkdir(parents=True, exist_ok=True)
+                out_path = exp_dir / "_suite_stdout.tmp"
+                err_path = exp_dir / "_suite_stderr.tmp"
+                with out_path.open("wb") as out_fh, \
+                        err_path.open("wb") as err_fh:
+                    out = subprocess.run(
+                        [str(PY), str(f)], cwd=str(ROOT),
+                        stdout=out_fh, stderr=err_fh,
+                        timeout=PER_TEST_TIMEOUT_S,
+                        env={**os.environ, "PYTHONIOENCODING": "utf-8",
+                             "PYTHONUTF8": "1"})
+                rc = out.returncode
+                so = out_path.read_text(encoding="utf-8", errors="replace")
+                se = err_path.read_text(encoding="utf-8", errors="replace")
+                try:
+                    out_path.unlink()
+                    err_path.unlink()
+                except OSError:
+                    pass
             except subprocess.TimeoutExpired as e:
-                rc, so, se = 124, (e.stdout or ""), (e.stderr or "") + "\nTIMEOUT"
+                rc = 124
+                try:
+                    so = out_path.read_text(encoding="utf-8", errors="replace")
+                except OSError:
+                    so = ""
+                try:
+                    se = err_path.read_text(encoding="utf-8", errors="replace")
+                except OSError:
+                    se = ""
+                se += "\nTIMEOUT"
                 try:
                     sys.path.insert(0, str(ROOT))
                     from tools.suite_snapshot import capture_timeout_snapshot
                     snap = capture_timeout_snapshot(
-                        f.name, PER_TEST_TIMEOUT_S, "subprocess_timeout")
+                        f.name, PER_TEST_TIMEOUT_S, "file_capture_timeout")
                     print(f"[run_suite] timeout snapshot: {snap}", flush=True)
                 except Exception as snap_exc:  # noqa: BLE001
                     print(f"[run_suite] snapshot failed: {snap_exc}", flush=True)

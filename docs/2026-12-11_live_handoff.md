@@ -609,3 +609,10 @@ P2 instances from mixing outputs.
 P4 takes an exclusive OS lock on data/state/p4.lock. A duplicate prints
 `another instance holds p4.lock; exiting` and returns before subscribing or
 speaking. Together with P2, this removes duplicate writers/speakers.
+
+## Suite pipe deadlock fixed (r146)
+
+run_suite captured each test via PIPE; a grandchild inheriting the pipe could
+keep communicate() waiting after the test exited. Tests now write stdout/stderr
+to temp files and the parent reads them. ONLY no_senescence: 39 s; full:
+149/149 in 707 s. The heavy test also gets NORMAL priority.
