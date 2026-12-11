@@ -60,7 +60,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r94"
+P2_BUILD = "2026-12-11-r95"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -289,6 +289,8 @@ def main() -> int:
                 "spontaneous": spontaneous["n"],
                 "output_errors": output_errors["n"],
                 "meta_interrupts": len(framework_output.meta.interrupts),
+                "output_pending": framework_output.scheduler.pending_count(),
+                "output_capacity": framework_output.scheduler.capacity,
                 "shadow_sources": dict(shadow_sources),
             }
             tmp = atomics.unique_tmp(_status_path)
