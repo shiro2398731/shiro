@@ -651,3 +651,8 @@ Source audit: no 小灯 in src; only semantic prompt names 爱莉希雅 as her.
 A memory candidate is now checked against self_output_history at submit
 time, not only at recombination. This catches queued old candidates from the
 output gate. Live r152: 今天累吗, no new old-string repeats.
+
+## UTF-8 runtime logs (r153)
+
+P2/P4 force stdout/stderr to UTF-8 at startup. Live logs now show Chinese
+memory recall text instead of GBK mojibake. This is observability only.

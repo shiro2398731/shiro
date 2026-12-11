@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r152"
+P2_BUILD = "2026-12-11-r153"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -259,6 +259,11 @@ def _acquire_instance_lock():
 
 def main() -> int:
     global _CURRENT_BUS
+    try:
+        _sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        _sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except AttributeError:
+        pass
     if _acquire_instance_lock() is None:
         print("[P2] another instance holds p2.lock; exiting", flush=True)
         return 0

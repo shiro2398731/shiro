@@ -128,6 +128,11 @@ def _acquire_instance_lock():
 
 
 def main() -> int:
+    try:
+        _sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        _sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except AttributeError:
+        pass
     if _acquire_instance_lock() is None:
         print("[P4] another instance holds p4.lock; exiting", flush=True)
         return 0
