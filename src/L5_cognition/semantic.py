@@ -17,9 +17,13 @@ class SemanticResponder:
     BASE_URL = "https://api.deepseek.com/chat/completions"
     MODEL = "deepseek-chat"
 
-    def __init__(self, api_key: str | None = None, timeout_s: float = 12.0):
+    def __init__(self, api_key: str | None = None, timeout_s: float = 12.0,
+                 base_url: str | None = None):
         self.api_key = (api_key or os.environ.get("DEEPSEEK_API_KEY", "")).strip()
         self.timeout_s = float(timeout_s)
+        self.base_url = (base_url
+                         or os.environ.get("SHIRO_SEMANTIC_BASE_URL", "")
+                         or self.BASE_URL)
         self.last_error = ""
         self.calls = 0
         self.failures = 0
@@ -50,7 +54,7 @@ class SemanticResponder:
             "max_tokens": 32,
         }).encode("utf-8")
         req = urllib.request.Request(
-            self.BASE_URL, data=body,
+            self.base_url, data=body,
             headers={"Content-Type": "application/json",
                      "Authorization": f"Bearer {self.api_key}"},
             method="POST")

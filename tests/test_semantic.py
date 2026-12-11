@@ -108,6 +108,14 @@ def test_memory_pipeline_is_three_operator_composition():
     print("       memory pipeline is hot->archive->match")
 
 
+def test_semantic_failure_returns_none():
+    r = SemanticResponder(
+        api_key="x", base_url="http://127.0.0.1:9/chat", timeout_s=0.5)
+    assert r.reply("你好") is None
+    assert r.failures == 1
+    print("       semantic connection failure is contained")
+
+
 if __name__ == "__main__":
     test_unavailable_without_key()
     test_enabled_with_key_but_no_call_without_key()
@@ -115,4 +123,5 @@ if __name__ == "__main__":
     test_memory_candidate_is_operator_composition()
     test_memory_pipeline_is_two_operator_composition()
     test_memory_pipeline_is_three_operator_composition()
-    print("\n6/6 passed")
+    test_semantic_failure_returns_none()
+    print("\n7/7 passed")

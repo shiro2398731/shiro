@@ -367,3 +367,10 @@ and the P2 candidate exit. This is a defensive guard, not a prompt-only fix.
 The `小灯 -> 爱莉` output replacement was removed: it was thought policing,
 not a clean fix. The bad-identity backups and the cleanup tool were deleted.
 She is not told what she may say; the prompt states her identity, nothing more.
+
+## Semantic failure handling (r111)
+
+Semantic endpoint is configurable (`SHIRO_SEMANTIC_BASE_URL`) and failure is
+contained: a closed localhost port returns None, increments failures, and the
+P2 path falls back to local candidates. Invalid-key live fallback already
+showed candidate=妈在, semantic_failures=1, output_errors=0.
