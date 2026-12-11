@@ -645,3 +645,9 @@ off by default.
 
 P4 console title no longer says 小灯; it says 爱莉｜声音（P4）.
 Source audit: no 小灯 in src; only semantic prompt names 爱莉希雅 as her.
+
+## Submit-time memory dedupe (r152)
+
+A memory candidate is now checked against self_output_history at submit
+time, not only at recombination. This catches queued old candidates from the
+output gate. Live r152: 今天累吗, no new old-string repeats.

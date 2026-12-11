@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r150"
+P2_BUILD = "2026-12-11-r152"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -632,6 +632,12 @@ def main() -> int:
                           remember: bool = True) -> None:
         if not candidate:
             return
+        if str(origin) == "memory":
+            hist = [str(t) for t in dialogue_memory.self_output_history]
+            if any(h and (h in candidate or candidate in h) for h in hist):
+                print(f"[P2] memory candidate suppressed as repeat: "
+                      f"{candidate!r}", flush=True)
+                return
         with dialogue_lock:
             output_origin["value"] = str(origin)
             framework_out_step["n"] += 1
@@ -1105,12 +1111,6 @@ def main() -> int:
                     and time.monotonic() - last_memory_emit["t"] >= 20.0):
                 mem_text = dialogue_memory.recombine(
                     avoid=tuple(memory_recent[-5:]))
-                if not mem_text and dialogue_memory.anchors:
-                    mem_text = clean_candidate(
-                        str(dialogue_memory.anchors[0].get("text", "")),
-                        min_tokens=2)
-                    if mem_text in memory_recent[-5:]:
-                        mem_text = ""
                 if mem_text:
                     if not self_candidate_ok(mem_text):
                         mem_text = ""
