@@ -125,6 +125,17 @@ def test_split_independent_components():
     print("       split independent components:", [x.name for x in lanes])
 
 
+def test_linear_without_edges_stays_single_lane():
+    c = compose("linear", [
+        rec(OperatorClass.TRANSFORM, "recode"),
+        rec(OperatorClass.TRANSFORM, "decompose"),
+    ])
+    lanes = independent_lanes(c)
+    assert len(lanes) == 1
+    assert len(lanes[0].steps) == 2
+    print("       linear no-edge stays one lane")
+
+
 if __name__ == "__main__":
     test_two_lanes_run_independently()
     test_lane_failure_is_isolated()
@@ -133,4 +144,5 @@ if __name__ == "__main__":
     test_same_handle_merge_is_conflict()
     test_lanes_really_run_concurrently()
     test_split_independent_components()
-    print("\n7/7 passed")
+    test_linear_without_edges_stays_single_lane()
+    print("\n8/8 passed")
