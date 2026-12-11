@@ -58,7 +58,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r39"
+P2_BUILD = "2026-12-11-r42"
 import src.common.persist as persist
 
 
@@ -495,6 +495,8 @@ def main() -> int:
             print(f"[P2] framework expression: {text!r} "
                   f"origin={output_origin['value']}", flush=True)
 
+    fresh = threading.Event()
+
     def on_text(topic, obj) -> None:
         text = getattr(obj, "text", "")
         if text:
@@ -543,6 +545,7 @@ def main() -> int:
                 print(f"[P2] candidate: {candidate!r} "
                       f"source={status.get('last_source', '?')} "
                       f"ready={ready is not None}", flush=True)
+            fresh.set()
 
     bus.subscribe(
         "l6.text.signal", on_text,
@@ -651,8 +654,6 @@ def main() -> int:
 
     # L5 不被定时器驱动，而由上游的新鲜度驱动：
     # 只在收到新消息、或环境已经变了足够久时才推进一步。
-    fresh = threading.Event()
-
     def on_surprise_wrap(topic, obj):
         on_surprise(topic, obj)
         fresh.set()
