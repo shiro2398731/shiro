@@ -60,7 +60,8 @@ Observed live:
 ## Implemented in this run
 
 - non-echo candidate source (memory / current / prior / previous / output / cycle);
-- cross-restart dialogue memory (`dialogue_memory.json`);
+- cross-restart dialogue memory (`dialogue_memory.json`), capacity 64;
+  after a 20-input live burst `turns` reached the 64 cap, output_errors=0;
 - L3 heard seed when local memory is empty;
 - output gate: 2s minimum, pending merge, input-priority preemption;
 - spontaneous candidate on internal clock;
