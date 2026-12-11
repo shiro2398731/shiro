@@ -242,6 +242,19 @@ def test_memory_eviction_is_observable():
     print("       eviction observable:", mem.evicted)
 
 
+def test_eviction_archives_to_file():
+    import tempfile
+    from pathlib import Path
+    with tempfile.TemporaryDirectory() as d:
+        archive = Path(d) / "archive.jsonl"
+        mem = DialogueMemory(capacity=2, archive_path=str(archive))
+        for text in ("一", "二", "三"):
+            mem.heard(text)
+        lines = archive.read_text(encoding="utf-8").splitlines()
+    assert len(lines) == 1 and "一" in lines[0]
+    print("       eviction archived:", lines[0])
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -281,5 +294,6 @@ if __name__ == "__main__":
     test_memory_keeps_more_than_16_turns()
     test_numeric_candidate_rejected()
     test_memory_eviction_is_observable()
+    test_eviction_archives_to_file()
     test_dialogue_memory_persists()
-    print("\n23/23 passed")
+    print("\n24/24 passed")

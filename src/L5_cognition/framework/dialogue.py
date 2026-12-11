@@ -80,12 +80,21 @@ class DialogueMemory:
     last_source: str = ""
     evicted: int = 0
     evicted_rows: deque = field(default_factory=lambda: deque(maxlen=64))
+    archive_path: str = ""
 
     def _append(self, row: dict) -> None:
         if len(self.turns) >= self.capacity:
             old = self.turns.popleft()
             self.evicted += 1
             self.evicted_rows.append(dict(old))
+            if self.archive_path:
+                try:
+                    path = Path(self.archive_path)
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    with path.open("a", encoding="utf-8") as fh:
+                        fh.write(json.dumps(old, ensure_ascii=False) + "\n")
+                except OSError:
+                    pass
         self.turns.append(row)
 
     def heard(self, text: str) -> None:
@@ -221,11 +230,13 @@ class DialogueMemory:
             json.dumps(self.to_dict(), ensure_ascii=False), encoding="utf-8")
 
     @classmethod
-    def load(cls, path) -> "DialogueMemory":
+    def load(cls, path, archive_path: str = "") -> "DialogueMemory":
         p = Path(path)
         if not p.exists():
-            return cls()
-        return cls.from_dict(json.loads(p.read_text(encoding="utf-8")))
+            return cls(archive_path=archive_path)
+        obj = cls.from_dict(json.loads(p.read_text(encoding="utf-8")))
+        obj.archive_path = str(archive_path or "")
+        return obj
 
 
 @dataclass

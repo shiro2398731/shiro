@@ -60,7 +60,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r68"
+P2_BUILD = "2026-12-11-r69"
 import src.common.persist as persist
 
 
@@ -240,6 +240,7 @@ def main() -> int:
     framework_out_step = {"n": 0}
     framework_out_seen = {"n": 0}
     _dialogue_path = Path("data/state/dialogue_memory.json")
+    _dialogue_archive = Path("data/state/dialogue_archive.jsonl")
     _status_path = Path("data/state/dialogue_status.json")
     status = {"last_candidate": None, "last_ready": None}
 
@@ -272,12 +273,14 @@ def main() -> int:
             pass
 
     try:
-        dialogue_memory = DialogueMemory.load(_dialogue_path)
+        dialogue_memory = DialogueMemory.load(
+            _dialogue_path, archive_path=_dialogue_archive)
         print(f"[P2] dialogue resumed: turns={len(dialogue_memory.turns)}",
               flush=True)
     except Exception as exc:  # noqa: BLE001
         print(f"[P2] dialogue load failed: {exc}", flush=True)
         dialogue_memory = DialogueMemory()
+        dialogue_memory.archive_path = str(_dialogue_archive)
     if not dialogue_memory.turns:
         try:
             rows, _ = HeardMemory().read_since()
