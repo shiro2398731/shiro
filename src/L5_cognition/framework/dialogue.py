@@ -83,7 +83,25 @@ class DialogueMemory:
     evicted_rows: deque = field(default_factory=lambda: deque(maxlen=64))
     anchors: deque = field(default_factory=lambda: deque(maxlen=64))
     archive_path: str = ""
+    archive_index_path: str = ""
+    archive_index: dict = field(default_factory=dict)
     respect_suite_lock: bool = False
+
+    def _index_archive_text(self, text: str) -> None:
+        for token in set(tokens(text)):
+            rows = self.archive_index.setdefault(token, [])
+            if text not in rows:
+                rows.append(text)
+                if len(rows) > 8:
+                    del rows[:-8]
+        if self.archive_index_path:
+            try:
+                p = Path(self.archive_index_path)
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text(json.dumps(self.archive_index, ensure_ascii=False),
+                             encoding="utf-8")
+            except OSError:
+                pass
 
     def anchor(self, text: str, role: str = "heard") -> None:
         text = str(text or "").strip()
@@ -108,6 +126,7 @@ class DialogueMemory:
                         path.parent.mkdir(parents=True, exist_ok=True)
                         with path.open("a", encoding="utf-8") as fh:
                             fh.write(json.dumps(old, ensure_ascii=False) + "\n")
+                        self._index_archive_text(str(old.get("text", "")))
                 except OSError:
                     pass
         self.turns.append(row)
@@ -148,8 +167,21 @@ class DialogueMemory:
         if not self.archive_path:
             return ""
         want = set(tokens(current))
+        if not want:
+            return ""
+        if self.archive_index:
+            candidates = []
+            for token in want:
+                candidates.extend(self.archive_index.get(token, []))
+            best, score = "", 0
+            for text in reversed(candidates):
+                overlap = len(want & set(tokens(text)))
+                if overlap > score:
+                    best, score = text, overlap
+            if best:
+                return best
         path = Path(self.archive_path)
-        if not path.exists() or not want:
+        if not path.exists():
             return ""
         try:
             lines = path.read_text(encoding="utf-8",
@@ -397,13 +429,56 @@ class DialogueMemory:
         Path(path).write_text(
             json.dumps(self.to_dict(), ensure_ascii=False), encoding="utf-8")
 
+    def rebuild_archive_index(self) -> None:
+        if not self.archive_path:
+            return
+        path = Path(self.archive_path)
+        if not path.exists():
+            return
+        index = {}
+        try:
+            for line in path.read_text(
+                    encoding="utf-8", errors="replace").splitlines():
+                try:
+                    row = json.loads(line)
+                except ValueError:
+                    continue
+                text = str(row.get("text", ""))
+                for token in set(tokens(text)):
+                    rows = index.setdefault(token, [])
+                    if text not in rows:
+                        rows.append(text)
+                        if len(rows) > 8:
+                            del rows[:-8]
+        except OSError:
+            return
+        self.archive_index = index
+        if self.archive_index_path:
+            try:
+                Path(self.archive_index_path).write_text(
+                    json.dumps(index, ensure_ascii=False), encoding="utf-8")
+            except OSError:
+                pass
+
     @classmethod
-    def load(cls, path, archive_path: str = "") -> "DialogueMemory":
+    def load(cls, path, archive_path: str = "",
+             archive_index_path: str = "") -> "DialogueMemory":
         p = Path(path)
         if not p.exists():
-            return cls(archive_path=archive_path)
-        obj = cls.from_dict(json.loads(p.read_text(encoding="utf-8")))
-        obj.archive_path = str(archive_path or "")
+            obj = cls(archive_path=archive_path,
+                      archive_index_path=archive_index_path)
+        else:
+            obj = cls.from_dict(json.loads(p.read_text(encoding="utf-8")))
+            obj.archive_path = str(archive_path or "")
+            obj.archive_index_path = str(archive_index_path or "")
+        if archive_index_path:
+            try:
+                obj.archive_index = json.loads(
+                    Path(archive_index_path).read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                obj.archive_index = {}
+        if not obj.archive_index:
+            obj.rebuild_archive_index()
         return obj
 
 

@@ -11,7 +11,7 @@ os.chdir(ROOT)
 
 from src.L5_cognition.cognitive_cycle import CognitiveCycle  # noqa: E402
 from src.L5_cognition.framework.dialogue import (  # noqa: E402
-    DialogueMemory, OutputGate, SpontaneityPolicy, clean_candidate,
+    DialogueMemory, OutputGate, SpontaneityPolicy, clean_candidate, tokens,
 )
 from src.L6_expression.learned import LanguageLearner  # noqa: E402
 
@@ -321,6 +321,26 @@ def test_salience_anchors_high_value_turn():
     print("       salience anchors high-value turn")
 
 
+def test_archive_index_reaches_beyond_recent_lines():
+    import json as _json
+    import tempfile
+    from pathlib import Path
+    with tempfile.TemporaryDirectory() as d:
+        archive = Path(d) / "archive.jsonl"
+        rows = [{"role": "heard", "text": "远古秘密"}]
+        rows += [{"role": "heard", "text": f"后来{i}"} for i in range(220)]
+        archive.write_text(
+            "\n".join(_json.dumps(r, ensure_ascii=False) for r in rows) + "\n",
+            encoding="utf-8")
+        index = {t: ["远古秘密"]
+                 for t in tokens("远古秘密")}
+        mem = DialogueMemory(archive_path=str(archive))
+        mem.archive_index = index
+        got = mem.recall_archived("远古")
+    assert got == "远古秘密", got
+    print("       archive index reaches old row:", got)
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -366,5 +386,6 @@ if __name__ == "__main__":
     test_archive_associative_pair()
     test_anchor_survives_eviction_and_reload()
     test_salience_anchors_high_value_turn()
+    test_archive_index_reaches_beyond_recent_lines()
     test_dialogue_memory_persists()
-    print("\n29/29 passed")
+    print("\n30/30 passed")

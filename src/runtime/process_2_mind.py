@@ -66,7 +66,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r113"
+P2_BUILD = "2026-12-11-r115"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -269,6 +269,7 @@ def main() -> int:
     framework_out_seen = {"n": 0}
     _dialogue_path = Path("data/state/dialogue_memory.json")
     _dialogue_archive = Path("data/state/dialogue_archive.jsonl")
+    _dialogue_archive_index = Path("data/state/dialogue_archive_index.json")
     _status_path = Path("data/state/dialogue_status.json")
     status = {"last_candidate": None, "last_ready": None}
 
@@ -313,6 +314,7 @@ def main() -> int:
                 "concerns": len(cognitive.unresolved_concerns()),
                 "archive_bytes": (_dialogue_archive.stat().st_size
                                   if _dialogue_archive.exists() else 0),
+                "archive_index_tokens": len(dialogue_memory.archive_index),
                 "layer_state": _layer_state(),
                 "clock_events": clock_events["n"],
                 "spontaneous": spontaneous["n"],
@@ -335,7 +337,8 @@ def main() -> int:
 
     try:
         dialogue_memory = DialogueMemory.load(
-            _dialogue_path, archive_path=_dialogue_archive)
+            _dialogue_path, archive_path=_dialogue_archive,
+            archive_index_path=_dialogue_archive_index)
         dialogue_memory.respect_suite_lock = True
         print(f"[P2] dialogue resumed: turns={len(dialogue_memory.turns)}",
               flush=True)
@@ -343,6 +346,7 @@ def main() -> int:
         print(f"[P2] dialogue load failed: {exc}", flush=True)
         dialogue_memory = DialogueMemory()
         dialogue_memory.archive_path = str(_dialogue_archive)
+        dialogue_memory.archive_index_path = str(_dialogue_archive_index)
         dialogue_memory.respect_suite_lock = True
     if not dialogue_memory.turns:
         try:
