@@ -104,18 +104,11 @@ snapshot written to `data/exp/`.
 `tools/interaction_acceptance.py` runs 20 open prompts through probe mode
 (memory unchanged) and writes a report under `data/exp/`.
 
-Real-memory acceptance after adding associative heard->said recall:
+Real-memory acceptance after associative recall stayed at 10/20 non-prefix.
 
-```text
-non_silent = 20/20
-non_prefix = 10/20
-prefix_echo = 10/20
-silent = 0/20
-```
-
-Associative recall produced some genuinely related non-prefix replies
-(`你困吗 -> 困了`, `喝点水 -> 喝水`), but did not move the overall ratio.
-The report was taken, then the pre-run memory backup was restored and P2 restarted.
+A tiny reflex layer was tried and rolled back: it produced useful `我在`/`吃饭`/`想你`,
+but also increased silence and was not stable under the output gate. The committed
+build is r99; no reflex layer remains.
 ## Test isolation
 
 Live P2/P4 write `data/state` while read-only tests inspect it, which previously
