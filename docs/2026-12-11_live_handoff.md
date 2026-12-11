@@ -118,11 +118,18 @@ and the probe input wrote no dialogue/language state.
 }
 ```
 
-`identity_edges=0` immediately after restart was a **warm-up artifact**:
-L8 observes every 64 steps, and `_last` is unserialized. After the next
-observation window the same run reported `identity_edges=1121`,
-`identity_last_edges=1121`, `graph_edges=11219`. So L8 does form a core; the
-earlier zero did not mean "no identity".
+`identity_edges=0` immediately after restart used to be a **warm-up artifact**:
+L8 observes every 64 steps and `_last` was not serialized. As of build r84,
+restart rebuilds the core from the restored graph:
+
+```text
+[P2] identity warmup: 1121 core edges
+"identity_edges": 1121
+"identity_last_edges": 1121
+"graph_edges": 11215
+```
+
+So L8 does form a core; the earlier zero was a sampling/serialization artifact.
 
 ## Restart recovery
 
