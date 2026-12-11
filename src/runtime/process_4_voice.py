@@ -148,6 +148,7 @@ def main() -> int:
     last_view = {"aid": -1}
     seen = {"n": 0}
     last_said = {"text": None}
+    last_turn = {"n": -1}
 
     def append_utterance(text: str, note: str = "learned-express",
                          latency_ms: float | None = None,
@@ -186,6 +187,16 @@ def main() -> int:
             tags = getattr(obj, "tags", {}) or {}
             origin = str(tags.get("origin", "") or "unknown")
             turn_id = tags.get("turn")
+            try:
+                turn_n = int(turn_id) if turn_id is not None else None
+            except (TypeError, ValueError):
+                turn_n = None
+            if turn_n is not None and turn_n < last_turn["n"]:
+                print(f"[P4] stale turn dropped: t{turn_n} < "
+                      f"t{last_turn['n']} text={text!r}", flush=True)
+                return
+            if turn_n is not None:
+                last_turn["n"] = max(last_turn["n"], turn_n)
             latency_ms = None
             try:
                 raw_t = str(getattr(obj, "t_event", "") or "")
