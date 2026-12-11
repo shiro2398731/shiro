@@ -207,6 +207,14 @@ def test_prefix_fallback_preserves_leading_token():
     print("       prefix/leading candidate:", cand)
 
 
+def test_memory_keeps_more_than_16_turns():
+    mem = DialogueMemory()
+    for i in range(20):
+        mem.heard(f"第{i}轮")
+    assert len(mem.turns) == 20
+    print("       dialogue memory keeps 20 turns")
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -242,5 +250,6 @@ if __name__ == "__main__":
     test_input_priority_bypasses_spontaneous_window()
     test_spontaneity_quiet_after_input()
     test_prefix_fallback_preserves_leading_token()
+    test_memory_keeps_more_than_16_turns()
     test_dialogue_memory_persists()
-    print("\n19/19 passed")
+    print("\n20/20 passed")

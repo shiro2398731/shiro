@@ -67,8 +67,8 @@ class SpontaneityPolicy:
 
 @dataclass
 class DialogueMemory:
-    capacity: int = 16
-    turns: deque = field(default_factory=lambda: deque(maxlen=16))
+    capacity: int = 64
+    turns: deque = field(default_factory=lambda: deque(maxlen=64))
     last_heard: str = ""
     last_output: str = ""
     last_source: str = ""
