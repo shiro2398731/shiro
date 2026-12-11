@@ -86,7 +86,31 @@ class DialogueMemory:
     archive_path: str = ""
     archive_index_path: str = ""
     archive_index: dict = field(default_factory=dict)
+    consolidation_buffer: deque = field(default_factory=lambda: deque(maxlen=8))
+    consolidated: deque = field(default_factory=lambda: deque(maxlen=64))
     respect_suite_lock: bool = False
+
+    def _consolidate_evicted(self, row: dict) -> None:
+        """Extractive consolidation, not summarization: keep the highest
+        salience members of each 8-row eviction batch."""
+        self.consolidation_buffer.append(dict(row))
+        if len(self.consolidation_buffer) < 8:
+            return
+        batch = list(self.consolidation_buffer)
+        selected = sorted(
+            batch, key=lambda r: float(r.get("salience", 0) or 0),
+            reverse=True)[:3]
+        texts = [str(r.get("text", "")) for r in selected if r.get("text")]
+        if texts:
+            self.consolidated.append({
+                "role": "trace",
+                "text": " / ".join(texts),
+                "salience": sum(float(r.get("salience", 0) or 0)
+                                for r in selected),
+                "provenance": "consolidated",
+                "members": len(batch),
+            })
+        self.consolidation_buffer.clear()
 
     def _index_archive_text(self, text: str) -> None:
         for token in set(tokens(text)):
@@ -119,6 +143,7 @@ class DialogueMemory:
             old = self.turns.popleft()
             self.evicted += 1
             self.evicted_rows.append(dict(old))
+            self._consolidate_evicted(old)
             if self.archive_path:
                 try:
                     # The suite holds this lock while read-only tests inspect
@@ -315,6 +340,8 @@ class DialogueMemory:
 
         for row in self.anchors:
             add("anchor", row.get("text", ""))
+        for row in self.consolidated:
+            add("trace", row.get("text", ""))
         add("associate", self.associate(current))
         cleaned = clean_candidate(prior)
         overlap = (set(tokens(cleaned)) & set(tokens(current))) - STOP_TOKENS
@@ -369,7 +396,8 @@ class DialogueMemory:
         self.last_source = "none"
         current = str(data.get("current", ""))
         priority = {
-            "anchor": -1,
+            "anchor": -2,
+            "trace": -1,
             "associate": 0,
             "associate_archive": 1,
             "prior_phrase": 2,
@@ -411,7 +439,8 @@ class DialogueMemory:
                 "last_source": self.last_source,
                 "evicted": int(self.evicted),
                 "evicted_rows": list(self.evicted_rows),
-                "anchors": list(self.anchors)}
+                "anchors": list(self.anchors),
+                "consolidated": list(self.consolidated)}
 
     @classmethod
     def from_dict(cls, data: dict) -> "DialogueMemory":
@@ -426,6 +455,8 @@ class DialogueMemory:
             (data.get("evicted_rows") or [])[-64:], maxlen=64)
         obj.anchors = deque(
             (data.get("anchors") or [])[-64:], maxlen=64)
+        obj.consolidated = deque(
+            (data.get("consolidated") or [])[-64:], maxlen=64)
         return obj
 
     def copy(self) -> "DialogueMemory":

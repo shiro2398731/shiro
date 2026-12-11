@@ -354,6 +354,17 @@ def test_contextual_trace_fields():
                                               ("session", "turn", "salience")})
 
 
+def test_consolidation_trace_from_evictions():
+    mem = DialogueMemory(capacity=2)
+    for i in range(10):
+        mem.heard(f"第{i}句", context={"salience": i % 3})
+    assert len(mem.consolidated) >= 1
+    trace = mem.consolidated[0]
+    assert trace["provenance"] == "consolidated"
+    assert trace["members"] == 8
+    print("       consolidated trace:", trace["text"][:30])
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -401,5 +412,6 @@ if __name__ == "__main__":
     test_salience_anchors_high_value_turn()
     test_archive_index_reaches_beyond_recent_lines()
     test_contextual_trace_fields()
+    test_consolidation_trace_from_evictions()
     test_dialogue_memory_persists()
-    print("\n31/31 passed")
+    print("\n32/32 passed")

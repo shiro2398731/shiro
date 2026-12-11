@@ -418,3 +418,10 @@ Live row for `记住我们的约定`:
 ```
 
 Old rows without context remain; this is encode-time context, not consolidation.
+
+## Consolidation traces (r117)
+
+Every 8 evicted turns become one extractive trace: top-3 by salience,
+provenance=consolidated, members=8. Traces enter the candidate pool as
+source=trace. Live: traces=2, evicted=2300, errors=0. This is extractive,
+not semantic summarization; old traces with salience=0 are arbitrary.
