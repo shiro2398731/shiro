@@ -99,7 +99,23 @@ removes probe-prefix/numeric turns, backs up the old file, and recomputes
 `SHIRO_SUITE_ONLY=test_no_senescence.py SHIRO_SUITE_TIMEOUT=1`;
 snapshot written to `data/exp/`.
 
-## Live latency
+## Event-source liveness
+
+`dialogue_status.json` now carries `shadow_sources`, counted over the live run.
+Observed sample:
+
+```json
+{
+  "perception": 1,
+  "internal_time": 162,
+  "memory_activation": 2,
+  "goal_tension": 12
+}
+```
+
+`conflict_signal` and `meta_request` remain zero in this sample: their live
+conditions were not met, and paths exist in tests.
+
 
 `dialogue_status.json` now records `last_latency_ms` (input -> framework
 expression) and `last_origin` (`reply` / `spontaneous`).
