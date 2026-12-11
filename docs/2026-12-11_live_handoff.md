@@ -63,8 +63,10 @@ Observed live:
 - cross-restart dialogue memory (`dialogue_memory.json`), capacity 64;
   After a 20-input live burst `turns` reached the 64 cap, output_errors=0.
 Those probe turns were later identified as polluting real candidates; the
-memory was reset to six real observed turns. The polluted copies are kept
-outside git as `data/state/dialogue_memory.polluted*.json` for audit.
+memory was reset to real observed turns. `tools/memory_cleanup.py --apply`
+removes probe-prefix/numeric turns, backs up the old file, and recomputes
+`last_heard` / `last_output` from the kept turns. Current state after cleanup:
+`last_heard=晚上好`, `last_output=晚安`, about 31–32 turns.
 
 - L3 heard seed when local memory is empty;
 - output gate: 2s minimum, pending merge, input-priority preemption;

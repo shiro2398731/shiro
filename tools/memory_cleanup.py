@@ -36,6 +36,11 @@ def main() -> int:
     backup = MEM.with_suffix(".before_cleanup.json")
     shutil.copy2(MEM, backup)
     data["turns"] = kept
+    heard = [r.get("text", "") for r in kept if r.get("role") == "heard"]
+    said = [r.get("text", "") for r in kept if r.get("role") == "said"]
+    data["last_heard"] = heard[-1] if heard else ""
+    data["last_output"] = said[-1] if said else ""
+    data["last_source"] = "cleanup"
     MEM.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     print(f"backup={backup}")
     print(f"wrote={MEM}")
