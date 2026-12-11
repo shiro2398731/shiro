@@ -197,6 +197,16 @@ def test_spontaneity_quiet_after_input():
     print("       spontaneous quiet window enforced")
 
 
+def test_prefix_fallback_preserves_leading_token():
+    mem = DialogueMemory()
+    lang = LanguageLearner()
+    lang.hear("晚上好")  # current tokens are supported
+    mem.heard("晚上好")
+    cand = mem.sample_candidate(lang, __import__("random").Random(1))
+    assert cand and cand.startswith("晚"), cand
+    print("       prefix/leading candidate:", cand)
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -231,5 +241,6 @@ if __name__ == "__main__":
     test_accept_rejects_offtopic_cycle_candidate()
     test_input_priority_bypasses_spontaneous_window()
     test_spontaneity_quiet_after_input()
+    test_prefix_fallback_preserves_leading_token()
     test_dialogue_memory_persists()
-    print("\n18/18 passed")
+    print("\n19/19 passed")

@@ -158,6 +158,11 @@ class DialogueMemory:
                 if acceptable(leading):
                     self.last_source = label
                     return leading
+                prefix = clean_candidate(
+                    "".join(tokens(self.last_heard)[:2]), min_tokens=2)
+                if current_supported and acceptable(prefix):
+                    self.last_source = "prefix"
+                    return prefix
                 continue
             for _ in range(3):
                 candidate = clean_candidate(
