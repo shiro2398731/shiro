@@ -148,6 +148,7 @@ def main() -> int:
     last_view = {"aid": -1}
     seen = {"n": 0}
     last_said = {"text": None}
+    last_spoken_turn = {"n": None}
     last_turn = {"n": -1}
     last_session = {"id": None}
 
@@ -184,7 +185,7 @@ def main() -> int:
 
     def on_expression(topic, obj):
         text = getattr(obj, "text", "")
-        if text and text != last_said["text"]:
+        if text:
             tags = getattr(obj, "tags", {}) or {}
             origin = str(tags.get("origin", "") or "unknown")
             turn_id = tags.get("turn")
@@ -205,6 +206,12 @@ def main() -> int:
                 return
             if turn_n is not None:
                 last_turn["n"] = max(last_turn["n"], turn_n)
+            same_turn = (turn_n is None
+                         or turn_n == last_spoken_turn["n"])
+            if text == last_said["text"] and same_turn:
+                print(f"[P4] duplicate in same turn dropped: {text!r}",
+                      flush=True)
+                return
             latency_ms = None
             try:
                 raw_t = str(getattr(obj, "t_event", "") or "")
@@ -219,6 +226,7 @@ def main() -> int:
             turn_text = "" if turn_id is None else f" t{turn_id}"
             print(f"[P4] say ({origin}{turn_text}{suffix}): {text}")
             last_said["text"] = text
+            last_spoken_turn["n"] = turn_n
             encoder = str(getattr(obj, "encoder", "") or "")
             note = (f"framework-exit:{origin}" if encoder == "framework-exit"
                     else encoder or "learned-express")
