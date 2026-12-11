@@ -60,7 +60,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r85"
+P2_BUILD = "2026-12-11-r86"
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
 
@@ -277,6 +277,7 @@ def main() -> int:
                 "gate_pending": output_gate.pending,
                 "turns": len(dialogue_memory.turns),
                 "evicted": dialogue_memory.evicted,
+                "turn_id": turn_seq["n"],
                 "input_truncated": input_truncated["n"],
                 "concerns": len(cognitive.unresolved_concerns()),
                 "archive_bytes": (_dialogue_archive.stat().st_size
@@ -555,7 +556,8 @@ def main() -> int:
             pending_output_id["value"] = None
             bus.publish("l5.expression", TextSignalEvent(
                 vector=[0.0] * 128,
-                tags={"origin": output_origin["value"]},
+                tags={"origin": output_origin["value"],
+                      "turn": turn_seq["n"]},
                 text=text,
                 encoder="framework-exit",
                 t_event=datetime.now(timezone.utc).isoformat(),

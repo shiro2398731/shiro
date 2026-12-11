@@ -99,7 +99,7 @@ removes probe-prefix/numeric turns, backs up the old file, and recomputes
 `SHIRO_SUITE_ONLY=test_no_senescence.py SHIRO_SUITE_TIMEOUT=1`;
 snapshot written to `data/exp/`.
 
-## Edge inputs
+## Turn correlation\n\n`l5.expression` now carries `turn`; P4 prints `tN` and utterances store\n`turn_id`. A live run produced `reply t1` / `"turn_id": 1`, and a spontaneous\nline was `t0`.\n\n## Edge inputs
 
 Live run with empty input, a 120×`超长` line, and `#probe#边界探针`:
 P2 stayed up, `output_errors=0`; the long line is now capped at 500 chars (`input_truncated` counts it) and produced a truncated candidate

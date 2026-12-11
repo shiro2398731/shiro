@@ -150,7 +150,8 @@ def main() -> int:
     last_said = {"text": None}
 
     def append_utterance(text: str, note: str = "learned-express",
-                         latency_ms: float | None = None) -> None:
+                         latency_ms: float | None = None,
+                         turn_id: int | None = None) -> None:
         day = datetime.now(timezone.utc).strftime("%Y%m%d")
         path = Path("data/output") / f"utterances-{day}.jsonl"
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -158,6 +159,8 @@ def main() -> int:
                "text": text, "ok": True, "note": note}
         if latency_ms is not None:
             row["receive_latency_ms"] = latency_ms
+        if turn_id is not None:
+            row["turn_id"] = int(turn_id)
         with path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")
 
@@ -182,6 +185,7 @@ def main() -> int:
         if text and text != last_said["text"]:
             tags = getattr(obj, "tags", {}) or {}
             origin = str(tags.get("origin", "") or "unknown")
+            turn_id = tags.get("turn")
             latency_ms = None
             try:
                 raw_t = str(getattr(obj, "t_event", "") or "")
@@ -193,12 +197,14 @@ def main() -> int:
             except (TypeError, ValueError):
                 pass
             suffix = "" if latency_ms is None else f" +{latency_ms}ms"
-            print(f"[P4] say ({origin}{suffix}): {text}")
+            turn_text = "" if turn_id is None else f" t{turn_id}"
+            print(f"[P4] say ({origin}{turn_text}{suffix}): {text}")
             last_said["text"] = text
             encoder = str(getattr(obj, "encoder", "") or "")
             note = (f"framework-exit:{origin}" if encoder == "framework-exit"
                     else encoder or "learned-express")
-            append_utterance(text, note=note, latency_ms=latency_ms)
+            append_utterance(text, note=note, latency_ms=latency_ms,
+                             turn_id=turn_id)
 
     bus.subscribe(
         "l5.state.stream", on_stream,
