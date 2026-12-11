@@ -60,7 +60,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r80"
+P2_BUILD = "2026-12-11-r84"
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
 
@@ -252,6 +252,11 @@ def main() -> int:
                 "viability": s.get("viability"),
                 "tensions": s.get("tensions"),
                 "identity_edges": s.get("identity"),
+                "graph_edges": s.get("n_edges"),
+                "identity_rounds": getattr(stream.identity, "_rounds", None),
+                "identity_last_edges": (len(stream.identity._last.edges)
+                                        if getattr(stream.identity, "_last", None)
+                                        is not None else None),
                 "recall_strength": s.get("recall_strength"),
             }
         except (AttributeError, TypeError, ValueError):
@@ -671,6 +676,15 @@ def main() -> int:
         ss = stream.stream_state()
         print(f"[P2] resumed: attractors={ss['n_attractors']}  "
               f"salient={ss['n_salient']}  steps={stream._step_count}")
+        # identity._last is not part of the checkpoint; rebuild it now instead
+        # of reporting identity_edges=0 until the next 64-step window.
+        try:
+            if getattr(stream.identity, "_last", None) is None:
+                stream._last_core = stream.identity.observe(stream.graph)
+                print("[P2] identity warmup: "
+                      f"{len(stream._last_core.edges)} core edges", flush=True)
+        except (AttributeError, TypeError, ValueError) as exc:
+            print(f"[P2] identity warmup skipped: {exc}", flush=True)
         runner._zero_ready = True
 
     observer = Observer("P2", log_dir)
