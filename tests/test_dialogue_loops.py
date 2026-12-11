@@ -301,6 +301,18 @@ def test_archive_associative_pair():
     print("       archived association:", got)
 
 
+def test_anchor_survives_eviction_and_reload():
+    mem = DialogueMemory(capacity=2)
+    mem.anchor("第一次见面", "heard")
+    mem.heard("后来")
+    mem.heard("再后来")
+    mem.heard("最新")
+    assert any(r["text"] == "第一次见面" for r in mem.anchors)
+    restored = DialogueMemory.from_dict(mem.to_dict())
+    assert any(r["text"] == "第一次见面" for r in restored.anchors)
+    print("       anchor survives eviction/reload")
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -344,5 +356,6 @@ if __name__ == "__main__":
     test_archive_recall_after_eviction()
     test_associative_memory_prefers_learned_pair()
     test_archive_associative_pair()
+    test_anchor_survives_eviction_and_reload()
     test_dialogue_memory_persists()
-    print("\n27/27 passed")
+    print("\n28/28 passed")

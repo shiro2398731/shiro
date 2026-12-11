@@ -81,8 +81,17 @@ class DialogueMemory:
     last_source: str = ""
     evicted: int = 0
     evicted_rows: deque = field(default_factory=lambda: deque(maxlen=64))
+    anchors: deque = field(default_factory=lambda: deque(maxlen=64))
     archive_path: str = ""
     respect_suite_lock: bool = False
+
+    def anchor(self, text: str, role: str = "heard") -> None:
+        text = str(text or "").strip()
+        if not text:
+            return
+        if any(str(r.get("text", "")) == text for r in self.anchors):
+            return
+        self.anchors.append({"role": str(role), "text": text})
 
     def _append(self, row: dict) -> None:
         if len(self.turns) >= self.capacity:
@@ -265,6 +274,8 @@ class DialogueMemory:
             if text:
                 pool.append({"source": source, "text": text})
 
+        for row in self.anchors:
+            add("anchor", row.get("text", ""))
         add("associate", self.associate(current))
         cleaned = clean_candidate(prior)
         overlap = (set(tokens(cleaned)) & set(tokens(current))) - STOP_TOKENS
@@ -319,6 +330,7 @@ class DialogueMemory:
         self.last_source = "none"
         current = str(data.get("current", ""))
         priority = {
+            "anchor": -1,
             "associate": 0,
             "associate_archive": 1,
             "prior_phrase": 2,
@@ -359,7 +371,8 @@ class DialogueMemory:
                 "last_output": self.last_output,
                 "last_source": self.last_source,
                 "evicted": int(self.evicted),
-                "evicted_rows": list(self.evicted_rows)}
+                "evicted_rows": list(self.evicted_rows),
+                "anchors": list(self.anchors)}
 
     @classmethod
     def from_dict(cls, data: dict) -> "DialogueMemory":
@@ -372,6 +385,8 @@ class DialogueMemory:
         obj.evicted = int(data.get("evicted", 0))
         obj.evicted_rows = deque(
             (data.get("evicted_rows") or [])[-64:], maxlen=64)
+        obj.anchors = deque(
+            (data.get("anchors") or [])[-64:], maxlen=64)
         return obj
 
     def copy(self) -> "DialogueMemory":

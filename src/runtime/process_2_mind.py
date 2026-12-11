@@ -65,7 +65,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r111"
+P2_BUILD = "2026-12-11-r112"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -307,6 +307,7 @@ def main() -> int:
                 "turns": len(dialogue_memory.turns),
                 "evicted": dialogue_memory.evicted,
                 "turn_id": turn_seq["n"],
+                "anchors": len(dialogue_memory.anchors),
                 "input_truncated": input_truncated["n"],
                 "concerns": len(cognitive.unresolved_concerns()),
                 "archive_bytes": (_dialogue_archive.stat().st_size
@@ -629,6 +630,8 @@ def main() -> int:
                     dialogue_memory.last_heard = text
                 else:
                     dialogue_memory.heard(text)
+                    if not dialogue_memory.anchors:
+                        dialogue_memory.anchor(text, "heard")
                     _save_dialogue()
                 output_gate.cancel_pending()
                 if pending_output_id["value"]:

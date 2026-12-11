@@ -374,3 +374,15 @@ Semantic endpoint is configurable (`SHIRO_SEMANTIC_BASE_URL`) and failure is
 contained: a closed localhost port returns None, increments failures, and the
 P2 path falls back to local candidates. Invalid-key live fallback already
 showed candidate=妈在, semantic_failures=1, output_errors=0.
+
+## Anchor memory (r112)
+
+The first real heard turn is anchored outside the 256-turn hot window:
+
+```json
+{"role":"heard","text":"妈妈在吗"}
+```
+
+`anchors` are persisted with dialogue memory, included first in the candidate
+pool (`source=anchor`), and survive eviction. This only protects the first
+interaction; salience-based anchoring/consolidation is still missing.
