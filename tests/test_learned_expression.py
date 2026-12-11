@@ -68,7 +68,7 @@ def test_unseen_tokens_create_language_concern():
     c = CognitiveCycle(enable_express=True, seed=11)
     c.observe_text("你好？")
     rows = c.unresolved_concerns()
-    assert any(r["key"] == "language" for r in rows)
+    assert any(r["key"].startswith("language:") for r in rows)
     print("       unseen tokens created language concern")
 
 
