@@ -88,7 +88,9 @@ Observed live:
 
 `test_no_senescence` has an intermittent full-suite timeout; it passed alone
 5/5 and the latest full runs were clean. Snapshot tool:
-`tools/suite_snapshot.py`; it records process/CPU info on future timeouts.
+`tools/suite_snapshot.py`; force-verified with
+`SHIRO_SUITE_ONLY=test_no_senescence.py SHIRO_SUITE_TIMEOUT=1`;
+snapshot written to `data/exp/`.
 
 ## Known gaps
 

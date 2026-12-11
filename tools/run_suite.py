@@ -23,6 +23,7 @@ HOLD = ROOT / "data" / "state" / "keeper.hold"
 TESTS = ROOT / "tests"
 PY = ROOT / ".venv" / "Scripts" / "python.exe"
 PER_TEST_TIMEOUT_S = int(os.environ.get("SHIRO_SUITE_TIMEOUT", "600"))
+ONLY = os.environ.get("SHIRO_SUITE_ONLY", "").strip()
 
 
 def _set_priority(priority: int) -> None:
@@ -45,11 +46,17 @@ def main() -> int:
     HOLD.parent.mkdir(parents=True, exist_ok=True)
     HOLD.write_text("run_suite", encoding="utf-8")
     print(f"[run_suite] hold={HOLD}", flush=True)
+    if ONLY:
+        print(f"[run_suite] only={ONLY} timeout={PER_TEST_TIMEOUT_S}s",
+              flush=True)
     ok = bad = 0
     failed = []
     t0 = time.time()
     try:
-        for f in sorted(TESTS.glob("test_*.py")):
+        files = sorted(TESTS.glob("test_*.py"))
+        if ONLY:
+            files = [f for f in files if ONLY in f.name]
+        for f in files:
             # 2026-11-29：test_no_senescence 是 20000 步 CPU 重测试。
             # 在 BELOW_NORMAL 下会被 live 进程饿到几分钟甚至卡死；单独跑 21s。
             # 只把这一个测试临时提到 NORMAL，其他测试仍低优先级护着她。
