@@ -283,6 +283,24 @@ def test_associative_memory_prefers_learned_pair():
     print("       associated response:", cand)
 
 
+def test_archive_associative_pair():
+    import json as _json
+    import tempfile
+    from pathlib import Path
+    with tempfile.TemporaryDirectory() as d:
+        archive = Path(d) / "archive.jsonl"
+        archive.write_text(
+            _json.dumps({"role": "heard", "text": "喝水"},
+                        ensure_ascii=False) + "\n" +
+            _json.dumps({"role": "said", "text": "好的"},
+                        ensure_ascii=False) + "\n",
+            encoding="utf-8")
+        mem = DialogueMemory(archive_path=str(archive))
+        got = mem.associate_archived("喝水呀")
+    assert got == "好的", got
+    print("       archived association:", got)
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -325,5 +343,6 @@ if __name__ == "__main__":
     test_eviction_archives_to_file()
     test_archive_recall_after_eviction()
     test_associative_memory_prefers_learned_pair()
+    test_archive_associative_pair()
     test_dialogue_memory_persists()
-    print("\n26/26 passed")
+    print("\n27/27 passed")

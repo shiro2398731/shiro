@@ -183,6 +183,41 @@ class DialogueMemory:
                     break
         return best
 
+    def associate_archived(self, current: str, max_lines: int = 400) -> str:
+        """Same as associate(), but over evicted heard->said pairs."""
+        if not self.archive_path:
+            return ""
+        want = set(tokens(current)) - STOP_TOKENS
+        path = Path(self.archive_path)
+        if not path.exists() or not want:
+            return ""
+        try:
+            rows = []
+            for line in path.read_text(
+                    encoding="utf-8", errors="replace").splitlines()[-max_lines:]:
+                try:
+                    rows.append(json.loads(line))
+                except ValueError:
+                    continue
+        except OSError:
+            return ""
+        best, score = "", 0
+        for i, row in enumerate(rows):
+            if row.get("role") != "heard":
+                continue
+            overlap = want & (set(tokens(row.get("text", ""))) - STOP_TOKENS)
+            if not overlap:
+                continue
+            for nxt in rows[i + 1:i + 4]:
+                if nxt.get("role") == "said":
+                    text = str(nxt.get("text", ""))
+                    if (text and text != current
+                            and not current.startswith(text)):
+                        if len(overlap) > score:
+                            best, score = text, len(overlap)
+                    break
+        return best
+
     def seed_heard(self, texts) -> int:
         rows = [str(t).strip() for t in texts if str(t).strip()]
         for text in rows:
@@ -230,6 +265,12 @@ class DialogueMemory:
         if acceptable(associated):
             self.last_source = "associate"
             return associated
+
+        associated_arch = clean_candidate(
+            self.associate_archived(self.last_heard))
+        if acceptable(associated_arch):
+            self.last_source = "associate_archive"
+            return associated_arch
 
         # Prefer a complete earlier phrase over a bare prefix of the current
         # prompt. It must overlap on a content token, not just 吗/了.
