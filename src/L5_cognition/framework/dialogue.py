@@ -182,13 +182,16 @@ class DialogueMemory:
                 text = str(row.get("text", ""))
                 if text:
                     banned.add(text)
-        rows = []
+        merged_rows = {}
         for source in (self.anchors, self.consolidated, self.turns):
             for row in source:
                 text = str(row.get("text", ""))
                 if len(text) >= 2:
-                    rows.append(text)
-        rows = list(dict.fromkeys(rows))
+                    sal = float(row.get("salience", 0) or 0)
+                    merged_rows[text] = max(merged_rows.get(text, -1.0), sal)
+        rows = sorted(merged_rows.items(),
+                      key=lambda item: (item[1], len(item[0])),
+                      reverse=True)[:8]
         if len(rows) < 2:
             return ""
         pairs = []
@@ -196,11 +199,10 @@ class DialogueMemory:
             for j in range(i + 1, len(rows)):
                 pairs.append((i, j))
         pairs.sort(key=lambda ij: (
-            float(self.turns[0].get("salience", 0) or 0) if self.turns else 0,
-            -len(rows[ij[0]]) - len(rows[ij[1]])))
-        for i, j in pairs[:24]:
-            left = tokens(rows[i])[:2]
-            right = tokens(rows[j])[:2]
+            -(rows[ij[0]][1] + rows[ij[1]][1])))
+        for i, j in pairs:
+            left = tokens(rows[i][0])[:2]
+            right = tokens(rows[j][0])[:2]
             merged = []
             for token in left + right:
                 if token not in merged:

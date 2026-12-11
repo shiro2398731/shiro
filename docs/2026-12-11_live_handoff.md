@@ -622,3 +622,9 @@ to temp files and the parent reads them. ONLY no_senescence: 39 s; full:
 Volition no longer lets tension push a statement past the reply threshold.
 Live: 今天天气 urgency 0.35 -> withheld; 你在吗？ urgency 1.0 -> response.
 Questions still pass; statements are recorded without forcing a reply.
+
+## Salience-ranked recombination (r148)
+
+Recombination now ranks remembered rows by salience (then length) and
+combines top pairs, instead of ranking by longest text. Live output remained
+fragmentary (妈记住 / 开心); this is an ordering fix, not a quality jump.
