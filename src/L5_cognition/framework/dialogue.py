@@ -238,6 +238,7 @@ class DialogueMemory:
             row.update(context or {})
             if str(row.get("provenance", "")).endswith(":memory"):
                 self.self_output_history.append(self.last_output)
+                return
             self._append(row)
 
     def previous_heard(self) -> str:

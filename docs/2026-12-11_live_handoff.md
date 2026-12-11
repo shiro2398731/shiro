@@ -552,3 +552,9 @@ current r137 produced distinct 饭吃了吗 / 妈妈在吗.
 `self_output_history` is persisted separately from the 256-turn window, so
 salience eviction cannot let old memory outputs return. Recombination bans
 any candidate containing a historical memory output. Test 38/38.
+
+## Self-talk separated from dialogue window (r139)
+
+`output:memory` lines no longer enter the 256-turn dialogue window; they go
+to `self_output_history` only. Live: 60 s no-input, 4 self-outputs, turns
+stayed 256. Self-talk is still memory replay, not new semantics.

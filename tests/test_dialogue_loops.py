@@ -427,6 +427,15 @@ def test_self_output_history_survives_eviction():
     print("       self-output history survives eviction")
 
 
+def test_self_talk_does_not_consume_dialogue_window():
+    mem = DialogueMemory(capacity=2)
+    mem.heard("对话")
+    mem.spoke("自言自语", context={"provenance": "output:memory"})
+    assert len(mem.turns) == 1
+    assert "自言自语" in mem.self_output_history
+    print("       self-talk kept out of dialogue window")
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -481,5 +490,6 @@ if __name__ == "__main__":
     test_recombine_avoids_repeat()
     test_recombine_avoids_historical_memory_outputs()
     test_self_output_history_survives_eviction()
+    test_self_talk_does_not_consume_dialogue_window()
     test_dialogue_memory_persists()
-    print("\n38/38 passed")
+    print("\n39/39 passed")
