@@ -21,7 +21,7 @@ Live log also distinguishes:
 ## Current build
 
 ```text
-P2 build = 2026-12-11-r45
+P2 build = 2026-12-11-r48
 ```
 
 `live_status.py` shows P1–P4 heartbeats. At the last check all four were fresh.
@@ -151,7 +151,7 @@ P2 publish→P4 receive (~0.45ms). There is no audio playback measurement.
 If P2 is restarted, verify:
 
 ```text
-[P2] build=2026-12-11-r45
+[P2] build=2026-12-11-r48
 [P2] dialogue resumed: turns=...
 ```
 

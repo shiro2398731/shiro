@@ -215,6 +215,12 @@ def test_memory_keeps_more_than_16_turns():
     print("       dialogue memory keeps 20 turns")
 
 
+def test_numeric_candidate_rejected():
+    assert clean_candidate("116") is None
+    assert clean_candidate("112") is None
+    print("       numeric candidates rejected")
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -251,5 +257,6 @@ if __name__ == "__main__":
     test_spontaneity_quiet_after_input()
     test_prefix_fallback_preserves_leading_token()
     test_memory_keeps_more_than_16_turns()
+    test_numeric_candidate_rejected()
     test_dialogue_memory_persists()
-    print("\n20/20 passed")
+    print("\n21/21 passed")

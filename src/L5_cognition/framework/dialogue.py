@@ -24,6 +24,10 @@ def clean_candidate(text: str | None, max_repeat: int = 2,
         if repeats < max_repeat:
             out.append(ch)
     cleaned = "".join(out) or None
+    if cleaned is not None:
+        ts = tokens(cleaned)
+        if ts and all(t.isdigit() for t in ts):
+            return None
     if cleaned is not None and min_tokens and len(tokens(cleaned)) < min_tokens:
         return None
     return cleaned
