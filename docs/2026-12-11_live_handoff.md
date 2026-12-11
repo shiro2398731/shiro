@@ -102,7 +102,7 @@ snapshot written to `data/exp/`.
 ## Edge inputs
 
 Live run with empty input, a 120×`超长` line, and `#probe#边界探针`:
-P2 stayed up, `output_errors=0`; the long line produced a truncated candidate
+P2 stayed up, `output_errors=0`; the long line is now capped at 500 chars (`input_truncated` counts it) and produced a truncated candidate
 and the probe input wrote no dialogue/language state.
 
 ## Event-source liveness

@@ -60,7 +60,8 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r72"
+P2_BUILD = "2026-12-11-r75"
+MAX_INPUT_CHARS = 500
 import src.common.persist as persist
 
 
@@ -259,6 +260,7 @@ def main() -> int:
                 "gate_pending": output_gate.pending,
                 "turns": len(dialogue_memory.turns),
                 "evicted": dialogue_memory.evicted,
+                "input_truncated": input_truncated["n"],
                 "clock_events": clock_events["n"],
                 "spontaneous": spontaneous["n"],
                 "output_errors": output_errors["n"],
@@ -319,6 +321,7 @@ def main() -> int:
     last_expression = {"text": None, "turn": -1}
     turn_seq = {"n": 0}
     turn_latency = {"started": None, "last_ms": None}
+    input_truncated = {"n": 0}
     ledger = ExperienceLedger()
     runner = L5Runner(dim=128)
 
@@ -527,6 +530,10 @@ def main() -> int:
         probe = str(text).startswith(PROBE_MARKER)
         if probe:
             text = str(text)[len(PROBE_MARKER):]
+        if len(text) > MAX_INPUT_CHARS:
+            text = text[:MAX_INPUT_CHARS]
+            input_truncated["n"] += 1
+            print(f"[P2] input truncated to {MAX_INPUT_CHARS} chars", flush=True)
         if text:
             if not probe:
                 cognitive.observe_text(text)
