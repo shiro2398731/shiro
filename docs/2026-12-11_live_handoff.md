@@ -109,6 +109,17 @@ Five-turn sample (2026-12-11, build r39):
 
 These are P2-to-expression measurements, not P4 playback latency.
 
+P4 also logs its receive segment and writes `receive_latency_ms` into the
+utterance:
+
+```text
+[P4] say (reply +0.45ms): 晚安
+{"note": "framework-exit:reply", "receive_latency_ms": 0.45}
+```
+
+The two numbers measure different legs: P2 input→expression (~1.7–2.0s) and
+P2 publish→P4 receive (~0.45ms). There is no audio playback measurement.
+
 
 1. Candidates are token samples, not semantic responses. Examples can be
    unnatural (`压力10`, `妈抱`).

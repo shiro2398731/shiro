@@ -149,12 +149,15 @@ def main() -> int:
     seen = {"n": 0}
     last_said = {"text": None}
 
-    def append_utterance(text: str, note: str = "learned-express") -> None:
+    def append_utterance(text: str, note: str = "learned-express",
+                         latency_ms: float | None = None) -> None:
         day = datetime.now(timezone.utc).strftime("%Y%m%d")
         path = Path("data/output") / f"utterances-{day}.jsonl"
         path.parent.mkdir(parents=True, exist_ok=True)
         row = {"t": datetime.now(timezone.utc).isoformat(),
                "text": text, "ok": True, "note": note}
+        if latency_ms is not None:
+            row["receive_latency_ms"] = latency_ms
         with path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")
 
@@ -179,12 +182,23 @@ def main() -> int:
         if text and text != last_said["text"]:
             tags = getattr(obj, "tags", {}) or {}
             origin = str(tags.get("origin", "") or "unknown")
-            print(f"[P4] say ({origin}): {text}")
+            latency_ms = None
+            try:
+                raw_t = str(getattr(obj, "t_event", "") or "")
+                if raw_t:
+                    sent = datetime.fromisoformat(raw_t.replace("Z", "+00:00"))
+                    latency_ms = round(
+                        (datetime.now(timezone.utc) - sent).total_seconds()
+                        * 1000, 2)
+            except (TypeError, ValueError):
+                pass
+            suffix = "" if latency_ms is None else f" +{latency_ms}ms"
+            print(f"[P4] say ({origin}{suffix}): {text}")
             last_said["text"] = text
             encoder = str(getattr(obj, "encoder", "") or "")
             note = (f"framework-exit:{origin}" if encoder == "framework-exit"
                     else encoder or "learned-express")
-            append_utterance(text, note=note)
+            append_utterance(text, note=note, latency_ms=latency_ms)
 
     bus.subscribe(
         "l5.state.stream", on_stream,
