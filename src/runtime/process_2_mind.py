@@ -60,7 +60,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r62"
+P2_BUILD = "2026-12-11-r63"
 import src.common.persist as persist
 
 
@@ -294,6 +294,18 @@ def main() -> int:
     output_origin = {"value": "reply"}
     shadow_step = {"n": 0}
     shadow_seen = {"n": 0}
+    shadow_event_seen = {"goal": -1e9, "conflict": -1e9}
+
+    def _emit_shadow_event(source, key, payload, priority):
+        now = time.monotonic()
+        if now - shadow_event_seen[key] < 30.0:
+            return
+        shadow_event_seen[key] = now
+        shadow.submit(CognitiveEvent(
+            source, payload=payload, priority=priority,
+            event_id=f"{key}:{shadow_step['n']}",
+            step=shadow_step["n"]))
+        print(f"[P2] event: {source.value}", flush=True)
     last_cognitive_save = time.monotonic()
     last_cognitive_uid = {"uid": None}
     last_expression = {"text": None, "turn": -1}
@@ -732,6 +744,19 @@ def main() -> int:
             _exp_pre = experience_snapshot(stream)
             ev = stream.step()
             cognitive.step()
+            try:
+                _tension = float(stream.drive.summary().get("sum", 0.0))
+                if _tension > 0.1:
+                    _emit_shadow_event(
+                        EventSource.GOAL_TENSION, "goal",
+                        {"tension": _tension}, 0.7)
+                _concerns = len(cognitive.unresolved_concerns())
+                if _concerns >= 2:
+                    _emit_shadow_event(
+                        EventSource.CONFLICT_SIGNAL, "conflict",
+                        {"concerns": _concerns}, 0.8)
+            except (TypeError, ValueError):
+                pass
             spont = clean_candidate(cognitive.last_output, min_tokens=2)
             if spont:
                 with dialogue_lock:
