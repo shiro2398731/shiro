@@ -99,6 +99,14 @@ removes probe-prefix/numeric turns, backs up the old file, and recomputes
 `SHIRO_SUITE_ONLY=test_no_senescence.py SHIRO_SUITE_TIMEOUT=1`;
 snapshot written to `data/exp/`.
 
+## Test isolation
+
+With P2/P4 live and writing `data/state`/`data/output`, `test_show.py` and
+`test_show_progress.py` can race the live writers and fail intermittently
+(observed 146/147 and 145/147). Running the same suite with live P2/P4 stopped
+gave **147/147**; live processes were restarted afterward and all heartbeats
+returned. This is a test-isolation condition, not a passing-by-retry claim.
+
 ## Turn correlation
 
 `l5.expression` now carries `turn`; P4 prints `tN`, stores `turn_id`, and drops
