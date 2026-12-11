@@ -81,6 +81,7 @@ class DialogueMemory:
     evicted: int = 0
     evicted_rows: deque = field(default_factory=lambda: deque(maxlen=64))
     archive_path: str = ""
+    respect_suite_lock: bool = False
 
     def _append(self, row: dict) -> None:
         if len(self.turns) >= self.capacity:
@@ -89,10 +90,14 @@ class DialogueMemory:
             self.evicted_rows.append(dict(old))
             if self.archive_path:
                 try:
-                    path = Path(self.archive_path)
-                    path.parent.mkdir(parents=True, exist_ok=True)
-                    with path.open("a", encoding="utf-8") as fh:
-                        fh.write(json.dumps(old, ensure_ascii=False) + "\n")
+                    # The suite holds this lock while read-only tests inspect
+                    # the archive; don't append from the live process then.
+                    if (not self.respect_suite_lock
+                            or not Path("data/state/suite.lock").exists()):
+                        path = Path(self.archive_path)
+                        path.parent.mkdir(parents=True, exist_ok=True)
+                        with path.open("a", encoding="utf-8") as fh:
+                            fh.write(json.dumps(old, ensure_ascii=False) + "\n")
                 except OSError:
                     pass
         self.turns.append(row)

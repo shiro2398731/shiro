@@ -20,6 +20,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 HOLD = ROOT / "data" / "state" / "keeper.hold"
+SUITE_LOCK = ROOT / "data" / "state" / "suite.lock"
 TESTS = ROOT / "tests"
 PY = ROOT / ".venv" / "Scripts" / "python.exe"
 PER_TEST_TIMEOUT_S = int(os.environ.get("SHIRO_SUITE_TIMEOUT", "600"))
@@ -45,7 +46,8 @@ def main() -> int:
     _below_normal()
     HOLD.parent.mkdir(parents=True, exist_ok=True)
     HOLD.write_text("run_suite", encoding="utf-8")
-    print(f"[run_suite] hold={HOLD}", flush=True)
+    SUITE_LOCK.write_text(str(time.time()), encoding="utf-8")
+    print(f"[run_suite] hold={HOLD} lock={SUITE_LOCK}", flush=True)
     if ONLY:
         print(f"[run_suite] only={ONLY} timeout={PER_TEST_TIMEOUT_S}s",
               flush=True)
@@ -93,6 +95,10 @@ def main() -> int:
     finally:
         try:
             HOLD.unlink()
+        except FileNotFoundError:
+            pass
+        try:
+            SUITE_LOCK.unlink()
         except FileNotFoundError:
             pass
     print(f"[run_suite] RESULT_OK={ok} RESULT_BAD={bad} in {time.time()-t0:.0f}s")

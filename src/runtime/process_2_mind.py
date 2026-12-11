@@ -299,12 +299,14 @@ def main() -> int:
     try:
         dialogue_memory = DialogueMemory.load(
             _dialogue_path, archive_path=_dialogue_archive)
+        dialogue_memory.respect_suite_lock = True
         print(f"[P2] dialogue resumed: turns={len(dialogue_memory.turns)}",
               flush=True)
     except Exception as exc:  # noqa: BLE001
         print(f"[P2] dialogue load failed: {exc}", flush=True)
         dialogue_memory = DialogueMemory()
         dialogue_memory.archive_path = str(_dialogue_archive)
+        dialogue_memory.respect_suite_lock = True
     if not dialogue_memory.turns:
         try:
             rows, _ = HeardMemory().read_since()
