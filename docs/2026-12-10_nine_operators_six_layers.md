@@ -208,7 +208,7 @@
 **接口**：发布事件给调度层。
 **失败模式**：响应式死寂；事件风暴。
 **当前代码**：`framework/events.py` 的六类 `EventSource` + `CognitiveEvent`；
-P2 已 live 接入 `PERCEPTION` 和 `INTERNAL_TIME`，其余四类只有契约/测试路径。
+P2 已 live 接入 `PERCEPTION`、`INTERNAL_TIME`、`MEMORY_ACTIVATION`；其余三类只有契约/测试路径。
 
 ## 4. 调度/资源层 Scheduler
 

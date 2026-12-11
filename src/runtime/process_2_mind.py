@@ -47,6 +47,7 @@ from src.common.types import (StreamState, StateVector, SurpriseSignal,
                               TextSignalEvent, safe_from_json)
 from src.L5_cognition.stream import Stream
 from src.L5_cognition.cognitive_cycle import CognitiveCycle
+from src.L5_cognition.framework.events import CognitiveEvent, EventSource
 from src.L5_cognition.framework.runtime import CognitiveRuntime
 from src.L5_cognition.framework.legacy_adapter import (
     FrameworkOutputBridge, LegacyAdapter,
@@ -59,7 +60,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r59"
+P2_BUILD = "2026-12-11-r62"
 import src.common.persist as persist
 
 
@@ -717,6 +718,13 @@ def main() -> int:
                 if _heard_n:
                     print(f"[P2] heard: {_heard_n} -> {stream._last_heard!r}",
                           flush=True)
+                    shadow.submit(CognitiveEvent(
+                        EventSource.MEMORY_ACTIVATION,
+                        payload={"heard": stream._last_heard},
+                        priority=0.4,
+                        event_id=f"memory:{time.monotonic()}",
+                        step=shadow_step.get("n", 0),
+                    ))
             except OSError:
                 pass
 
