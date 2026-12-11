@@ -459,3 +459,10 @@ pool. It still does not prove a change in prediction or action.
 Next tick after recall: speed 0.39562 -> 0.39773 (delta +0.00211),
 action stayed leave, tension 6142.63 -> 6151.99. The thought pool changed,
 but no action change was observed. Correlation, not causation.
+
+## Recall -> action coupling (r125)
+
+After a no-input memory recall, the next action is set to RECALL for one
+tick. Live: before action=hold, after action=recall, tension ~6163.
+This is an explicit implementation-level coupling, not emergent semantics.
+It does prove the memory path can alter L5 action.

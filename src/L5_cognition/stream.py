@@ -1068,6 +1068,28 @@ class Stream:
 
     # ---------- 行动 ----------
 
+    def apply_memory_recall(self, text: str, activation: float = 1.0) -> int:
+        """Inject a deterministic memory vector into the state and thoughts.
+
+        This is a coupling experiment: a recalled trace perturbs the current
+        state before the next action choice.
+        """
+        if self._st is None:
+            return 0
+        import zlib
+        key = zlib.crc32(str(text).encode("utf-8")) & 0x7FFFFFFF
+        rng = np.random.default_rng(int(key))
+        x = np.asarray(self._st.x, dtype=float)
+        vec = rng.normal(size=x.size)
+        scale = self._own_scale()
+        gain = 0.01 * (float(scale) if scale else 1.0)
+        self._st = DynamicState(x=x + vec * gain, v=self._st.v)
+        self.thoughts.ingest("recall", (int(key),), self._step_count,
+                             float(activation))
+        self._last_memory_recall = str(text)[:80]
+        self._memory_recall_pending = True
+        return int(key)
+
     def _apply_recall(self) -> Optional[Recall]:
         """Non-motor capability: reactivate one memory path.
 
@@ -1121,6 +1143,9 @@ class Stream:
 
         if self.force_action is not None:
             action = int(self.force_action)
+        elif getattr(self, "_memory_recall_pending", False):
+            action = RECALL
+            self._memory_recall_pending = False
         elif self.use_action_values:
             action = self.action_values.choose((HOLD, LEAVE, RECALL), self.rng)
         else:

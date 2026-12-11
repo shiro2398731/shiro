@@ -67,7 +67,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r123"
+P2_BUILD = "2026-12-11-r125"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -984,7 +984,6 @@ def main() -> int:
                                   % len(pool)]
                     text = str(picked.get("text", ""))
                     if text:
-                        key = zlib.crc32(text.encode("utf-8")) & 0x7FFFFFFF
                         before_atoms = len(stream.thoughts.atoms)
                         before_state = stream.stream_state()
                         recall_probe["before"] = {
@@ -993,8 +992,7 @@ def main() -> int:
                             "tension": before_state.get("tension_now"),
                         }
                         recall_probe["pending"] = True
-                        atom = stream.thoughts.ingest(
-                            "recall", (int(key),), stream._step_count, 1.0)
+                        stream.apply_memory_recall(text, 1.0)
                         after_atoms = len(stream.thoughts.atoms)
                         recalls["n"] += 1
                         last_recall["t"] = time.monotonic()
@@ -1002,8 +1000,7 @@ def main() -> int:
                         status["last_recall_effect"] = {
                             "before": before_atoms,
                             "after": after_atoms,
-                            "activation": round(float(
-                                getattr(atom, "activation", 0.0)), 3),
+                            "activation": 1.0,
                         }
                         print(f"[P2] memory recall -> thoughts: {text[:40]!r} "
                               f"atoms={before_atoms}->{after_atoms} "
