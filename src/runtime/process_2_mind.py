@@ -67,7 +67,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r143"
+P2_BUILD = "2026-12-11-r144"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -336,6 +336,7 @@ def main() -> int:
                 "self_sequence_remaining": self_sequence["remaining"],
                 "decays": decays["n"],
                 "consolidations": consolidations["n"],
+                "archive_recalls": archive_recalls["n"],
                 "last_recall": status.get("last_recall", ""),
                 "last_recall_effect": status.get("last_recall_effect", {}),
                 "recall_step_effect": status.get("recall_step_effect", {}),
@@ -542,6 +543,7 @@ def main() -> int:
     decays = {"n": 0}
     last_consolidate = {"t": 0.0}
     consolidations = {"n": 0}
+    archive_recalls = {"n": 0}
 
     def on_surprise(topic, obj):
         state["surprise"] = obj.s_t
@@ -1132,6 +1134,14 @@ def main() -> int:
             if (not got and time.monotonic() - last_recall["t"] >= 30.0):
                 pool = (list(dialogue_memory.anchors)
                         + list(dialogue_memory.consolidated))
+                archive_text = dialogue_memory.recall_archived(
+                    dialogue_memory.last_heard or "妈妈", max_lines=200)
+                if archive_text:
+                    pool.append({"text": archive_text,
+                                 "salience": 1.0,
+                                 "provenance": "archive"})
+                    archive_recalls["n"] += 1
+                    status["archive_recalls"] = archive_recalls["n"]
                 if pool:
                     import zlib
                     picked = pool[(stream._step_count + recalls["n"])

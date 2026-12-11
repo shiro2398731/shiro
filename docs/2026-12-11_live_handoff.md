@@ -585,3 +585,9 @@ DialogueMemory.defer_consolidation=True; evictions fill a buffer. Every
 60 s, `CONSOLIDATE consolidate_pending` runs through CompositionRunner and
 calls flush_consolidation. Live: consolidations=1, traces=64, evicted=3172.
 All memory entry points are operator-backed now; internal helper methods remain.
+
+## Archive recall into thoughts (r144)
+
+No-input recall now queries `recall_archived(last_heard)` and adds the
+best archive row to the pool before injecting a thought. Live: archive_recalls=2,
+errors=0. Archive retrieval still token-overlap, not semantic.
