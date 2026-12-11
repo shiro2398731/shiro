@@ -99,7 +99,24 @@ removes probe-prefix/numeric turns, backs up the old file, and recomputes
 `SHIRO_SUITE_ONLY=test_no_senescence.py SHIRO_SUITE_TIMEOUT=1`;
 snapshot written to `data/exp/`.
 
-## Interaction acceptance\n\n`tools/interaction_acceptance.py` runs 20 open prompts through probe mode\n(memory unchanged) and writes a report under `data/exp/`.\n\nFirst meaningful baseline:\n\n```text\nnon_silent = 17/20\nnon_prefix = 11/20\nprefix_echo = 6/20\nsilent = 3/20\n```\n\nThis is the baseline, not a pass: 6 prefix echoes, 3 silent, and several\nunrelated candidates (`晚安 -> 晚上好`, `早点睡 -> 上好`).\n\n## Test isolation
+## Interaction acceptance
+
+`tools/interaction_acceptance.py` runs 20 open prompts through probe mode
+(memory unchanged) and writes a report under `data/exp/`.
+
+Latest baseline after the content-token guard:
+
+```text
+non_silent = 17/20
+non_prefix = 13/20
+prefix_echo = 4/20
+silent = 3/20
+```
+
+This is the baseline, not a pass: 4 prefix echoes, 3 silent, and several
+weak/off-topic candidates (`明天见 -> 今天累吗`, `喜欢什么 -> 晚上好`).
+
+## Test isolation
 
 Live P2/P4 write `data/state` while read-only tests inspect it, which previously
 caused intermittent `test_show.py` / `test_show_progress.py` failures.
