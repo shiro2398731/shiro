@@ -25,6 +25,8 @@ PROMPTS = [
     "外面下雨了", "午饭吃了吗", "陪我待会儿", "你会想我吗",
     "我有点累", "夸夸我", "你在干嘛", "喜欢什么", "明天见", "晚安呀",
 ]
+REAL = os.environ.get("SHIRO_ACCEPT_REAL") == "1"
+MARKER = "" if REAL else PROBE_MARKER
 
 
 def main() -> int:
@@ -37,7 +39,7 @@ def main() -> int:
     rows = []
     for prompt in PROMPTS:
         with INBOX.open("a", encoding="utf-8") as fh:
-            fh.write(PROBE_MARKER + prompt + "\n")
+            fh.write(MARKER + prompt + "\n")
         time.sleep(1.4)
         cand = src = None
         if log and log.exists():

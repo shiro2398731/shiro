@@ -104,18 +104,14 @@ snapshot written to `data/exp/`.
 `tools/interaction_acceptance.py` runs 20 open prompts through probe mode
 (memory unchanged) and writes a report under `data/exp/`.
 
-Latest baseline after the content-token guard:
+Two modes must not be mixed:
 
-```text
-non_silent = 17/20
-non_prefix = 13/20
-prefix_echo = 4/20
-silent = 3/20
-```
+- probe-isolated (`SHIRO_ACCEPT_REAL` unset): 17/20 non-silent, 13/20 non-prefix, 4 prefix, 3 silent.
+- real memory (`SHIRO_ACCEPT_REAL=1`, then restore): 20/20 non-silent, 10/20 non-prefix, 10 prefix, 0 silent.
 
-This is the baseline, not a pass: 4 prefix echoes, 3 silent, and several
-weak/off-topic candidates (`明天见 -> 今天累吗`, `喜欢什么 -> 晚上好`).
+Real memory is the honest live baseline; probe mode is for regression without touching memory.
 
+The real run was followed by restoring `dialogue_memory.pre_accept_real.json` and restarting P2 (`turns=256`).
 ## Test isolation
 
 Live P2/P4 write `data/state` while read-only tests inspect it, which previously
