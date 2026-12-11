@@ -10,6 +10,7 @@ from pathlib import Path
 from src.L6_expression.learned import LanguageLearner, tokens
 
 PROBE_MARKER = "#probe#"
+STOP_TOKENS = set("吗了呀的在我你他她它们是不也就都还又很太这个嘛呢吧啊好")
 
 
 def clean_candidate(text: str | None, max_repeat: int = 2,
@@ -195,7 +196,24 @@ class DialogueMemory:
                 return False
             if current_supported and not (set(tokens(candidate)) & current_supported):
                 return False
+            current_content = current_supported - STOP_TOKENS
+            if current_content and not (set(tokens(candidate)) & current_content):
+                return False
             return True
+
+        # Prefer a complete earlier phrase over a bare prefix of the current
+        # prompt. It must overlap on a content token, not just 吗/了.
+        for label, phrase in (
+                ("prior_phrase", self.recall_prior(self.last_heard)),
+                ("archive_phrase", self.recall_archived(self.last_heard))):
+            cleaned_phrase = clean_candidate(phrase)
+            overlap = (set(tokens(cleaned_phrase))
+                       & set(tokens(self.last_heard))) - STOP_TOKENS
+            if (acceptable(cleaned_phrase)
+                    and overlap
+                    and not self.last_heard.startswith(cleaned_phrase)):
+                self.last_source = label
+                return cleaned_phrase
 
         for label, allowed in (
                 ("leading", current_allowed),
