@@ -92,7 +92,23 @@ Observed live:
 `SHIRO_SUITE_ONLY=test_no_senescence.py SHIRO_SUITE_TIMEOUT=1`;
 snapshot written to `data/exp/`.
 
-## Known gaps
+## Live latency
+
+`dialogue_status.json` now records `last_latency_ms` (input -> framework
+expression) and `last_origin` (`reply` / `spontaneous`).
+
+Five-turn sample (2026-12-11, build r39):
+
+```text
+晚上好   -> 晚上    reply   1850.91 ms
+今天累吗 -> 今天    reply   1734.07 ms
+抱抱     -> (silent; status may retain the previous latency)
+晚安     -> 晚上好  reply   1958.33 ms
+妈妈在吗 -> 妈妈    reply      9.74 ms (one unusually fast sample)
+```
+
+These are P2-to-expression measurements, not P4 playback latency.
+
 
 1. Candidates are token samples, not semantic responses. Examples can be
    unnatural (`压力10`, `妈抱`).
