@@ -662,3 +662,9 @@ memory recall text instead of GBK mojibake. This is observability only.
 A char-bigram walk over memory was tried (r154) and produced degraded
 fragments (妈长超 / 长超长聊10). It was reverted to salience-paired
 recombination. Negative result: the corpus is too noisy for this generator.
+
+## Spontaneous candidate guards (r157)
+
+Spontaneous output uses only the first / segment of cognitive.last_output
+and skips empty last_output. Live r157: no `"None"` output; candidate
+妈妈在吗. This is a bug fix, not generation quality.

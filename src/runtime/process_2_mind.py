@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r155"
+P2_BUILD = "2026-12-11-r157"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -1261,7 +1261,10 @@ def main() -> int:
             except (TypeError, ValueError):
                 pass
             cognitive.step()
-            spont = clean_candidate(cognitive.last_output, min_tokens=2)
+            _last_spont = cognitive.last_output
+            spont = (clean_candidate(
+                str(_last_spont).split(" / ")[0], min_tokens=2)
+                if _last_spont else None)
             if spont:
                 with dialogue_lock:
                     ready = output_gate.offer(spont, time.monotonic())
