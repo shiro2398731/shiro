@@ -15,11 +15,28 @@ Rules:
 - lanes must not share mutable `EpisodicStore` / `StateStore`;
 - lane results are returned in input order, regardless of completion order;
 - one lane failing does not roll back or corrupt another lane;
-- merging lane stores is **not implemented**;
-- a DAG with a fork/join still runs its nodes serially; "fork" is not a
-  parallel barrier.
+- `merge_episodic()` merges by lane order after all lanes finish;
+- same handle with different content is a **conflict**, never silently
+  overwritten;
+- a shared-state fork/join inside a lane is still not implemented.
 
-Tests: `tests/test_parallel_composition.py` 3/3.
+Tests: `tests/test_parallel_composition.py` 5/5.
+
+## 1b. Merge semantics
+
+`ParallelResult.merge_episodic()`:
+
+```text
+lane 0 snapshot
+lane 1 snapshot
+→ merge by lane index
+→ same handle + same signature: one entry
+→ same handle + different content: conflict list, ok=false
+→ failed lanes are not merged
+```
+
+This is **merge after isolation**, not concurrent sharing. No lane sees another
+lane's mutable state while running.
 
 ## 2. Layer concurrency
 

@@ -62,8 +62,37 @@ def test_lanes_do_not_share_episodic_store():
     print("       lane stores remain separate")
 
 
+def test_disjoint_lane_stores_merge():
+    lanes = [
+        compose("a", [rec(OperatorClass.CONSOLIDATE, "encode")]),
+        compose("b", [rec(OperatorClass.CONSOLIDATE, "encode")]),
+    ]
+    out = ParallelCompositionRunner().run(
+        lanes, [[InfoState(content="a", handle="a")],
+                [InfoState(content="b", handle="b")]])
+    merge = out.merge_episodic()
+    assert merge["ok"] and set(merge["states"]) == {"a", "b"}
+    print("       disjoint merge handles:", sorted(merge["states"]))
+
+
+def test_same_handle_merge_is_conflict():
+    lanes = [
+        compose("a", [rec(OperatorClass.CONSOLIDATE, "encode")]),
+        compose("b", [rec(OperatorClass.CONSOLIDATE, "encode")]),
+    ]
+    out = ParallelCompositionRunner().run(
+        lanes, [[InfoState(content="A", handle="same")],
+                [InfoState(content="B", handle="same")]])
+    merge = out.merge_episodic()
+    assert not merge["ok"]
+    assert merge["conflicts"][0]["handle"] == "same"
+    print("       merge conflict detected:", merge["conflicts"])
+
+
 if __name__ == "__main__":
     test_two_lanes_run_independently()
     test_lane_failure_is_isolated()
     test_lanes_do_not_share_episodic_store()
-    print("\n3/3 passed")
+    test_disjoint_lane_stores_merge()
+    test_same_handle_merge_is_conflict()
+    print("\n5/5 passed")
