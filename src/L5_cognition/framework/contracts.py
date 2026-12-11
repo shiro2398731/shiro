@@ -150,6 +150,12 @@ def _encoded_turn(inputs, result):
             and bool(result.state.meta.get("encoded")))
 
 
+def _anchored_turn(inputs, result):
+    return (result is not None
+            and result.state.provenance == "anchored"
+            and bool(result.state.meta.get("anchored")))
+
+
 def _generated_marked(inputs, result):
     return (result is not None and result.state.provenance == "generated"
             and isinstance(result.state.content, dict))
@@ -228,6 +234,11 @@ def default_registry() -> ContractRegistry:
         failures=("no provider or empty candidate",), idempotent=False,
         produces="workspace", pre=lambda xs, r: len(xs) == 1,
         post=_retrieved_text))
+    reg.register(TransitionContract(
+        OperatorClass.CONSOLIDATE, "anchor_turn", min_inputs=1, max_inputs=1,
+        requires=("one turn state",), ensures=("anchored marker",),
+        failures=("no anchor provider",), idempotent=True, produces="long_term",
+        pre=lambda xs, r: len(xs) == 1, post=_anchored_turn))
     reg.register(TransitionContract(
         OperatorClass.CONSOLIDATE, "encode_turn", min_inputs=1, max_inputs=1,
         requires=("one turn state",), ensures=("encoded marker",),

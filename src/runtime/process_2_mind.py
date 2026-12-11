@@ -67,7 +67,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r140"
+P2_BUILD = "2026-12-11-r141"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -691,7 +691,22 @@ def main() -> int:
                         print(f"[P2] encode_turn failed: {exc}", flush=True)
                         dialogue_memory.heard(text, context=ctx_meta)
                     if not dialogue_memory.anchors or score >= 2:
-                        dialogue_memory.anchor(text, "heard")
+                        try:
+                            anc_record = OperatorRecord(
+                                OperatorClass.CONSOLIDATE, "anchor_turn",
+                                "target", "none", "long_term", "online")
+                            anc_executor = OperatorExecutor(
+                                memory_anchor=lambda body, meta:
+                                dialogue_memory.anchor(body, "heard"))
+                            anc_result = CompositionRunner(anc_executor).run(
+                                compose("anchor_turn", [anc_record]),
+                                [InfoState(content=text, handle="turn:anchor")],
+                                context=OperatorContext(meta=ctx_meta))
+                            if not anc_result.ok:
+                                dialogue_memory.anchor(text, "heard")
+                        except Exception as exc:  # noqa: BLE001
+                            print(f"[P2] anchor_turn failed: {exc}", flush=True)
+                            dialogue_memory.anchor(text, "heard")
                     _save_dialogue()
                 output_gate.cancel_pending()
                 if pending_output_id["value"]:

@@ -566,3 +566,9 @@ DialogueMemory.heard is only a failure fallback. Live row:
 `记住约定 / session / turn=1 / salience=4 / perception`.
 Retrieval and encoding are both operator entries now; consolidation of
 evictions still happens inside DialogueMemory, not as a separate operator.
+
+## Anchor is an operator (r141)
+
+Salient turns now enter via `CONSOLIDATE anchor_turn` composition;
+direct DialogueMemory.anchor is only a fallback. Live: anchors=3,
+记住约定 added with salience. Consolidation/decay are still internal.
