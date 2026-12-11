@@ -116,6 +116,43 @@ def test_semantic_failure_returns_none():
     print("       semantic connection failure is contained")
 
 
+def test_encode_turn_is_operator_composition():
+    from src.L5_cognition.framework.composition import compose, CompositionRunner
+    from src.L5_cognition.framework.executor import OperatorExecutor, OperatorContext
+    from src.L5_cognition.framework.state import InfoState
+    from src.L5_cognition.operators import OperatorClass, OperatorRecord
+    seen = []
+    rec = OperatorRecord(
+        OperatorClass.CONSOLIDATE, "encode_turn",
+        "target", "none", "long_term", "online")
+    ex = OperatorExecutor(memory_encoder=lambda body, meta:
+                          seen.append((body, meta.get("salience"))))
+    res = CompositionRunner(ex).run(
+        compose("enc", [rec]),
+        [InfoState(content="记住", handle="h")],
+        context=OperatorContext(meta={"salience": 4}))
+    assert res.ok and seen == [("记住", 4)]
+    print("       encode_turn is an operator composition")
+
+
+def test_decay_is_operator_composition():
+    from src.L5_cognition.framework.composition import compose, CompositionRunner
+    from src.L5_cognition.framework.executor import OperatorExecutor, OperatorContext
+    from src.L5_cognition.framework.state import InfoState
+    from src.L5_cognition.operators import OperatorClass, OperatorRecord
+    got = []
+    rec = OperatorRecord(
+        OperatorClass.CONSOLIDATE, "decay_turns",
+        "target", "none", "long_term", "online")
+    ex = OperatorExecutor(memory_decay=lambda factor: got.append(factor) or 3)
+    res = CompositionRunner(ex).run(
+        compose("decay", [rec]),
+        [InfoState(content="d", handle="m")],
+        context=OperatorContext(value=0.98))
+    assert res.ok and got == [0.98]
+    print("       decay is an operator composition")
+
+
 if __name__ == "__main__":
     test_unavailable_without_key()
     test_enabled_with_key_but_no_call_without_key()
@@ -124,4 +161,6 @@ if __name__ == "__main__":
     test_memory_pipeline_is_two_operator_composition()
     test_memory_pipeline_is_three_operator_composition()
     test_semantic_failure_returns_none()
-    print("\n7/7 passed")
+    test_encode_turn_is_operator_composition()
+    test_decay_is_operator_composition()
+    print("\n9/9 passed")

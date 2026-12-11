@@ -85,7 +85,8 @@ class OperatorExecutor:
                  memory_matcher=None,
                  memory_archive_provider=None,
                  memory_encoder=None,
-                 memory_anchor=None):
+                 memory_anchor=None,
+                 memory_decay=None):
         self.store = store or EpisodicStore()
         self.contracts = contracts or default_registry()
         self.strict_contracts = bool(strict_contracts)
@@ -96,6 +97,7 @@ class OperatorExecutor:
         self.memory_archive_provider = memory_archive_provider
         self.memory_encoder = memory_encoder
         self.memory_anchor = memory_anchor
+        self.memory_decay = memory_decay
 
     def execute(self, record: OperatorRecord,
                 inputs: Sequence[InfoState],
@@ -286,7 +288,14 @@ class OperatorExecutor:
     # ----- VII consolidate / retrieve -----
     def _op_consolidate(self, record, rows, ctx):
         state = copy.deepcopy(rows[0])
-        if record.operation == "anchor_turn":
+        if record.operation == "decay_turns":
+            if self.memory_decay is None:
+                return self._unsupported(record, state, "no_memory_decay")
+            count = self.memory_decay(float(ctx.value))
+            state.meta["decayed"] = int(count)
+            state.provenance = "decayed"
+            state.destination = Destination.LONG_TERM
+        elif record.operation == "anchor_turn":
             if self.memory_anchor is None:
                 return self._unsupported(record, state,
                                          "no_memory_anchor")

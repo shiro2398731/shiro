@@ -572,3 +572,9 @@ evictions still happens inside DialogueMemory, not as a separate operator.
 Salient turns now enter via `CONSOLIDATE anchor_turn` composition;
 direct DialogueMemory.anchor is only a fallback. Live: anchors=3,
 记住约定 added with salience. Consolidation/decay are still internal.
+
+## Decay operator (r142)
+
+No-input autonomy every 60 s runs `CONSOLIDATE decay_turns` through
+CompositionRunner; provider applies DialogueMemory.decay(0.98). Live: decays=2,
+errors=0. Consolidation-on-eviction is still internal, not an operator.

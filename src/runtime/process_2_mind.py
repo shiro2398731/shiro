@@ -67,7 +67,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r141"
+P2_BUILD = "2026-12-11-r142"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -334,6 +334,7 @@ def main() -> int:
                 "recalls": recalls["n"],
                 "memory_spontaneous": memory_spontaneous["n"],
                 "self_sequence_remaining": self_sequence["remaining"],
+                "decays": decays["n"],
                 "last_recall": status.get("last_recall", ""),
                 "last_recall_effect": status.get("last_recall_effect", {}),
                 "recall_step_effect": status.get("recall_step_effect", {}),
@@ -534,6 +535,8 @@ def main() -> int:
     memory_recent = []
     last_memory_emit = {"t": 0.0}
     self_sequence = {"remaining": 0, "next": 0.0}
+    last_decay = {"t": 0.0}
+    decays = {"n": 0}
 
     def on_surprise(topic, obj):
         state["surprise"] = obj.s_t
@@ -1009,6 +1012,27 @@ def main() -> int:
                 if _cur_action != last_action["value"]:
                     action_stats["changes"] += 1
             last_action["value"] = _cur_action
+            if (autonomy and not got
+                    and time.monotonic() - last_decay["t"] >= 60.0):
+                try:
+                    d_record = OperatorRecord(
+                        OperatorClass.CONSOLIDATE, "decay_turns",
+                        "target", "none", "long_term", "online")
+                    d_executor = OperatorExecutor(
+                        memory_decay=lambda factor:
+                        dialogue_memory.decay(factor))
+                    d_result = CompositionRunner(d_executor).run(
+                        compose("decay_turns", [d_record]),
+                        [InfoState(content="decay", handle="memory:decay")],
+                        context=OperatorContext(value=0.98))
+                    if d_result.ok:
+                        decays["n"] += 1
+                        last_decay["t"] = time.monotonic()
+                        _save_dialogue()
+                        status["decays"] = decays["n"]
+                        print("[P2] decay_turns operator ran", flush=True)
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[P2] decay_turns failed: {exc}", flush=True)
             if (autonomy and _cur_action == "recall"
                     and time.monotonic() - last_memory_emit["t"] >= 20.0):
                 mem_text = dialogue_memory.recombine(

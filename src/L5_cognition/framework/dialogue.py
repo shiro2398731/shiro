@@ -152,6 +152,15 @@ class DialogueMemory:
                     count += 1
         return count
 
+    def decay(self, factor: float = 0.98) -> int:
+        """Explicit decay operator: lower salience of ordinary turns."""
+        factor = max(0.0, min(1.0, float(factor)))
+        count = 0
+        for row in self.turns:
+            row["salience"] = float(row.get("salience", 0) or 0) * factor
+            count += 1
+        return count
+
     def recombine(self, avoid: str | tuple = "") -> str:
         """Recombine fragments from two remembered texts (no LLM).
 
