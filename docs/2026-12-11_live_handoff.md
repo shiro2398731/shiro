@@ -104,14 +104,18 @@ snapshot written to `data/exp/`.
 `tools/interaction_acceptance.py` runs 20 open prompts through probe mode
 (memory unchanged) and writes a report under `data/exp/`.
 
-Two modes must not be mixed:
+Real-memory acceptance after adding associative heard->said recall:
 
-- probe-isolated (`SHIRO_ACCEPT_REAL` unset): 17/20 non-silent, 13/20 non-prefix, 4 prefix, 3 silent.
-- real memory (`SHIRO_ACCEPT_REAL=1`, then restore): 20/20 non-silent, 10/20 non-prefix, 10 prefix, 0 silent.
+```text
+non_silent = 20/20
+non_prefix = 10/20
+prefix_echo = 10/20
+silent = 0/20
+```
 
-Real memory is the honest live baseline; probe mode is for regression without touching memory.
-
-The real run was followed by restoring `dialogue_memory.pre_accept_real.json` and restarting P2 (`turns=256`).
+Associative recall produced some genuinely related non-prefix replies
+(`你困吗 -> 困了`, `喝点水 -> 喝水`), but did not move the overall ratio.
+The report was taken, then the pre-run memory backup was restored and P2 restarted.
 ## Test isolation
 
 Live P2/P4 write `data/state` while read-only tests inspect it, which previously

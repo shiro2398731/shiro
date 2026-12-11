@@ -159,6 +159,30 @@ class DialogueMemory:
                 best, score = text, overlap
         return best
 
+    def associate(self, current: str) -> str:
+        """Learn heard->said pairs and return a response seen after a
+        heard turn that shares a content token with `current`."""
+        want = set(tokens(current)) - STOP_TOKENS
+        if not want:
+            return ""
+        rows = list(self.turns)
+        best, score = "", 0
+        for i, row in enumerate(rows):
+            if row.get("role") != "heard":
+                continue
+            overlap = want & (set(tokens(row.get("text", ""))) - STOP_TOKENS)
+            if not overlap:
+                continue
+            for nxt in rows[i + 1:i + 4]:
+                if nxt.get("role") == "said":
+                    text = str(nxt.get("text", ""))
+                    if (text and text != current
+                            and not current.startswith(text)):
+                        if len(overlap) > score:
+                            best, score = text, len(overlap)
+                    break
+        return best
+
     def seed_heard(self, texts) -> int:
         rows = [str(t).strip() for t in texts if str(t).strip()]
         for text in rows:
@@ -200,6 +224,12 @@ class DialogueMemory:
             if current_content and not (set(tokens(candidate)) & current_content):
                 return False
             return True
+
+        # Associative memory: a response seen after a related heard turn.
+        associated = clean_candidate(self.associate(self.last_heard))
+        if acceptable(associated):
+            self.last_source = "associate"
+            return associated
 
         # Prefer a complete earlier phrase over a bare prefix of the current
         # prompt. It must overlap on a content token, not just 吗/了.

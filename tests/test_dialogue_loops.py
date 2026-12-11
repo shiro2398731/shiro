@@ -273,6 +273,16 @@ def test_archive_recall_after_eviction():
     print("       archive recall:", cand)
 
 
+def test_associative_memory_prefers_learned_pair():
+    mem = DialogueMemory()
+    mem.heard("晚上好")
+    mem.spoke("晚安")
+    mem.heard("晚上好呀")
+    cand = mem.associate("晚上好呀")
+    assert cand == "晚安", cand
+    print("       associated response:", cand)
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -314,5 +324,6 @@ if __name__ == "__main__":
     test_memory_eviction_is_observable()
     test_eviction_archives_to_file()
     test_archive_recall_after_eviction()
+    test_associative_memory_prefers_learned_pair()
     test_dialogue_memory_persists()
-    print("\n25/25 passed")
+    print("\n26/26 passed")
