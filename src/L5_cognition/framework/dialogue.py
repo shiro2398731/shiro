@@ -196,6 +196,17 @@ class DialogueMemory:
             return None
         return float(arow.get("mean", 0.0))
 
+    def best_memory_action(self, text: str) -> tuple[str, float] | None:
+        row = self.memory_outcomes.get(str(text or "")[:80])
+        if not row:
+            return None
+        items = [(str(a), float(v.get("mean", 0.0)))
+                 for a, v in (row.get("by_action") or {}).items()
+                 if int(v.get("n", 0)) > 0]
+        if not items:
+            return None
+        return max(items, key=lambda kv: kv[1])
+
     def sanitize_outcomes(self, max_abs: float = 1.0) -> int:
         """Drop legacy/unbounded rewards; relative rewards live in [-1,1]."""
         bad = [k for k, v in self.memory_outcomes.items()

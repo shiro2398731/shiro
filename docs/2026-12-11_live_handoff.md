@@ -850,3 +850,9 @@ The avoid action is now applied even without a memory value table.
 Live goal_history changed from repeated hold to leave, including one
 success=True; errors=0. It can still get stuck on a new action until that
 action also fails.
+
+## Best-known action (r186)
+
+After a recall, best_memory_action(text) selects the action with the best
+learned outcome. Live goal_history now mixes hold/recall, including one
+success=True; errors=0. Still one-step policy reuse, not planning.

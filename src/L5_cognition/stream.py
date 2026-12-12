@@ -1189,6 +1189,13 @@ class Stream:
             if self._memory_action_steps <= 0:
                 self._memory_action_values = {}
                 self._memory_action_steps = 0
+        _pref = getattr(self, "_memory_preferred_action", None)
+        if _pref in ACTION_NAMES.values():
+            for _a, _name in ACTION_NAMES.items():
+                if _name == _pref:
+                    action = int(_a)
+                    break
+            self._memory_preferred_action = None
         _avoid_fallback = getattr(self, "_memory_avoid_action", None)
         if (_avoid_fallback in ACTION_NAMES.values()
                 and ACTION_NAMES.get(action) == _avoid_fallback):
