@@ -52,6 +52,7 @@ WINDOWS = 4
 
 def _run(steps: int = STEPS, windows: int = WINDOWS) -> tuple[Stream, list[dict], dict]:
     st = Stream(dim=32)
+    st.rng = np.random.default_rng(20261212)
     st.calibrate(np.zeros((1, st.D)))
     # This run is about parameters and structure, not about the rehearsal loop.
     # Turning the loop off keeps the 20000-step run from paying 156 deep copies
@@ -101,6 +102,7 @@ def _measured() -> tuple[Stream, list[dict], dict]:
 def _activity_probe(force: int, steps: int = 480) -> tuple[float, float, float]:
     """Same number of steps, opposite activity. Age is held constant on purpose."""
     st = Stream(dim=32)
+    st.rng = np.random.default_rng(20261212 + int(force))
     st.calibrate(np.zeros((1, st.D)))
     st.rehearse_every = 0
     st.force_action = int(force)

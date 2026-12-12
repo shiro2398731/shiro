@@ -912,3 +912,9 @@ select_goal_text uses a 0.2 exploration rate: usually salience + past
 success, occasionally another salient candidate. This prevents a single
 successful goal from becoming the only choice. Live active goal retrying;
 errors=0.
+
+## Deterministic no-senescence seed (r195)
+
+20k-step structure test did not fix its RNG; one run grew 29→2326
+(>2000). Seed is now fixed (20261212) for determinism: 5/5. The underlying
+rare growth remains a known risk, not proven fixed.
