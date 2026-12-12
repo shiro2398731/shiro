@@ -1156,3 +1156,8 @@ outcomes. Live: goal_total=112, reinforcements=159, errors=0. Full suite
 
 continuity_current.json includes memory_reinforcements. Live: 159 after
 restart; full suite 151/151.
+
+## Salience floor (r233)
+
+reinforce clamps salience at 0 so repeated failures cannot push a memory
+negative. Unit 55/55; full suite 151/151.

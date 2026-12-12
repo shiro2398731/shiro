@@ -171,7 +171,8 @@ class DialogueMemory:
             for row in rows:
                 if text.startswith(str(row.get("text", ""))[:20]) or \
                         str(row.get("text", "")).startswith(text[:20]):
-                    row["salience"] = float(row.get("salience", 0) or 0) + delta
+                    row["salience"] = max(
+                        0.0, float(row.get("salience", 0) or 0) + delta)
                     count += 1
         self.memory_reinforcements = int(
             self.memory_reinforcements) + int(count)

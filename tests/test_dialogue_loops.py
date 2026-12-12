@@ -625,6 +625,14 @@ def test_goal_streak_matches_theme():
     print("       goal streak matches theme")
 
 
+def test_reinforce_keeps_salience_nonnegative():
+    mem = DialogueMemory()
+    mem.anchor("失败的事", "heard")
+    mem.reinforce("失败的事", -5.0)
+    assert all(float(r.get("salience", 0)) >= 0 for r in mem.anchors)
+    print("       reinforce clamps at zero")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -679,5 +687,6 @@ if __name__ == "__main__":
     test_goal_horizon_learns_from_history()
     test_goal_streak_extends_horizon()
     test_goal_streak_matches_theme()
+    test_reinforce_keeps_salience_nonnegative()
     test_dialogue_memory_persists()
-    print("\n54/54 passed")
+    print("\n55/55 passed")
