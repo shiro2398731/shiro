@@ -918,3 +918,9 @@ errors=0.
 20k-step structure test did not fix its RNG; one run grew 29→2326
 (>2000). Seed is now fixed (20261212) for determinism: 5/5. The underlying
 rare growth remains a known risk, not proven fixed.
+
+## Short goal phrases (r196)
+
+Goal text is reduced to the last short fragment (max 18 chars), not the
+whole trace. Live goal_history text is now 妈妈在吗; active goal cleared after
+success; errors=0.

@@ -314,6 +314,12 @@ class DialogueMemory:
             return rng.choice(pool)[1]
         return max(pool, key=lambda item: item[0])[1]
 
+    @staticmethod
+    def goal_phrase(text: str, max_chars: int = 18) -> str:
+        parts = [p.strip() for p in str(text or "").split(" / ") if p.strip()]
+        phrase = parts[-1] if parts else str(text or "").strip()
+        return phrase[:max_chars]
+
     def decay(self, factor: float = 0.98) -> int:
         """Explicit decay operator: lower salience of ordinary turns."""
         factor = max(0.0, min(1.0, float(factor)))

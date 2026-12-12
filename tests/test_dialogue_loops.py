@@ -524,6 +524,12 @@ def test_select_goal_boosts_past_success():
     print("       goal selection boosts past success")
 
 
+def test_goal_phrase_is_short():
+    assert DialogueMemory.goal_phrase("甲 / 乙 / 记住约定") == "记住约定"
+    assert len(DialogueMemory.goal_phrase("x" * 50)) == 18
+    print("       goal phrase shortened")
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -587,5 +593,6 @@ if __name__ == "__main__":
     test_failed_goal_retries()
     test_select_goal_prefers_salience_and_novelty()
     test_select_goal_boosts_past_success()
+    test_goal_phrase_is_short()
     test_dialogue_memory_persists()
-    print("\n47/47 passed")
+    print("\n48/48 passed")
