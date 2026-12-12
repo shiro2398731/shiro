@@ -29,7 +29,18 @@ def test_rare_glyph_raises_concern():
     print("       rare glyph raises concern")
 
 
+def test_trim_keeps_unresolved_concern():
+    c = CognitiveCycle()
+    c.observe_text("旧话")
+    c.concerns["prediction:old"] = {
+        "resolved": True, "tension": 1.0, "created_step": 0}
+    c.observe_text("㵘䨻䶮")
+    assert c.unresolved_concerns()
+    print("       trim keeps unresolved concern")
+
+
 if __name__ == "__main__":
     test_novel_text_raises_concerns()
     test_rare_glyph_raises_concern()
-    print("\n2/2 passed")
+    test_trim_keeps_unresolved_concern()
+    print("\n3/3 passed")

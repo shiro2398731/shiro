@@ -975,3 +975,11 @@ the unresolved gap. Code is kept but marked unverified.
 observe_text now falls back to character-level novelty when tokenization
 returns nothing. Unit: 㵘 raises a concern. Live: sending 㵘䨻䶮 still logs
 concern scan n=0, so the live gap is not solved; do not claim it works.
+
+## Live concern-to-goal works (r205)
+
+Root cause: concern trimming kept resolved rows and discarded new
+unresolved ones (sort key inverted). After fixing trim, a rare glyph input
+㵘䨻䶮 produced concern scan n=3, pending=㵘䨻䶮, then active_goal=㵘䨻䶮 with
+attempts=3 and goal_history entries. This is the first live concern→goal→
+retry chain.

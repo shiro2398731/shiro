@@ -255,7 +255,7 @@ class CognitiveCycle:
         if len(self.concerns) <= self.concern_capacity:
             return
         rows = list(self.concerns.values())
-        rows.sort(key=lambda r: (bool(r.get("resolved", False)),
+        rows.sort(key=lambda r: (not bool(r.get("resolved", False)),
                                  float(r.get("tension", 0.0)),
                                  int(r.get("created_step", 0))))
         keep = {str(r.get("id")) for r in rows[-self.concern_capacity:]}
