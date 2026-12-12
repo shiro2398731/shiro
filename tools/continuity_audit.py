@@ -63,6 +63,20 @@ def self_memory_fields() -> list[str]:
     return hits
 
 
+def memory_continuity() -> dict:
+    """Current vs previous boot's identity-bearing memory summary."""
+    cur = _read_json(ROOT / "data" / "state" / "continuity_current.json")
+    prev = _read_json(ROOT / "data" / "state" / "continuity_previous.json")
+    return {
+        "current": cur,
+        "previous": prev,
+        "same_session": (bool(cur.get("session"))
+                         and cur.get("session") == prev.get("session")),
+        "turn_delta": (int(cur.get("turns", 0))
+                       - int(prev.get("turns", 0))),
+    }
+
+
 def gather() -> dict:
     coma = _read_json(ROOT / "data" / "state" / "coma.json")
     epoch = _read_json(ROOT / "data" / "state" / "epoch.json")
@@ -84,6 +98,7 @@ def gather() -> dict:
         "heartbeats_s": heartbeat_ages(),
         "crashes": vt._crashes(),
         "self_memory": self_memory_fields(),
+        "continuity": memory_continuity(),
     }
 
 

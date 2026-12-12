@@ -719,3 +719,9 @@ Input is now perturbance only by default: it is encoded, anchored and
 consolidated, but does not trigger a reply. SHIRO_INPUT_REPLY=1 restores
 input-triggered replies as opt-in. Live: statement and question both withheld.
 Success is continuity, not reply rate.
+
+## Persistent P2 session (r167)
+
+P2_SESSION is loaded from data/state/p2_session.txt and reused across
+restarts; SHIRO_NEW_SESSION=1 forces a new one. Continuity snapshot now
+shows same_session=True across two boots, turn_delta=0.

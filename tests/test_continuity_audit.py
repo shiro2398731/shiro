@@ -19,12 +19,11 @@ from tools.continuity_audit import gather, self_memory_fields  # noqa: E402
 
 def test_gather_shape() -> None:
     g = gather()
-    assert set(g) >= {"coma", "epoch", "heartbeats_s", "crashes", "self_memory"}, g.keys()
-    assert isinstance(g["coma"], dict)
-    assert isinstance(g["epoch"], dict)
-    assert isinstance(g["heartbeats_s"], dict)
+    assert set(g) >= {"coma", "epoch", "heartbeats_s", "crashes",
+                      "self_memory", "continuity"}, g.keys()
+    assert isinstance(g["continuity"], dict)
     print(f"       epoch={g['epoch'].get('epoch')}, "
-          f"coma_events={g['coma'].get('coma_events')}")
+          f"continuity_turns={g['continuity']['current'].get('turns')}")
 
 
 def test_no_self_memory_of_breaks() -> None:

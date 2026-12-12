@@ -68,8 +68,25 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r165"
-P2_SESSION = __import__("uuid").uuid4().hex[:8]
+P2_BUILD = "2026-12-11-r167"
+def _load_or_create_session() -> str:
+    path = Path("data/state/p2_session.txt")
+    try:
+        old = path.read_text(encoding="utf-8").strip()
+        if old and _os.environ.get("SHIRO_NEW_SESSION") != "1":
+            return old
+    except OSError:
+        pass
+    new = __import__("uuid").uuid4().hex[:8]
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(new, encoding="utf-8")
+    except OSError:
+        pass
+    return new
+
+
+P2_SESSION = _load_or_create_session()
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
 
@@ -257,6 +274,39 @@ def _acquire_instance_lock():
     return fh
 
 
+def _write_continuity_snapshot(memory) -> None:
+    """Persist the identity-bearing memory summary at each P2 boot."""
+    state = Path("data/state")
+    state.mkdir(parents=True, exist_ok=True)
+    cur_path = state / "continuity_current.json"
+    prev_path = state / "continuity_previous.json"
+    try:
+        prev = json.loads(cur_path.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        prev = {}
+    payload = {
+        "t": datetime.now(timezone.utc).isoformat(),
+        "build": P2_BUILD,
+        "session": P2_SESSION,
+        "turns": len(memory.turns),
+        "anchors": len(memory.anchors),
+        "traces": len(memory.consolidated),
+        "self_outputs": len(memory.self_output_history),
+        "archive_bytes": (Path(memory.archive_path).stat().st_size
+                          if memory.archive_path
+                          and Path(memory.archive_path).exists() else 0),
+        "archive_index_tokens": len(memory.archive_index),
+        "last_heard": memory.last_heard,
+    }
+    try:
+        prev_path.write_text(json.dumps(prev, ensure_ascii=False, indent=2),
+                             encoding="utf-8")
+        cur_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2),
+                            encoding="utf-8")
+    except OSError:
+        pass
+
+
 def main() -> int:
     global _CURRENT_BUS
     try:
@@ -425,6 +475,7 @@ def main() -> int:
                 print(f"[P2] dialogue seeded from L3 heard: {n}", flush=True)
         except Exception as exc:  # noqa: BLE001
             print(f"[P2] L3 heard seed failed: {exc}", flush=True)
+    _write_continuity_snapshot(dialogue_memory)
     output_gate = OutputGate(min_interval_s=2.0)
     spontaneity = SpontaneityPolicy(min_interval_s=12.0,
                                      input_quiet_s=8.0)
