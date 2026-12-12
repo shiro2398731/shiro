@@ -705,3 +705,10 @@ queued=<id> route=pending, not a false execution claim.
 The WAL snapshot can contain both old runaway observations and current
 healthy ones. The test now asserts only that observations with |x|>1e6 do
 not resolve; healthy rows may. Full: 149/149 in 306 s.
+
+## Viability gates autonomy (r164)
+
+Every 60 s P2 reads L4 viability.frac_below; when >=0.95 it suppresses
+memory-initiated recall/output and counts autonomy_rest. Live:
+viability_ok=false, frac_below=0.9713, autonomy_rest=2, errors=0.
+Decay/consolidation still run; she rests from self-expression, not maintenance.

@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r163"
+P2_BUILD = "2026-12-11-r164"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -381,6 +381,9 @@ def main() -> int:
                 "decays": decays["n"],
                 "consolidations": consolidations["n"],
                 "archive_recalls": archive_recalls["n"],
+                "viability_ok": viability["ok"],
+                "viability_frac_below": round(viability["frac_below"], 4),
+                "autonomy_rest": autonomy_rest["n"],
                 "last_recall": status.get("last_recall", ""),
                 "last_recall_effect": status.get("last_recall_effect", {}),
                 "recall_step_effect": status.get("recall_step_effect", {}),
@@ -588,6 +591,8 @@ def main() -> int:
     last_consolidate = {"t": 0.0}
     consolidations = {"n": 0}
     archive_recalls = {"n": 0}
+    viability = {"ok": True, "frac_below": 0.0, "t": 0.0}
+    autonomy_rest = {"n": 0}
 
     def on_surprise(topic, obj):
         state["surprise"] = obj.s_t
@@ -1073,6 +1078,19 @@ def main() -> int:
                     action_stats["changes"] += 1
             last_action["value"] = _cur_action
             if (autonomy and not got
+                    and time.monotonic() - viability["t"] >= 60.0):
+                try:
+                    _via = stream.regulation.summary(
+                        stream.landscape.state_space)
+                    viability["frac_below"] = float(
+                        _via.get("frac_below", 0.0))
+                    viability["ok"] = viability["frac_below"] < 0.95
+                    viability["t"] = time.monotonic()
+                    if not viability["ok"]:
+                        autonomy_rest["n"] += 1
+                except Exception:  # noqa: BLE001
+                    viability["ok"] = True
+            if (autonomy and not got
                     and time.monotonic() - last_decay["t"] >= 60.0):
                 try:
                     d_record = OperatorRecord(
@@ -1115,7 +1133,7 @@ def main() -> int:
                                   flush=True)
                 except Exception as exc:  # noqa: BLE001
                     print(f"[P2] consolidate_pending failed: {exc}", flush=True)
-            if (autonomy and _cur_action == "recall"
+            if (autonomy and viability["ok"] and _cur_action == "recall"
                     and time.monotonic() - last_memory_emit["t"] >= 20.0):
                 mem_text = dialogue_memory.recombine(
                     avoid=tuple(memory_recent[-5:]))
@@ -1137,7 +1155,8 @@ def main() -> int:
                         _publish_framework_result()
                         print(f"[P2] internal RECALL action -> memory output: "
                               f"{ready!r}", flush=True)
-            if (autonomy and not got and self_sequence["remaining"] > 0
+            if (autonomy and viability["ok"] and not got
+                    and self_sequence["remaining"] > 0
                     and time.monotonic() >= self_sequence["next"]):
                 mem_text = dialogue_memory.recombine(
                     avoid=tuple(memory_recent[-5:]))
