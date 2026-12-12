@@ -681,3 +681,9 @@ P2 skips l5.pkl persistence while suite.lock exists, so show._one() sees a
 stable mtime. run_suite snapshots l5.wal before tests and passes SHIRO_WAL,
 so test_recounter does not read a live-mutated log. Progress is printed per
 test. Full: 149/149 in 340 s.
+
+## Reject question echoes (r160)
+
+For question input, a memory candidate highly overlapping the question is
+rejected. Live: 你在吗？ -> source=none, no echo. She may now be silent
+instead of parroting; this is not answering.

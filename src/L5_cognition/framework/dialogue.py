@@ -517,6 +517,13 @@ class DialogueMemory:
             if avoid_question and any(
                     q in text for q in ("吗", "?", "？", "什么", "怎么", "哪")):
                 continue
+            if avoid_question and current:
+                ct = set(tokens(text))
+                cur = set(tokens(current))
+                if (text in current or current in text
+                        or (ct & cur and
+                            len(ct & cur) / max(1, len(ct)) >= 0.5)):
+                    continue
             if not self._acceptable(text, current, language):
                 continue
             if source in ("prior_phrase", "archive_phrase"):
