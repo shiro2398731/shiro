@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r238"
+P2_BUILD = "2026-12-11-r239"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -841,9 +841,13 @@ def main() -> int:
         have = 0
         if _autobiography.exists():
             try:
-                have = sum(1 for line in _autobiography.read_text(
-                    encoding="utf-8").splitlines() if line.strip())
-            except OSError:
+                for line in _autobiography.read_text(
+                        encoding="utf-8").splitlines():
+                    if not line.strip():
+                        continue
+                    row = json.loads(line)
+                    have = max(have, int(row.get("chapter", 0)))
+            except (OSError, ValueError):
                 have = 0
         if have >= chapter:
             return

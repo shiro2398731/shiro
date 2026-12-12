@@ -1196,3 +1196,11 @@ in the 40 s observation window, so narrative output is still unit-only.
 reinforce now scores traces by character-bigram Jaccard, keeps the top 5
 with score >=0.30, and no longer matches by prefix. A test ensures
 今天有点安静 does not reweight 今天吃了饭. Unit 62/62; full exit 0.
+
+## Autobiography repair (r239)
+
+Deduped historical backfill: kept chapter 1, removed duplicate chapters
+2-3 (backup data/state/autobiography.pre_repair.jsonl, audit
+autobiography_repairs.jsonl). Chapter numbering now advances by max chapter,
+not line count, so gaps do not cause duplicate chapter writes. Added
+test_autobiography_repair.py.
