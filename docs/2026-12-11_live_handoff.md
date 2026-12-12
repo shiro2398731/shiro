@@ -988,3 +988,9 @@ retry chain.
 
 If the active goal came from a concern and succeeds, the matching concern
 is marked resolved (goal_success). Unit: goal success resolves concern.
+
+## Autonomy in continuity snapshot (r207)
+
+continuity_current.json now includes goals, goal_success and action_prior.
+Live: session 39d188f6, 256 turns, 3 anchors, 64 traces, 94 outcomes,
+32 goals, 12 successes. This makes autonomous history restart-checkable.
