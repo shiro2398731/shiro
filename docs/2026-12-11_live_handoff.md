@@ -1052,3 +1052,9 @@ Unit: 50/50. Live not yet observed.
 select_goal_text now also considers high-salience working-memory turns,
 not just anchors/traces. Unit: working-only target selected. This widens
 goal candidates but can also pick transient input.
+
+## Continuity in memory body (r217)
+
+self_note is now persisted as DialogueMemory.continuity, not only in the
+snapshot/status. Live after restart: 继续会话39d188f6；目标32，成功13;
+errors=0. Unit: 51/51.

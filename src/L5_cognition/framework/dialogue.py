@@ -87,6 +87,7 @@ class DialogueMemory:
     last_heard: str = ""
     last_output: str = ""
     last_source: str = ""
+    continuity: str = ""
     evicted: int = 0
     evicted_rows: deque = field(default_factory=lambda: deque(maxlen=64))
     anchors: deque = field(default_factory=lambda: deque(maxlen=64))
@@ -714,6 +715,7 @@ class DialogueMemory:
         return {"turns": list(self.turns), "last_heard": self.last_heard,
                 "last_output": self.last_output,
                 "last_source": self.last_source,
+                "continuity": self.continuity,
                 "evicted": int(self.evicted),
                 "evicted_rows": list(self.evicted_rows),
                 "anchors": list(self.anchors),
@@ -732,6 +734,7 @@ class DialogueMemory:
         obj.last_heard = str(data.get("last_heard", ""))
         obj.last_output = str(data.get("last_output", ""))
         obj.last_source = str(data.get("last_source", ""))
+        obj.continuity = str(data.get("continuity", ""))
         obj.evicted = int(data.get("evicted", 0))
         obj.evicted_rows = deque(
             (data.get("evicted_rows") or [])[-64:], maxlen=64)

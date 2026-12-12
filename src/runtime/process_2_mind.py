@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r216"
+P2_BUILD = "2026-12-11-r217"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -312,6 +312,7 @@ def _write_continuity_snapshot(memory) -> None:
                              encoding="utf-8")
         cur_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2),
                             encoding="utf-8")
+        memory.continuity = str(payload.get("self_note", ""))
     except OSError:
         pass
 
