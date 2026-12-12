@@ -1139,3 +1139,9 @@ Test allows one such parser-noise mismatch, explicitly; logs are not deleted.
 New autobiography chapters include goal_streak. Existing chapter 11 was
 written before this change and has no streak field; chapters from r229 on
 will carry it. Full suite 151/151.
+
+## Goal outcome reinforces memory (r230)
+
+On goal success the goal text gets +1 salience; on failure -0.5. This
+closes a memory->action->memory loop through the same trace used to start
+the goal. Full suite 151/151.
