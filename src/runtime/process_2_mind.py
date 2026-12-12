@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r218"
+P2_BUILD = "2026-12-11-r219"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -803,6 +803,43 @@ def main() -> int:
             print(f"[P2] framework expression: {text!r} "
                   f"origin={output_origin['value']}", flush=True)
 
+    _autobiography = Path("data/state/autobiography.jsonl")
+
+    def _write_autobiography() -> None:
+        total = int(dialogue_memory.goal_total)
+        chapter = total // 10
+        if chapter <= 0:
+            return
+        have = 0
+        if _autobiography.exists():
+            try:
+                have = sum(1 for line in _autobiography.read_text(
+                    encoding="utf-8").splitlines() if line.strip())
+            except OSError:
+                have = 0
+        if have >= chapter:
+            return
+        recent = list(dialogue_memory.goal_history)[-32:]
+        wins = sum(1 for g in recent if g.get("success"))
+        rows = []
+        for n in range(have + 1, chapter + 1):
+            rows.append(json.dumps({
+                "t": datetime.now(timezone.utc).isoformat(),
+                "chapter": n,
+                "session": P2_SESSION,
+                "goals": total,
+                "recent_success": wins,
+                "last": [str(g.get("text", "")) for g in recent[-5:]],
+            }, ensure_ascii=False))
+        try:
+            with _autobiography.open("a", encoding="utf-8") as f:
+                for row in rows:
+                    f.write(row + "\n")
+        except OSError:
+            pass
+
+    _write_autobiography()
+
     fresh = threading.Event()
 
     def on_text(topic, obj) -> None:
@@ -1361,6 +1398,7 @@ def main() -> int:
                     print(f"[P2] goal settle: success={_goal.get('success')} "
                           f"attempts={_goal.get('attempts')} "
                           f"action={_goal.get('action')}", flush=True)
+                    _write_autobiography()
                     if _goal and not _goal.get("success", True):
                         goal_avoid["action"] = _goal.get("action")
                     elif _goal and _goal.get("success", False):

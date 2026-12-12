@@ -1064,3 +1064,10 @@ errors=0. Unit: 51/51.
 goal_history is capped at 32, so its length hid total attempts. Added
 goal_total, incremented on each start and persisted. Live: 32 -> 33 while
 history stayed 32; errors=0.
+
+## Autobiographical chapters (r219)
+
+Every 10 goals appends a JSONL chapter to data/state/autobiography.jsonl.
+Live backfilled 3 chapters at goals=39, but each uses the current aggregate
+(goals=39, recent_success=10), so chapters are currently near-duplicates.
+This is a stored goal history, not a differentiated autobiography.
