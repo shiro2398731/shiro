@@ -687,3 +687,9 @@ test. Full: 149/149 in 340 s.
 For question input, a memory candidate highly overlapping the question is
 rejected. Live: 你在吗？ -> source=none, no echo. She may now be silent
 instead of parroting; this is not answering.
+
+## Runaway observation guard (r161)
+
+recounter now rejects observations with non-finite or |x|>1e6 before
+nearest-region lookup. This fixes the old 1e236 WAL resolving into current
+regions when the current scale is large. test_recounter 5/5.

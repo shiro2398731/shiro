@@ -91,6 +91,12 @@ def recounter(stream, observations: np.ndarray) -> dict:
     rows = []
     label_counts: dict[str, int] = {}
     for i in range(X.shape[0]):
+        if (not np.all(np.isfinite(X[i]))
+                or float(np.nanmax(np.abs(X[i]))) > 1e6):
+            # A runaway observation from a diverged run is not a memory;
+            # do not let the current, possibly large, scale absorb it.
+            rows.append({"i": i, "region": None, "label": "none", "z": None})
+            continue
         hit = space._nearest_normalized(X[i])
         if hit is None:
             rows.append({"i": i, "region": None, "label": "none", "z": None})
