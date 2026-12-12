@@ -39,8 +39,18 @@ def test_trim_keeps_unresolved_concern():
     print("       trim keeps unresolved concern")
 
 
+def test_goal_success_resolves_concern():
+    c = CognitiveCycle()
+    c.observe_text("㵘")
+    assert c.unresolved_concerns()
+    n = c.resolve_concern("㵘")
+    assert n >= 1 and not c.unresolved_concerns()
+    print("       goal success resolves concern")
+
+
 if __name__ == "__main__":
     test_novel_text_raises_concerns()
     test_rare_glyph_raises_concern()
     test_trim_keeps_unresolved_concern()
-    print("\n3/3 passed")
+    test_goal_success_resolves_concern()
+    print("\n4/4 passed")

@@ -279,6 +279,21 @@ class CognitiveCycle:
         return [row for row in self.concerns.values()
                 if not bool(row.get("resolved", False))]
 
+    def resolve_concern(self, text: str, resolution: str = "goal_success") -> int:
+        """Mark concerns matching a resolved goal text as resolved."""
+        needle = str(text or "")
+        count = 0
+        for row in self.concerns.values():
+            if bool(row.get("resolved", False)):
+                continue
+            if (needle and (needle in str(row.get("actual", ""))
+                            or needle in str(row.get("expected", "")))):
+                row["resolved"] = True
+                row["resolution"] = resolution
+                row["resolved_step"] = self.step_count
+                count += 1
+        return count
+
     def observe_text(self, text: str) -> None:
         novel = self.language.unseen(text)
         if not novel and text:

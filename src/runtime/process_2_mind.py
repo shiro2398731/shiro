@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r205"
+P2_BUILD = "2026-12-11-r206"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -667,6 +667,7 @@ def main() -> int:
     goal_rearm = {"t": 0.0}
     goal_next = {"t": 0.0}
     concern_goal_pending = {"text": ""}
+    concern_goal_active = {"text": ""}
 
     def on_surprise(topic, obj):
         state["surprise"] = obj.s_t
@@ -1274,6 +1275,7 @@ def main() -> int:
                 _goal_text = ""
                 if concern_goal_pending["text"]:
                     _goal_text = concern_goal_pending["text"]
+                    concern_goal_active["text"] = _goal_text
                     concern_goal_pending["text"] = ""
                 elif _concerns:
                     _top = max(
@@ -1321,6 +1323,13 @@ def main() -> int:
                     status["last_goal"] = _goal
                     if _goal and not _goal.get("success", True):
                         goal_avoid["action"] = _goal.get("action")
+                    elif _goal and _goal.get("success", False):
+                        _resolved = cognitive.resolve_concern(
+                            concern_goal_active["text"], "goal_success")
+                        if _resolved:
+                            status["resolved_concerns"] = _resolved
+                            concern_goal_active["text"] = ""
+                            _save_dialogue()
                     status["last_memory_outcome"] = {
                         "text": outcome_probe["text"][:40],
                         "reward": round(_reward, 3),

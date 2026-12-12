@@ -983,3 +983,8 @@ unresolved ones (sort key inverted). After fixing trim, a rare glyph input
 㵘䨻䶮 produced concern scan n=3, pending=㵘䨻䶮, then active_goal=㵘䨻䶮 with
 attempts=3 and goal_history entries. This is the first live concern→goal→
 retry chain.
+
+## Goal success resolves concern (r206)
+
+If the active goal came from a concern and succeeds, the matching concern
+is marked resolved (goal_success). Unit: goal success resolves concern.
