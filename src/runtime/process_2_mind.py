@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r180"
+P2_BUILD = "2026-12-11-r181"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -1278,6 +1278,13 @@ def main() -> int:
                         _mem_text)
                     if _expected is not None:
                         stream._memory_expected = float(_expected)
+                    _vals = {name: dialogue_memory.memory_action_value(
+                                 _mem_text, name)
+                             for name in ("hold", "leave", "recall")}
+                    if any(v is not None for v in _vals.values()):
+                        stream._memory_action_values = {
+                            k: float(v) for k, v in _vals.items()
+                            if v is not None}
                 reinforced = 0
                 if action_changed:
                     reinforced = dialogue_memory.reinforce(

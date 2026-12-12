@@ -817,3 +817,10 @@ memory_outcomes now keeps per-action means (by_action) and
 memory_action_value(text, action). This is the table needed for a future
 multi-action choice; current action selection still only uses the overall
 mean for HOLD->RECALL.
+
+## Multi-action memory values (r181)
+
+After a recall, learned per-action outcome values (hold/leave/recall) can
+select the next action via softmax. Controlled test: hold=-1, leave=+1 ->
+198/200 leave. This is memory-guided choice, not a tension pressure; it
+overrides the drive gate when memory values exist.

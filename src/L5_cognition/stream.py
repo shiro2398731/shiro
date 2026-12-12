@@ -1088,6 +1088,7 @@ class Stream:
                              float(activation))
         self._last_memory_recall = str(text)[:80]
         self._memory_expected = None
+        self._memory_action_values = None
         return int(key)
 
     def _apply_recall(self) -> Optional[Recall]:
@@ -1165,6 +1166,17 @@ class Stream:
                     if self.rng.random() < p:
                         action = RECALL
                 self._memory_expected = None
+        self._tension_history.append(self._tension_now)
+        _mvals = getattr(self, "_memory_action_values", None)
+        if _mvals:
+            names = (HOLD, LEAVE, RECALL)
+            vals = np.array([float(_mvals.get(ACTION_NAMES[a], 0.0))
+                             for a in names], dtype=float)
+            vals = vals - vals.max()
+            probs = np.exp(vals * 4.0)
+            probs = probs / probs.sum()
+            action = int(self.rng.choice(names, p=probs))
+            self._memory_action_values = None
         self._tension_history.append(self._tension_now)
 
         self.action_counts[action] = self.action_counts.get(action, 0) + 1
