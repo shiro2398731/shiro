@@ -1189,6 +1189,14 @@ class Stream:
             if self._memory_action_steps <= 0:
                 self._memory_action_values = {}
                 self._memory_action_steps = 0
+        _avoid_fallback = getattr(self, "_memory_avoid_action", None)
+        if (_avoid_fallback in ACTION_NAMES.values()
+                and ACTION_NAMES.get(action) == _avoid_fallback):
+            _choices = [a for a in (HOLD, LEAVE, RECALL)
+                        if ACTION_NAMES[a] != _avoid_fallback]
+            if _choices:
+                action = int(self.rng.choice(_choices))
+            self._memory_avoid_action = None
         self._tension_history.append(self._tension_now)
 
         self.action_counts[action] = self.action_counts.get(action, 0) + 1

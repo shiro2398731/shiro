@@ -843,3 +843,10 @@ Unit test: when memory values prefer HOLD but the last failed goal used
 HOLD, the next selection avoids HOLD. Live goal_history still shows repeated
 HOLD (hold/hold/hold), so the start-settle ordering is not yet validated.
 Mechanism exists; live behavior unproven.
+
+## Failed-action avoidance live (r185)
+
+The avoid action is now applied even without a memory value table.
+Live goal_history changed from repeated hold to leave, including one
+success=True; errors=0. It can still get stuck on a new action until that
+action also fails.

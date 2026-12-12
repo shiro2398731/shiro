@@ -41,6 +41,12 @@ def test_memory_values_choose_best_action():
     assert st._choose_action() != HOLD
     print("       failed action is avoided")
 
+    st._memory_action_values = {}
+    st._memory_action_steps = 0
+    st._memory_avoid_action = "hold"
+    assert st._choose_action() != HOLD
+    print("       failed action avoided without value table")
+
 
 if __name__ == "__main__":
     test_memory_values_choose_best_action()
