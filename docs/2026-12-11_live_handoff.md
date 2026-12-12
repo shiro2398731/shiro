@@ -804,3 +804,9 @@ This validates the value channel, not live learning (live mean is still 0).
 Relative reward is clamped to [-1,1]; legacy outliers are sanitized at
 boot. Without this, a tiny pre-recall tension could produce -3237.
 Live: no outliers, errors=0.
+
+## 5-step memory outcome (r179)
+
+Outcome is measured over a 5-step window, not the next tick, so a HOLD
+does not automatically produce reward 0. Live: reward=-0.003 window=5,
+memory_spontaneous=3, errors=0. Still not used for multi-action choice.

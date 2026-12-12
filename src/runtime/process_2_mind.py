@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r178"
+P2_BUILD = "2026-12-11-r179"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -643,6 +643,8 @@ def main() -> int:
     last_recall = {"t": 0.0}
     recalls = {"n": 0}
     recall_probe = {"pending": False, "before": {}}
+    outcome_probe = {"pending": False, "text": "", "before": 0.0,
+                     "remaining": 0}
     action_stats = {"ticks": 0, "changes": 0}
     last_action = {"value": None}
     memory_spontaneous = {"n": 0}
@@ -1246,6 +1248,25 @@ def main() -> int:
                         print(f"[P2] self-sequence output: {ready!r} "
                               f"(remaining={self_sequence['remaining']})",
                               flush=True)
+            if outcome_probe["pending"]:
+                outcome_probe["remaining"] -= 1
+                if outcome_probe["remaining"] <= 0:
+                    _after_t = float(
+                        stream.stream_state().get("tension_now") or 0.0)
+                    _before_t = float(outcome_probe["before"])
+                    _reward = ((_before_t - _after_t)
+                               / max(1.0, abs(_before_t)))
+                    _reward = max(-1.0, min(1.0, _reward))
+                    dialogue_memory.record_memory_outcome(
+                        outcome_probe["text"], _reward,
+                        stream.stream_state().get("action", ""))
+                    status["last_memory_outcome"] = {
+                        "text": outcome_probe["text"][:40],
+                        "reward": round(_reward, 3),
+                        "window": 5,
+                    }
+                    outcome_probe["pending"] = False
+                    _save_dialogue()
             if recall_probe["pending"]:
                 st_after = stream.stream_state()
                 before = dict(recall_probe["before"])
@@ -1257,21 +1278,6 @@ def main() -> int:
                         _mem_text)
                     if _expected is not None:
                         stream._memory_expected = float(_expected)
-                    _before_t = float(before.get("tension") or 0.0)
-                    _after_t = float(st_after.get("tension_now") or 0.0)
-                    _reward = ((_before_t - _after_t)
-                               / max(1.0, abs(_before_t)))
-                    _reward = max(-1.0, min(1.0, _reward))
-                    dialogue_memory.record_memory_outcome(
-                        _mem_text, _reward, st_after.get("action", ""))
-                    status["last_memory_outcome"] = {
-                        "text": _mem_text[:40],
-                        "reward": round(_reward, 3),
-                        "mean": round(float(
-                            dialogue_memory.expected_memory_outcome(_mem_text)
-                            or 0.0), 3),
-                    }
-                    _save_dialogue()
                 reinforced = 0
                 if action_changed:
                     reinforced = dialogue_memory.reinforce(
@@ -1322,6 +1328,10 @@ def main() -> int:
                             "tension": before_state.get("tension_now"),
                         }
                         recall_probe["pending"] = True
+                        outcome_probe.update(
+                            pending=True, text=text,
+                            before=float(before_state.get("tension_now") or 0.0),
+                            remaining=5)
                         stream.apply_memory_recall(text, 1.0)
                         after_atoms = len(stream.thoughts.atoms)
                         recalls["n"] += 1
