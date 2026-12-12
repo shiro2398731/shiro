@@ -100,6 +100,7 @@ class DialogueMemory:
     memory_outcomes: dict = field(default_factory=dict)
     active_goal: dict = field(default_factory=dict)
     goal_history: deque = field(default_factory=lambda: deque(maxlen=32))
+    goal_total: int = 0
     action_prior: dict = field(default_factory=dict)
     respect_suite_lock: bool = False
     defer_consolidation: bool = False
@@ -235,6 +236,7 @@ class DialogueMemory:
                 "attempts": 1,
                 "created": datetime.now(timezone.utc).isoformat()}
         self.active_goal = goal
+        self.goal_total = int(self.goal_total) + 1
         return goal
 
     def settle_goal(self, after_tension: float, action: str) -> dict:
@@ -724,6 +726,7 @@ class DialogueMemory:
                 "memory_outcomes": dict(self.memory_outcomes),
                 "active_goal": dict(self.active_goal),
                 "goal_history": list(self.goal_history),
+                "goal_total": int(self.goal_total),
                 "action_prior": dict(self.action_prior)}
 
     @classmethod
@@ -754,6 +757,7 @@ class DialogueMemory:
                 obj.active_goal = {}
         obj.goal_history = deque(
             (data.get("goal_history") or [])[-32:], maxlen=32)
+        obj.goal_total = int(data.get("goal_total") or len(obj.goal_history))
         obj.action_prior = dict(data.get("action_prior") or {})
         return obj
 

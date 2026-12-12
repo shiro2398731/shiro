@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r217"
+P2_BUILD = "2026-12-11-r218"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -294,6 +294,7 @@ def _write_continuity_snapshot(memory) -> None:
         "self_outputs": len(memory.self_output_history),
         "memory_outcomes": len(memory.memory_outcomes),
         "goals": len(memory.goal_history),
+        "goal_total": int(memory.goal_total),
         "goal_success": sum(1 for g in memory.goal_history
                             if g.get("success")),
         "action_prior": dict(memory.action_prior),
@@ -450,6 +451,7 @@ def main() -> int:
                 "last_recall_effect": status.get("last_recall_effect", {}),
                 "last_memory_outcome": status.get("last_memory_outcome", {}),
                 "last_goal": status.get("last_goal", {}),
+                "goal_total": int(dialogue_memory.goal_total),
                 "outcome_pending": bool(outcome_probe["pending"]),
                 "outcome_remaining": int(outcome_probe["remaining"]),
                 "active_goal_text": str(

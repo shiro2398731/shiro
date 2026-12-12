@@ -1058,3 +1058,9 @@ goal candidates but can also pick transient input.
 self_note is now persisted as DialogueMemory.continuity, not only in the
 snapshot/status. Live after restart: 继续会话39d188f6；目标32，成功13;
 errors=0. Unit: 51/51.
+
+## Lifetime goal count (r218)
+
+goal_history is capped at 32, so its length hid total attempts. Added
+goal_total, incremented on each start and persisted. Live: 32 -> 33 while
+history stayed 32; errors=0.
