@@ -31,13 +31,13 @@ def _warm(seed: int, steps: int = 240) -> Stream:
     return st
 
 
-def one_trial(seed: int, steps: int = 40) -> dict:
+def one_trial(seed: int, steps: int = 40, memory_steps: int = 5) -> dict:
     base = _warm(seed)
     a = copy.deepcopy(base)
     b = copy.deepcopy(base)
     b.apply_memory_recall("妈妈抱抱 / 记住约定", 1.0)
     b._memory_action_values = {"recall": 1.0, "hold": 0.0, "leave": 0.0}
-    b._memory_action_steps = 5
+    b._memory_action_steps = int(memory_steps)
     ta, tb = [], []
     for _ in range(steps):
         a.landscape.set_noise_amplitude(0.02)
