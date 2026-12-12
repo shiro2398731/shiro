@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r240"
+P2_BUILD = "2026-12-11-r243"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -460,6 +460,8 @@ def main() -> int:
                 "last_recall_effect": status.get("last_recall_effect", {}),
                 "last_memory_outcome": status.get("last_memory_outcome", {}),
                 "last_goal": status.get("last_goal", {}),
+                "last_project_narrative": status.get(
+                    "last_project_narrative", ""),
                 "goal_total": int(dialogue_memory.goal_total),
                 "memory_reinforcements": int(
                     dialogue_memory.memory_reinforcements),
@@ -553,6 +555,29 @@ def main() -> int:
     shadow_seen = {"n": 0}
     shadow_sources = collections.Counter()
     shadow_event_seen = {"goal": -1e9, "conflict": -1e9}
+
+    def _publish_self_narrative(text: str) -> None:
+        if not text:
+            return
+        bus.publish("l5.expression", TextSignalEvent(
+            vector=[0.0] * 128,
+            tags={"origin": "self_narrative",
+                  "session": P2_SESSION},
+            text=str(text),
+            encoder="self-narrative",
+            t_event=datetime.now(timezone.utc).isoformat(),
+        ))
+        with dialogue_lock:
+            dialogue_memory.spoke(str(text), context={
+                "session": P2_SESSION,
+                "turn": turn_seq["n"],
+                "salience": 1.0,
+                "provenance": "output:self_narrative",
+            })
+            _save_dialogue()
+        last_expression["text"] = str(text)
+        last_expression["turn"] = turn_seq["n"]
+        status["last_project_narrative"] = str(text)
 
     def _emit_shadow_event(source, key, payload, priority):
         now = time.monotonic()
@@ -719,6 +744,7 @@ def main() -> int:
     goal_next = {"t": 0.0}
     concern_goal_pending = {"text": ""}
     concern_goal_active = {"text": ""}
+    project_milestone = {"key": ""}
 
     def on_surprise(topic, obj):
         state["surprise"] = obj.s_t
@@ -1445,6 +1471,29 @@ def main() -> int:
                           f"attempts={_goal.get('attempts')} "
                           f"action={_goal.get('action')}", flush=True)
                     _write_autobiography()
+                    _pkey = (
+                        str((dialogue_memory.project or {}).get("text", "")),
+                        len(dialogue_memory.project_history),
+                    )
+                    if _pkey != project_milestone["key"]:
+                        _pnarr = ""
+                        if dialogue_memory.project:
+                            _pnarr = (
+                                "我在把"
+                                + str(dialogue_memory.project.get("text", ""))
+                                + "做成")
+                        elif dialogue_memory.project_history:
+                            _lastp = dialogue_memory.project_history[-1]
+                            _ptext = str(_lastp.get("text", ""))
+                            if _lastp.get("status") == "completed":
+                                _pnarr = f"我把{_ptext}做完了"
+                            else:
+                                _pnarr = f"我放弃了{_ptext}"
+                        if _pnarr:
+                            _publish_self_narrative(_pnarr)
+                            print("[P2] project narrative: "
+                                  f"{_pnarr!r}", flush=True)
+                        project_milestone["key"] = _pkey
                     if _goal and not _goal.get("success", True):
                         goal_avoid["action"] = _goal.get("action")
                         dialogue_memory.reinforce(

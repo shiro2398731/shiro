@@ -1210,3 +1210,9 @@ test_autobiography_repair.py.
 Goal success now requires reward >= 0.005 (0.5% relative tension
 reduction), not reward > 0; a tiny 1e-4 improvement is a failure. Unit
 63/63; full 152/152 in 293s.
+
+## Project milestone self-narrative (r243)
+
+On project create/complete/abandon, P2 publishes a self_narrative on
+l5.expression without a turn tag (P4 was dropping t0 as stale). Live the
+utterance file now contains: 我在把记住我们的约定做成. Full suite exit 0.
