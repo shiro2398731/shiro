@@ -108,7 +108,8 @@ def test_the_documented_runaway_log_resolves_to_nothing() -> None:
     (§5.9). If this ever starts resolving, either the log was replaced or the
     guard became too permissive.
     """
-    wal = pathlib.Path("data/journal/l5.wal")
+    wal = pathlib.Path(
+        os.environ.get("SHIRO_WAL", "data/journal/l5.wal"))
     if not wal.exists():
         print("       (no repo WAL, skipped)")
         return

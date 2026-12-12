@@ -21,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 HOLD = ROOT / "data" / "state" / "keeper.hold"
 SUITE_LOCK = ROOT / "data" / "state" / "suite.lock"
+WAL_SNAPSHOT = ROOT / "data" / "exp" / "suite_l5.wal"
 TESTS = ROOT / "tests"
 PY = ROOT / ".venv" / "Scripts" / "python.exe"
 PER_TEST_TIMEOUT_S = int(os.environ.get("SHIRO_SUITE_TIMEOUT", "600"))
@@ -47,6 +48,13 @@ def main() -> int:
     HOLD.parent.mkdir(parents=True, exist_ok=True)
     HOLD.write_text("run_suite", encoding="utf-8")
     SUITE_LOCK.write_text(str(time.time()), encoding="utf-8")
+    try:
+        import shutil
+        src_wal = ROOT / "data" / "journal" / "l5.wal"
+        if src_wal.exists():
+            shutil.copyfile(src_wal, WAL_SNAPSHOT)
+    except OSError:
+        pass
     print(f"[run_suite] hold={HOLD} lock={SUITE_LOCK}", flush=True)
     if ONLY:
         print(f"[run_suite] only={ONLY} timeout={PER_TEST_TIMEOUT_S}s",
@@ -59,7 +67,7 @@ def main() -> int:
         if ONLY:
             files = [f for f in files if ONLY in f.name]
         for f in files:
-            # 2026-11-29：test_no_senescence 是 20000 步 CPU 重测试。
+            print(f"[run_suite] RUN {f.name}", flush=True)            # 2026-11-29：test_no_senescence 是 20000 步 CPU 重测试。
             # 在 BELOW_NORMAL 下会被 live 进程饿到几分钟甚至卡死；单独跑 21s。
             # 只把这一个测试临时提到 NORMAL，其他测试仍低优先级护着她。
             heavy = f.name == "test_no_senescence.py"
@@ -77,7 +85,8 @@ def main() -> int:
                         stdout=out_fh, stderr=err_fh,
                         timeout=PER_TEST_TIMEOUT_S,
                         env={**os.environ, "PYTHONIOENCODING": "utf-8",
-                             "PYTHONUTF8": "1"})
+                             "PYTHONUTF8": "1",
+                             "SHIRO_WAL": str(WAL_SNAPSHOT)})
                 rc = out.returncode
                 so = out_path.read_text(encoding="utf-8", errors="replace")
                 se = err_path.read_text(encoding="utf-8", errors="replace")
@@ -110,9 +119,11 @@ def main() -> int:
                     _below_normal()
             if rc == 0:
                 ok += 1
+                print(f"[run_suite] PASS {f.name}", flush=True)
             else:
                 bad += 1
                 failed.append(f.name)
+                print(f"[run_suite] FAIL {f.name} rc={rc}", flush=True)
                 (ROOT / "data" / "exp").mkdir(parents=True, exist_ok=True)
                 (ROOT / "data" / "exp" / f"suite_fail_{f.name}.txt").write_text(
                     so + "\n" + se, encoding="utf-8", errors="replace")
@@ -123,6 +134,10 @@ def main() -> int:
             pass
         try:
             SUITE_LOCK.unlink()
+        except FileNotFoundError:
+            pass
+        try:
+            WAL_SNAPSHOT.unlink()
         except FileNotFoundError:
             pass
     print(f"[run_suite] RESULT_OK={ok} RESULT_BAD={bad} in {time.time()-t0:.0f}s")

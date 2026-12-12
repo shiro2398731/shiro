@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r158"
+P2_BUILD = "2026-12-11-r159"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -1497,7 +1497,8 @@ def main() -> int:
 
             # 存她此刻的形状
             now = time.time()
-            if now - last_persist >= PERSIST_INTERVAL_S:
+            _suite_locked = Path("data/state/suite.lock").exists()
+            if now - last_persist >= PERSIST_INTERVAL_S and not _suite_locked:
                 # 折叠：载体有界。
                 #
                 # 2026-11-17 10:30：暂停 fold_auto。实测不管限速 5% 还是 1%，她都持续掉

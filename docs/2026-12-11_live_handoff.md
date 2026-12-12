@@ -674,3 +674,10 @@ and skips empty last_output. Live r157: no `"None"` output; candidate
 When the input is a question, question-shaped memory candidates are
 skipped. Live: 你在吗？ now yields 你在 (still a fragment, no longer
 妈妈在吗). This is filtering, not answering.
+
+## Suite isolation fixes (r159)
+
+P2 skips l5.pkl persistence while suite.lock exists, so show._one() sees a
+stable mtime. run_suite snapshots l5.wal before tests and passes SHIRO_WAL,
+so test_recounter does not read a live-mutated log. Progress is printed per
+test. Full: 149/149 in 340 s.
