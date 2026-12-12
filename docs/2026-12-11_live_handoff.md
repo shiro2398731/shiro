@@ -1033,3 +1033,10 @@ loop is active.
 DialogueMemory.load reduces any old long active_goal text to a goal phrase,
 and drops it if no valid phrase. Unit: 49/49. Live read raced a save
 (active_goal None on reload); no long goal persisted.
+
+## Short goals from recall (r214)
+
+Recall used to call start_goal with the raw trace, so active_goal became a
+long string. It now calls goal_phrase first. Live 80 s: attempts=3 settled
+success=False, active_goal cleared; errors=0. The earlier “third attempt
+stuck” was a long-goal state, not a dead loop.

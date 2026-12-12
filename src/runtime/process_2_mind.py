@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r212"
+P2_BUILD = "2026-12-11-r214"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -449,6 +449,12 @@ def main() -> int:
                 "last_recall_effect": status.get("last_recall_effect", {}),
                 "last_memory_outcome": status.get("last_memory_outcome", {}),
                 "last_goal": status.get("last_goal", {}),
+                "outcome_pending": bool(outcome_probe["pending"]),
+                "outcome_remaining": int(outcome_probe["remaining"]),
+                "active_goal_text": str(
+                    (dialogue_memory.active_goal or {}).get("text", "")),
+                "active_goal_attempts": int(
+                    (dialogue_memory.active_goal or {}).get("attempts", 0)),
                 "concern_goal_pending": concern_goal_pending["text"],
                 "continuity_note": (
                     json.loads(Path("data/state/continuity_current.json")
@@ -1447,9 +1453,12 @@ def main() -> int:
                             pending=True, text=text,
                             before=float(before_state.get("tension_now") or 0.0),
                             remaining=5)
-                        dialogue_memory.start_goal(
-                            text, float(before_state.get("tension_now") or 0.0),
-                            5)
+                        _goal_seed = dialogue_memory.goal_phrase(text)
+                        if _goal_seed:
+                            dialogue_memory.start_goal(
+                                _goal_seed,
+                                float(before_state.get("tension_now") or 0.0),
+                                5)
                         if goal_avoid["action"]:
                             stream._memory_avoid_action = goal_avoid["action"]
                             goal_avoid["action"] = None
