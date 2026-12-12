@@ -949,3 +949,10 @@ memory fallback selected 长聊10.
 `量子海马` raises 4 concerns and yields goal phrase 量子海马 in a direct
 CognitiveCycle test. Live still showed concerns=0 shortly after input, so the
 live routing remains unverified; only the precondition is tested.
+
+## Immediate concern goal (r200)
+
+A concern raised by observe_text is captured immediately into a pending
+goal, before cognitive.step can resolve it. Live goal_history includes
+量子 / 海马 / 量子 after the novel input; 龘靐齉 did not leave a concern.
+The live concern path is partially evidenced, not fully controlled.

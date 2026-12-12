@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r199"
+P2_BUILD = "2026-12-11-r200"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -665,6 +665,7 @@ def main() -> int:
     goal_avoid = {"action": None}
     goal_rearm = {"t": 0.0}
     goal_next = {"t": 0.0}
+    concern_goal_pending = {"text": ""}
 
     def on_surprise(topic, obj):
         state["surprise"] = obj.s_t
@@ -792,6 +793,16 @@ def main() -> int:
         if text:
             if not probe:
                 cognitive.observe_text(text)
+                _novel_concerns = cognitive.unresolved_concerns()
+                if _novel_concerns:
+                    _top_concern = max(
+                        _novel_concerns,
+                        key=lambda r: float(r.get("tension", 0) or 0))
+                    _phrase = dialogue_memory.goal_phrase(
+                        str(_top_concern.get("expected")
+                            or _top_concern.get("actual") or ""))
+                    if _phrase:
+                        concern_goal_pending["text"] = _phrase
                 # A user turn interrupts the current self-sequence.
                 self_sequence["remaining"] = 0
             turn_seq["n"] += 1
@@ -1257,7 +1268,10 @@ def main() -> int:
                     and time.monotonic() - goal_next["t"] >= 30.0):
                 _concerns = cognitive.unresolved_concerns()
                 _goal_text = ""
-                if _concerns:
+                if concern_goal_pending["text"]:
+                    _goal_text = concern_goal_pending["text"]
+                    concern_goal_pending["text"] = ""
+                elif _concerns:
                     _top = max(
                         _concerns,
                         key=lambda r: float(r.get("tension", 0) or 0))
