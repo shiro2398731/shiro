@@ -681,6 +681,18 @@ def test_project_abandoned_after_three_failures():
     print("       project abandoned after three failures")
 
 
+def test_project_seeded_from_recent_success():
+    mem = DialogueMemory()
+    mem.goal_history.extend([
+        {"text": "晨跑", "success": True},
+        {"text": "晨跑", "success": False},
+        {"text": "晨跑", "success": True},
+    ])
+    assert mem.ensure_project_from_recent() is True
+    assert mem.project.get("text") == "晨跑"
+    print("       project seeded from recent success")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -740,5 +752,6 @@ if __name__ == "__main__":
     test_project_created_after_two_theme_successes()
     test_project_completes_after_three_successes()
     test_project_abandoned_after_three_failures()
+    test_project_seeded_from_recent_success()
     test_dialogue_memory_persists()
-    print("\n59/59 passed")
+    print("\n60/60 passed")

@@ -1175,3 +1175,10 @@ related goals give it +1.0 selection score and a 20-step horizon. It
 completes at 3 successes, abandons at 3 failures, and persists in
 project/project_history. Unit 59/59; live project still empty (streak has not
 reached 2 consecutive successes since the change).
+
+## Project live lifecycle (r236)
+
+Projects are seeded from >=2 related successes in the last 5 goals, so
+live can start from history. First project: goals=4, successes=1,
+failures=3 -> abandoned at 20:15:43; a second project was then created.
+Related goals get a +1.0 selection score and a 20-step horizon. Unit 60/60.

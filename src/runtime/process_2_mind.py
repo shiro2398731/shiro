@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r235"
+P2_BUILD = "2026-12-11-r236"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -526,6 +526,10 @@ def main() -> int:
             return GOAL_HORIZON
         return dialogue_memory.choose_goal_horizon(
             text, default=GOAL_HORIZON)
+
+    if dialogue_memory.ensure_project_from_recent():
+        print(f"[P2] project from recent success: "
+              f"{dialogue_memory.project.get('text')!r}", flush=True)
 
     _write_continuity_snapshot(dialogue_memory)
     _sanitized = dialogue_memory.sanitize_outcomes(1.0)

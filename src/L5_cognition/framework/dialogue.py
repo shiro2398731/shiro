@@ -262,12 +262,44 @@ class DialogueMemory:
         sx, sy = set(x), set(y)
         return len(sx & sy) / max(1, len(sx | sy)) >= 0.5
 
-    def _note_project(self, goal: dict) -> None:
+    def _recent_theme_success(self, text: str, window: int = 5) -> int:
+        count = 0
+        for g in list(self.goal_history)[-int(window):]:
+            if (g.get("success")
+                    and self._related_text(str(g.get("text", "")), text)):
+                count += 1
+        return count
+
+    def ensure_project_from_recent(self) -> bool:
+        """Create a project from recent repeated success, once.
+
+        Goal progress still only counts outcomes after the project exists.
+        """
+        if self.project:
+            return False
+        recent = list(self.goal_history)[-5:]
+        wins = [g for g in recent
+                if g.get("success") and g.get("text")]
+        if len(wins) < 2:
+            return False
+        latest = wins[-1]
+        if self._recent_theme_success(str(latest.get("text", ""))) < 2:
+            return False
+        self.project = {
+            "text": str(latest.get("text")),
+            "created": datetime.now(timezone.utc).isoformat(),
+            "goals": 0,
+            "successes": 0,
+            "failures": 0,
+        }
+        return True
+
+    def _note_project(self, goal: dict) -> bool:
         if not self.project:
-            return
+            return False
         if not self._related_text(self.project.get("text", ""),
                                   goal.get("text", "")):
-            return
+            return False
         self.project["goals"] = int(self.project.get("goals", 0)) + 1
         if goal.get("success"):
             self.project["successes"] = int(
@@ -281,12 +313,15 @@ class DialogueMemory:
             done["ended"] = datetime.now(timezone.utc).isoformat()
             self.project_history.append(done)
             self.project = {}
-        elif int(self.project.get("failures", 0)) >= 3:
+            return True
+        if int(self.project.get("failures", 0)) >= 3:
             done = dict(self.project)
             done["status"] = "abandoned"
             done["ended"] = datetime.now(timezone.utc).isoformat()
             self.project_history.append(done)
             self.project = {}
+            return True
+        return False
 
     def settle_goal(self, after_tension: float, action: str) -> dict:
         goal = dict(self.active_goal or {})
@@ -321,9 +356,10 @@ class DialogueMemory:
                 self.goal_streak = {"text": _cur, "count": 1}
         else:
             self.goal_streak = {}
-        self._note_project(goal)
-        if (goal["success"] and not self.project
-                and int(self.goal_streak.get("count", 0)) == 2):
+        _project_ended = self._note_project(goal)
+        if (goal["success"] and not self.project and not _project_ended
+                and self._recent_theme_success(
+                    str(goal["text"])) >= 2):
             self.project = {
                 "text": str(goal["text"]),
                 "created": datetime.now(timezone.utc).isoformat(),
