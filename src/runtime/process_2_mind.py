@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r198"
+P2_BUILD = "2026-12-11-r199"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -1255,8 +1255,18 @@ def main() -> int:
             if (outcome_probe["pending"] is False
                     and not dialogue_memory.active_goal
                     and time.monotonic() - goal_next["t"] >= 30.0):
-                _goal_text = dialogue_memory.goal_phrase(
-                    dialogue_memory.select_goal_text())
+                _concerns = cognitive.unresolved_concerns()
+                _goal_text = ""
+                if _concerns:
+                    _top = max(
+                        _concerns,
+                        key=lambda r: float(r.get("tension", 0) or 0))
+                    _goal_text = dialogue_memory.goal_phrase(
+                        str(_top.get("expected")
+                            or _top.get("actual") or ""))
+                if not _goal_text:
+                    _goal_text = dialogue_memory.goal_phrase(
+                        dialogue_memory.select_goal_text())
                 if _goal_text:
                         dialogue_memory.start_goal(
                             _goal_text,

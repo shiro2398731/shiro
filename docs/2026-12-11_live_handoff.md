@@ -936,3 +936,10 @@ as history, not rewritten.
 goal_phrase returns "" for fragments under 3 chars or with <2 distinct
 chars, so 今天 is no longer a goal. New goals are 记住我们的约定; old long
 goal_history entries are not rewritten.
+
+## Concern-first goal selection (r199)
+
+When unresolved concerns exist, the highest-tension concern text is used as
+the next goal before memory candidates. Live concerns remained 0 after a
+novel input (量子海马), so the concern path is still untested live;
+memory fallback selected 长聊10.
