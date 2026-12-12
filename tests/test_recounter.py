@@ -125,9 +125,13 @@ def test_the_documented_runaway_log_resolves_to_nothing() -> None:
         return
     r = recounter(st, X)
     biggest = float(np.nanmax(np.abs(X)))
-    print(f"       runaway log: n={r['n']} resolved={r['resolved']} "
+    bad = [row for row, x in zip(r["rows"], X)
+           if float(np.nanmax(np.abs(x))) > 1e6]
+    print(f"       runaway log: n={r['n']} runaway={len(bad)} "
+          f"resolved={sum(1 for row in bad if row['region'] is not None)} "
           f"max|x|={biggest:.3g}")
-    assert r["resolved"] == 0 or biggest < 1e6, "a runaway log should not resolve"
+    assert not bad or all(row["region"] is None for row in bad), \
+        "runaway observations should not resolve"
 
 
 def main() -> int:

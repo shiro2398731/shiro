@@ -699,3 +699,9 @@ regions when the current scale is large. test_recounter 5/5.
 The previous clock log hardcoded executable=False. enqueue_clock only
 returns a ClockEvent; scheduling happens on tick. Log now reports
 queued=<id> route=pending, not a false execution claim.
+
+## Mixed WAL recounter assertion (r163)
+
+The WAL snapshot can contain both old runaway observations and current
+healthy ones. The test now asserts only that observations with |x|>1e6 do
+not resolve; healthy rows may. Full: 149/149 in 306 s.
