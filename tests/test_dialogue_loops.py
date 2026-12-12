@@ -532,6 +532,19 @@ def test_goal_phrase_skips_questions():
     print("       goal phrase shortened, filtered")
 
 
+def test_active_goal_is_normalized_on_load():
+    import tempfile
+    from pathlib import Path
+    mem = DialogueMemory()
+    mem.active_goal = {"text": "妈妈在吗 / 记住约定", "attempts": 1}
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "dialogue.json"
+        mem.save(path)
+        loaded = DialogueMemory.load(path)
+    assert loaded.active_goal.get("text") == "记住约定"
+    print("       active goal normalized on load")
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -598,5 +611,6 @@ if __name__ == "__main__":
     test_select_goal_prefers_salience_and_novelty()
     test_select_goal_boosts_past_success()
     test_goal_phrase_skips_questions()
+    test_active_goal_is_normalized_on_load()
     test_dialogue_memory_persists()
-    print("\n48/48 passed")
+    print("\n49/49 passed")

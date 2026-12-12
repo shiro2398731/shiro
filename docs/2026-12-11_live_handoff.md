@@ -1027,3 +1027,9 @@ Added explicit logs. Live 45 s: goal rearm attempts=3 → settle success=True
 action=recall; then a new goal settle attempts=1 success=False action=hold.
 The earlier “stalled” 2-minute window did not capture a rearm boundary; the
 loop is active.
+
+## Normalize active goal on load (r212)
+
+DialogueMemory.load reduces any old long active_goal text to a goal phrase,
+and drops it if no valid phrase. Unit: 49/49. Live read raced a save
+(active_goal None on reload); no long goal persisted.

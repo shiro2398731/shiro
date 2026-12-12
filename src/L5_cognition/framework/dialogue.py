@@ -730,6 +730,12 @@ class DialogueMemory:
             (data.get("self_output_history") or [])[-64:], maxlen=64)
         obj.memory_outcomes = dict(data.get("memory_outcomes") or {})
         obj.active_goal = dict(data.get("active_goal") or {})
+        if obj.active_goal:
+            _text = obj.goal_phrase(str(obj.active_goal.get("text", "")))
+            if _text:
+                obj.active_goal["text"] = _text
+            else:
+                obj.active_goal = {}
         obj.goal_history = deque(
             (data.get("goal_history") or [])[-32:], maxlen=32)
         obj.action_prior = dict(data.get("action_prior") or {})
