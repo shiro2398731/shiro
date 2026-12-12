@@ -787,3 +787,14 @@ After a recall, the learned mean outcome is handed to Stream. On the next
 HOLD, a positive expected value can choose RECALL via a softmax-like
 probability; negative/zero expected value does not push. Live: mean=0.0,
 action_change_rate=0.7, errors=0.
+
+## Value channel controlled test (r175)
+
+Same state, positive vs negative expected memory value:
+
+```json
+{"value_positive_recall":19,"value_negative_recall":0}
+```
+
+Positive expected value chose RECALL in 19/20 trials; negative in 0/20.
+This validates the value channel, not live learning (live mean is still 0).

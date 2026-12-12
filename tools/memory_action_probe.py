@@ -53,8 +53,29 @@ def one_trial(seed: int, steps: int = 40) -> dict:
     }
 
 
+def value_trial(seed: int, steps: int = 40) -> dict:
+    """Same state, positive vs negative expected memory value."""
+    base = _warm(seed)
+    pos = copy.deepcopy(base)
+    neg = copy.deepcopy(base)
+    pos._memory_expected = 1.0
+    neg._memory_expected = -1.0
+    tp, tn = [], []
+    for _ in range(steps):
+        pos.landscape.set_noise_amplitude(0.02)
+        neg.landscape.set_noise_amplitude(0.02)
+        pos.step()
+        neg.step()
+        tp.append(pos.stream_state().get("action"))
+        tn.append(neg.stream_state().get("action"))
+    return {"seed": seed,
+            "positive_recall": tp.count("recall"),
+            "negative_recall": tn.count("recall")}
+
+
 def main() -> int:
     trials = [one_trial(s) for s in range(20)]
+    values = [value_trial(s) for s in range(20)]
     diff = sum(t["different_steps"] for t in trials)
     total = len(trials) * 40
     out = {
@@ -63,7 +84,10 @@ def main() -> int:
         "different_action_steps": diff,
         "different_share": round(diff / total, 4),
         "same_end_action": sum(t["same_end_action"] for t in trials),
+        "value_positive_recall": sum(v["positive_recall"] for v in values),
+        "value_negative_recall": sum(v["negative_recall"] for v in values),
         "per_trial": trials,
+        "value_trials": values,
     }
     dest = ROOT / "data" / "exp" / "memory_action_probe.json"
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -71,7 +95,8 @@ def main() -> int:
                     encoding="utf-8")
     print(json.dumps({k: out[k] for k in
                       ("trials", "different_action_steps",
-                       "different_share", "same_end_action")},
+                       "different_share", "same_end_action",
+                       "value_positive_recall", "value_negative_recall")},
                      ensure_ascii=False))
     return 0
 
