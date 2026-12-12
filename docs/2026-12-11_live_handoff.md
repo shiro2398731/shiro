@@ -1103,3 +1103,8 @@ choose_goal_horizon: >=2 successes -> 10 steps; >=2 failures -> 3;
 otherwise 5. SHIRO_GOAL_HORIZON still overrides. Live: active goal
 记住我们的约定 got active_horizon=10 from its own history; errors=0.
 Fixed a NameError that prevented r223 from booting.
+
+## Memory window follows goal horizon (r224)
+
+_memory_action_steps is now set to the goal horizon instead of hardcoded
+5, so a 10-step goal keeps memory value active for the whole window.

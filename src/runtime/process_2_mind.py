@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r223"
+P2_BUILD = "2026-12-11-r224"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -1451,7 +1451,8 @@ def main() -> int:
                         stream._memory_action_values = {
                             k: float(v) for k, v in _vals.items()
                             if v is not None}
-                        stream._memory_action_steps = 5
+                        stream._memory_action_steps = max(
+                            1, _goal_horizon(text))
                 reinforced = 0
                 if action_changed:
                     reinforced = dialogue_memory.reinforce(
