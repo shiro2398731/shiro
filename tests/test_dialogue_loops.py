@@ -491,6 +491,16 @@ def test_goal_updates_global_action_prior():
     print("       global action prior updated")
 
 
+def test_failed_goal_retries():
+    mem = DialogueMemory()
+    mem.start_goal("目标", before_tension=10.0, horizon=1)
+    mem.settle_goal(after_tension=12.0, action="hold")
+    assert mem.active_goal.get("attempts") == 2
+    mem.settle_goal(after_tension=9.0, action="leave")
+    assert mem.active_goal == {}
+    print("       failed goal retried")
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -551,5 +561,6 @@ if __name__ == "__main__":
     test_memory_outcome_legacy_values_are_sanitized()
     test_goal_settles_with_success()
     test_goal_updates_global_action_prior()
+    test_failed_goal_retries()
     test_dialogue_memory_persists()
-    print("\n44/44 passed")
+    print("\n45/45 passed")

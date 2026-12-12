@@ -225,9 +225,12 @@ class DialogueMemory:
 
     def start_goal(self, text: str, before_tension: float,
                    horizon: int = 5) -> dict:
+        if self.active_goal:
+            return self.active_goal
         goal = {"text": str(text or "")[:80],
                 "before": float(before_tension),
                 "horizon": int(horizon),
+                "attempts": 1,
                 "created": datetime.now(timezone.utc).isoformat()}
         self.active_goal = goal
         return goal
@@ -248,7 +251,16 @@ class DialogueMemory:
         arow["success"] = float(arow.get("success", 0.0)) + (
             1.0 if goal["success"] else 0.0)
         self.goal_history.append(goal)
-        self.active_goal = {}
+        if goal["success"] or int(goal.get("attempts", 1)) >= 3:
+            self.active_goal = {}
+        else:
+            self.active_goal = {
+                "text": goal["text"],
+                "before": float(after_tension),
+                "horizon": int(goal.get("horizon", 5)),
+                "attempts": int(goal.get("attempts", 1)) + 1,
+                "created": goal.get("created"),
+            }
         return goal
 
     def action_prior_value(self, action: str) -> float | None:

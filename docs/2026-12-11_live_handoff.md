@@ -875,3 +875,9 @@ prior is not consistently reflected in live selection yet.
 The prior can now switch any action (not only HOLD) with probability 0.5.
 Live last-6 actions are mixed: leave/recall/hold/recall/hold; prior recall
 rate 3/11=0.27 is below the 0.3 trigger, so it did not force.
+
+## Failed goal retry (r190)
+
+A failed 5-step goal is kept active and retried up to 3 attempts instead of
+being discarded; success clears it. Unit: failed goal retried. Live: active
+goal cleared after a success; errors=0.
