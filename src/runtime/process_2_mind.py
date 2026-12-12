@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r161"
+P2_BUILD = "2026-12-11-r163"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -1286,8 +1286,9 @@ def main() -> int:
                     with dialogue_lock:
                         _save_status()
                     if clock_events["n"] == 1 or clock_events["n"] % 10 == 0:
+                        _clock_id = getattr(clock_event, "event_id", "?")
                         print(f"[P2] clock events={clock_events['n']} "
-                              f"route=maintain executable=False",
+                              f"queued={_clock_id} route=pending",
                               flush=True)
                     now = time.monotonic()
                     if spontaneity.allow(now):

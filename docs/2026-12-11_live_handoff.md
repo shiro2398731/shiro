@@ -693,3 +693,9 @@ instead of parroting; this is not answering.
 recounter now rejects observations with non-finite or |x|>1e6 before
 nearest-region lookup. This fixes the old 1e236 WAL resolving into current
 regions when the current scale is large. test_recounter 5/5.
+
+## Clock log honesty (r163)
+
+The previous clock log hardcoded executable=False. enqueue_clock only
+returns a ClockEvent; scheduling happens on tick. Log now reports
+queued=<id> route=pending, not a false execution claim.
