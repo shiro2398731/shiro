@@ -257,11 +257,20 @@ class DialogueMemory:
             1.0 if goal["success"] else 0.0)
         self.goal_history.append(goal)
         if goal["success"]:
-            if str(self.goal_streak.get("text", "")) == str(goal["text"]):
+            _prev = str(self.goal_streak.get("text", ""))
+            _cur = str(goal["text"])
+            _same = False
+            if _prev:
+                _a = set(_prev)
+                _b = set(_cur)
+                _same = (_prev == _cur
+                         or len(_a & _b) / max(1, len(_a | _b)) >= 0.5)
+            if _same:
                 self.goal_streak["count"] = int(
                     self.goal_streak.get("count", 0)) + 1
+                self.goal_streak["text"] = _cur
             else:
-                self.goal_streak = {"text": str(goal["text"]), "count": 1}
+                self.goal_streak = {"text": _cur, "count": 1}
         else:
             self.goal_streak = {}
         if goal["success"] or int(goal.get("attempts", 1)) >= 3:

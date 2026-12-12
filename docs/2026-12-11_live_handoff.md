@@ -1119,3 +1119,8 @@ continuity. Live: goals=32, goal_total=81, active=记住我们的约定 h=10.
 goal_streak tracks consecutive successes on the same goal text. Two in
 a row make choose_goal_horizon return 20 instead of 10; any failure resets.
 Unit: 53/53.
+
+## Themed goal streak (r227)
+
+Consecutive successes count as one streak when the goal texts share at
+least 50% of their characters; exact match no longer required. Unit 54/54.

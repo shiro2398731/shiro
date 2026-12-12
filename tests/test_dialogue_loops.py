@@ -610,6 +610,18 @@ def test_goal_streak_extends_horizon():
     print("       goal streak extends horizon")
 
 
+def test_goal_streak_matches_theme():
+    mem = DialogueMemory()
+    mem.active_goal = {"text": "记住约定", "before": 10.0, "horizon": 5,
+                       "attempts": 1}
+    mem.settle_goal(9.0, "hold")
+    mem.active_goal = {"text": "记住约定的事", "before": 10.0,
+                       "horizon": 5, "attempts": 1}
+    mem.settle_goal(9.0, "hold")
+    assert mem.goal_streak.get("count") == 2
+    print("       goal streak matches theme")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -663,5 +675,6 @@ if __name__ == "__main__":
     test_active_goal_is_normalized_on_load()
     test_goal_horizon_learns_from_history()
     test_goal_streak_extends_horizon()
+    test_goal_streak_matches_theme()
     test_dialogue_memory_persists()
-    print("\n53/53 passed")
+    print("\n54/54 passed")
