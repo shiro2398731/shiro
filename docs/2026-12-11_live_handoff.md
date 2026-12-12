@@ -1006,3 +1006,10 @@ This is a stored self-report, not subjective experience.
 DialogueMemory save/load now explicitly covers active_goal. Unit:
 记住约定 survives save/load. Live timing did not capture an active goal across
 restart, so only storage is proven, not live resumption.
+
+## Live goal survives restart (r209)
+
+A concern goal 㐀㐁㐂 was created live, then P2 restarted. active_goal
+before=㐀㐁㐂 attempts=1; after restart same text and attempts=1; errors=0.
+This is the first live proof that an active short goal continues across
+restart.
