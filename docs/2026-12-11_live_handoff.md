@@ -1188,3 +1188,5 @@ Related goals get a +1.0 selection score and a 20-step horizon. Unit 60/60.
 self_narrative picks a stable line from project, active goal, or last
 success instead of random recombination. Internal RECALL/self-sequence use
 it before falling back to recombination. Unit 61/61; full 151/151 in 287s.
+Live project reached goals=2 (1 success, 1 failure); no internal RECALL fired
+in the 40 s observation window, so narrative output is still unit-only.
