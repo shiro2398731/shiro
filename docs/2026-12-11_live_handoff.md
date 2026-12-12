@@ -943,3 +943,9 @@ When unresolved concerns exist, the highest-tension concern text is used as
 the next goal before memory candidates. Live concerns remained 0 after a
 novel input (量子海马), so the concern path is still untested live;
 memory fallback selected 长聊10.
+
+## Concern-to-goal precondition (r199)
+
+`量子海马` raises 4 concerns and yields goal phrase 量子海马 in a direct
+CognitiveCycle test. Live still showed concerns=0 shortly after input, so the
+live routing remains unverified; only the precondition is tested.

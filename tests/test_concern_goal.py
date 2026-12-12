@@ -1,0 +1,27 @@
+"""Concern-to-goal precondition tests."""
+from __future__ import annotations
+
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from src.L5_cognition.cognitive_cycle import CognitiveCycle  # noqa: E402
+from src.L5_cognition.framework.dialogue import DialogueMemory  # noqa: E402
+
+
+def test_novel_text_raises_concerns():
+    c = CognitiveCycle()
+    c.observe_text("量子海马")
+    rows = c.unresolved_concerns()
+    assert len(rows) >= 1
+    top = max(rows, key=lambda r: float(r.get("tension", 0) or 0))
+    phrase = DialogueMemory.goal_phrase(str(top.get("actual", "")))
+    assert phrase == "量子海马"[:18]
+    print(f"       concerns={len(rows)} goal={phrase}")
+
+
+if __name__ == "__main__":
+    test_novel_text_raises_concerns()
+    print("\n1/1 passed")
