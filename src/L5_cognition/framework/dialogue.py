@@ -180,6 +180,15 @@ class DialogueMemory:
             float(reward) - float(row.get("mean", 0.0))) / row["n"]
         row["last_action"] = str(action)
 
+    def sanitize_outcomes(self, max_abs: float = 1.0) -> int:
+        """Drop legacy/unbounded rewards; relative rewards live in [-1,1]."""
+        bad = [k for k, v in self.memory_outcomes.items()
+               if not isinstance(v, dict)
+               or abs(float(v.get("mean", 0.0))) > max_abs]
+        for k in bad:
+            self.memory_outcomes.pop(k, None)
+        return len(bad)
+
     def expected_memory_outcome(self, text: str) -> float | None:
         row = self.memory_outcomes.get(str(text or "")[:80])
         if not row or int(row.get("n", 0)) <= 0:

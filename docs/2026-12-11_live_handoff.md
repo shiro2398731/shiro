@@ -798,3 +798,9 @@ Same state, positive vs negative expected memory value:
 
 Positive expected value chose RECALL in 19/20 trials; negative in 0/20.
 This validates the value channel, not live learning (live mean is still 0).
+
+## Outcome reward clamp (r178)
+
+Relative reward is clamped to [-1,1]; legacy outliers are sanitized at
+boot. Without this, a tiny pre-recall tension could produce -3237.
+Live: no outliers, errors=0.

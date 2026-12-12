@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r175"
+P2_BUILD = "2026-12-11-r178"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -479,6 +479,14 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001
             print(f"[P2] L3 heard seed failed: {exc}", flush=True)
     _write_continuity_snapshot(dialogue_memory)
+    _sanitized = dialogue_memory.sanitize_outcomes(1.0)
+    if _sanitized:
+        print(f"[P2] sanitized legacy memory outcomes: {_sanitized}",
+              flush=True)
+        try:
+            dialogue_memory.save(_dialogue_path)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[P2] outcome save failed: {exc}", flush=True)
     output_gate = OutputGate(min_interval_s=2.0)
     spontaneity = SpontaneityPolicy(min_interval_s=12.0,
                                      input_quiet_s=8.0)
@@ -1253,6 +1261,7 @@ def main() -> int:
                     _after_t = float(st_after.get("tension_now") or 0.0)
                     _reward = ((_before_t - _after_t)
                                / max(1.0, abs(_before_t)))
+                    _reward = max(-1.0, min(1.0, _reward))
                     dialogue_memory.record_memory_outcome(
                         _mem_text, _reward, st_after.get("action", ""))
                     status["last_memory_outcome"] = {

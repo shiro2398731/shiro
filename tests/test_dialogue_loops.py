@@ -458,6 +458,16 @@ def test_memory_outcome_learning():
     print("       memory outcome mean learned and persisted")
 
 
+def test_memory_outcome_legacy_values_are_sanitized():
+    mem = DialogueMemory()
+    mem.memory_outcomes["bad"] = {"n": 1, "mean": 2546.8}
+    mem.memory_outcomes["ok"] = {"n": 1, "mean": 0.2}
+    assert mem.sanitize_outcomes() == 1
+    assert "bad" not in mem.memory_outcomes
+    assert "ok" in mem.memory_outcomes
+    print("       legacy outcome outliers dropped")
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -515,5 +525,6 @@ if __name__ == "__main__":
     test_self_talk_does_not_consume_dialogue_window()
     test_self_candidate_floor()
     test_memory_outcome_learning()
+    test_memory_outcome_legacy_values_are_sanitized()
     test_dialogue_memory_persists()
-    print("\n41/41 passed")
+    print("\n42/42 passed")
