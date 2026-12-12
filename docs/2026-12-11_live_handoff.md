@@ -810,3 +810,10 @@ Live: no outliers, errors=0.
 Outcome is measured over a 5-step window, not the next tick, so a HOLD
 does not automatically produce reward 0. Live: reward=-0.003 window=5,
 memory_spontaneous=3, errors=0. Still not used for multi-action choice.
+
+## Action-specific memory values (r180)
+
+memory_outcomes now keeps per-action means (by_action) and
+memory_action_value(text, action). This is the table needed for a future
+multi-action choice; current action selection still only uses the overall
+mean for HOLD->RECALL.

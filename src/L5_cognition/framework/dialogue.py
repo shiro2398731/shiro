@@ -179,6 +179,20 @@ class DialogueMemory:
         row["mean"] = float(row.get("mean", 0.0)) + (
             float(reward) - float(row.get("mean", 0.0))) / row["n"]
         row["last_action"] = str(action)
+        by_action = row.setdefault("by_action", {})
+        arow = by_action.setdefault(str(action), {"n": 0, "mean": 0.0})
+        arow["n"] = int(arow.get("n", 0)) + 1
+        arow["mean"] = float(arow.get("mean", 0.0)) + (
+            float(reward) - float(arow.get("mean", 0.0))) / arow["n"]
+
+    def memory_action_value(self, text: str, action: str) -> float | None:
+        row = self.memory_outcomes.get(str(text or "")[:80])
+        if not row:
+            return None
+        arow = (row.get("by_action") or {}).get(str(action))
+        if not arow or int(arow.get("n", 0)) <= 0:
+            return None
+        return float(arow.get("mean", 0.0))
 
     def sanitize_outcomes(self, max_abs: float = 1.0) -> int:
         """Drop legacy/unbounded rewards; relative rewards live in [-1,1]."""

@@ -449,6 +449,8 @@ def test_memory_outcome_learning():
     mem.record_memory_outcome("记住约定", -0.5, "leave")
     mem.record_memory_outcome("记住约定", -0.1, "hold")
     assert abs(mem.expected_memory_outcome("记住约定") + 0.3) < 1e-9
+    assert abs(mem.memory_action_value("记住约定", "leave") + 0.5) < 1e-9
+    assert abs(mem.memory_action_value("记住约定", "hold") + 0.1) < 1e-9
     mem.spoke("记住约定", context={"provenance": "output:memory"})
     path = __import__("pathlib").Path("data/state/_outcome_test.json")
     mem.save(path)
