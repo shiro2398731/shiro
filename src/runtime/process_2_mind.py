@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r174"
+P2_BUILD = "2026-12-11-r175"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -1245,6 +1245,10 @@ def main() -> int:
                 _mem_text = str(recall_probe.get("text", ""))
                 _reward = 0.0
                 if _mem_text:
+                    _expected = dialogue_memory.expected_memory_outcome(
+                        _mem_text)
+                    if _expected is not None:
+                        stream._memory_expected = float(_expected)
                     _before_t = float(before.get("tension") or 0.0)
                     _after_t = float(st_after.get("tension_now") or 0.0)
                     _reward = ((_before_t - _after_t)

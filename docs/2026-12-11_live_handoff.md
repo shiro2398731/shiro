@@ -780,3 +780,10 @@ memory_outcomes is persisted and included in the continuity snapshot.
 Live: session 39d188f6, 256 turns, 3 anchors, 64 traces, 10 outcomes,
 archive 191 KB. This is cross-restart memory-of-consequences, not yet
 used for action choice.
+
+## Expected memory value (r175)
+
+After a recall, the learned mean outcome is handed to Stream. On the next
+HOLD, a positive expected value can choose RECALL via a softmax-like
+probability; negative/zero expected value does not push. Live: mean=0.0,
+action_change_rate=0.7, errors=0.
