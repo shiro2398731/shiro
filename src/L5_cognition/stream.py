@@ -1190,6 +1190,13 @@ class Stream:
                 self._memory_action_values = {}
                 self._memory_action_steps = 0
         _pref = getattr(self, "_memory_preferred_action", None)
+        _prior = getattr(self, "_memory_prior_action", None)
+        if _prior in ACTION_NAMES.values() and action == HOLD:
+            for _a, _name in ACTION_NAMES.items():
+                if _name == _prior:
+                    action = int(_a)
+                    break
+            self._memory_prior_action = None
         if _pref in ACTION_NAMES.values():
             for _a, _name in ACTION_NAMES.items():
                 if _name == _pref:

@@ -856,3 +856,10 @@ action also fails.
 After a recall, best_memory_action(text) selects the action with the best
 learned outcome. Live goal_history now mixes hold/recall, including one
 success=True; errors=0. Still one-step policy reuse, not planning.
+
+## Global action prior (r187)
+
+settle_goal updates action_prior (success rate per action). On recall, an
+action with success rate >0.5 and n>=3 is preferred when normal action is
+HOLD. Live prior is still small (n=1 for recall/hold) because older goals
+predate the field; errors=0.

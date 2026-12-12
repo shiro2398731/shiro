@@ -53,6 +53,12 @@ def test_memory_values_choose_best_action():
     assert st._choose_action() == LEAVE
     print("       best known action selected")
 
+    st._memory_action_values = {}
+    st._memory_action_steps = 0
+    st._memory_prior_action = "leave"
+    assert st._choose_action() == LEAVE
+    print("       global action prior applied")
+
 
 if __name__ == "__main__":
     test_memory_values_choose_best_action()

@@ -480,6 +480,17 @@ def test_goal_settles_with_success():
     print("       goal settled with success")
 
 
+def test_goal_updates_global_action_prior():
+    mem = DialogueMemory()
+    for i in range(4):
+        mem.start_goal("目标", before_tension=10.0, horizon=1)
+        mem.settle_goal(after_tension=9.0 if i < 3 else 12.0,
+                        action="leave")
+    assert mem.action_prior_value("leave") == 0.75
+    assert mem.best_prior_action(min_n=3)[0] == "leave"
+    print("       global action prior updated")
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -539,5 +550,6 @@ if __name__ == "__main__":
     test_memory_outcome_learning()
     test_memory_outcome_legacy_values_are_sanitized()
     test_goal_settles_with_success()
+    test_goal_updates_global_action_prior()
     test_dialogue_memory_persists()
-    print("\n43/43 passed")
+    print("\n44/44 passed")

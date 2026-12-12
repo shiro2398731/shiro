@@ -98,6 +98,7 @@ class DialogueMemory:
     memory_outcomes: dict = field(default_factory=dict)
     active_goal: dict = field(default_factory=dict)
     goal_history: deque = field(default_factory=lambda: deque(maxlen=32))
+    action_prior: dict = field(default_factory=dict)
     respect_suite_lock: bool = False
     defer_consolidation: bool = False
 
@@ -241,9 +242,27 @@ class DialogueMemory:
         goal["reward"] = max(-1.0, min(1.0, reward))
         goal["success"] = goal["reward"] > 0
         goal["action"] = str(action)
+        arow = self.action_prior.setdefault(
+            str(action), {"n": 0, "success": 0.0})
+        arow["n"] = int(arow.get("n", 0)) + 1
+        arow["success"] = float(arow.get("success", 0.0)) + (
+            1.0 if goal["success"] else 0.0)
         self.goal_history.append(goal)
         self.active_goal = {}
         return goal
+
+    def action_prior_value(self, action: str) -> float | None:
+        row = self.action_prior.get(str(action))
+        if not row or int(row.get("n", 0)) <= 0:
+            return None
+        return float(row.get("success", 0.0)) / int(row["n"])
+
+    def best_prior_action(self, min_n: int = 3) -> tuple[str, float] | None:
+        items = []
+        for a, row in self.action_prior.items():
+            if int(row.get("n", 0)) >= min_n:
+                items.append((str(a), float(row["success"]) / int(row["n"])))
+        return max(items, key=lambda kv: kv[1]) if items else None
 
     def decay(self, factor: float = 0.98) -> int:
         """Explicit decay operator: lower salience of ordinary turns."""
@@ -629,7 +648,8 @@ class DialogueMemory:
                 "self_output_history": list(self.self_output_history),
                 "memory_outcomes": dict(self.memory_outcomes),
                 "active_goal": dict(self.active_goal),
-                "goal_history": list(self.goal_history)}
+                "goal_history": list(self.goal_history),
+                "action_prior": dict(self.action_prior)}
 
     @classmethod
     def from_dict(cls, data: dict) -> "DialogueMemory":
@@ -652,6 +672,7 @@ class DialogueMemory:
         obj.active_goal = dict(data.get("active_goal") or {})
         obj.goal_history = deque(
             (data.get("goal_history") or [])[-32:], maxlen=32)
+        obj.action_prior = dict(data.get("action_prior") or {})
         return obj
 
     def copy(self) -> "DialogueMemory":
