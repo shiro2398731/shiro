@@ -449,7 +449,13 @@ def test_memory_outcome_learning():
     mem.record_memory_outcome("记住约定", -0.5, "leave")
     mem.record_memory_outcome("记住约定", -0.1, "hold")
     assert abs(mem.expected_memory_outcome("记住约定") + 0.3) < 1e-9
-    print("       memory outcome mean learned")
+    mem.spoke("记住约定", context={"provenance": "output:memory"})
+    path = __import__("pathlib").Path("data/state/_outcome_test.json")
+    mem.save(path)
+    loaded = DialogueMemory.load(path)
+    assert abs(loaded.expected_memory_outcome("记住约定") + 0.3) < 1e-9
+    path.unlink()
+    print("       memory outcome mean learned and persisted")
 
 
 def test_dialogue_memory_persists():

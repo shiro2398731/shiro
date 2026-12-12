@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r173"
+P2_BUILD = "2026-12-11-r174"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -292,6 +292,7 @@ def _write_continuity_snapshot(memory) -> None:
         "anchors": len(memory.anchors),
         "traces": len(memory.consolidated),
         "self_outputs": len(memory.self_output_history),
+        "memory_outcomes": len(memory.memory_outcomes),
         "archive_bytes": (Path(memory.archive_path).stat().st_size
                           if memory.archive_path
                           and Path(memory.archive_path).exists() else 0),

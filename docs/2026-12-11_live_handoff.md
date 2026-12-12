@@ -773,3 +773,10 @@ After each memory recall, P2 records the relative tension change as a reward
 into DialogueMemory.memory_outcomes (keyed by recalled text). This is memory–
 outcome association only; it is not yet used for action selection. Rewards are
 normalized by |before tension|.
+
+## Outcome continuity (r174)
+
+memory_outcomes is persisted and included in the continuity snapshot.
+Live: session 39d188f6, 256 turns, 3 anchors, 64 traces, 10 outcomes,
+archive 191 KB. This is cross-restart memory-of-consequences, not yet
+used for action choice.
