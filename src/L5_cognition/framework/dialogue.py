@@ -103,6 +103,8 @@ class DialogueMemory:
     goal_total: int = 0
     memory_reinforcements: int = 0
     goal_streak: dict = field(default_factory=dict)
+    project: dict = field(default_factory=dict)
+    project_history: deque = field(default_factory=lambda: deque(maxlen=16))
     action_prior: dict = field(default_factory=dict)
     respect_suite_lock: bool = False
     defer_consolidation: bool = False
@@ -249,6 +251,43 @@ class DialogueMemory:
         self.goal_total = int(self.goal_total) + 1
         return goal
 
+    @staticmethod
+    def _related_text(a: str, b: str) -> bool:
+        x = str(a or "")
+        y = str(b or "")
+        if not x or not y:
+            return False
+        if x == y:
+            return True
+        sx, sy = set(x), set(y)
+        return len(sx & sy) / max(1, len(sx | sy)) >= 0.5
+
+    def _note_project(self, goal: dict) -> None:
+        if not self.project:
+            return
+        if not self._related_text(self.project.get("text", ""),
+                                  goal.get("text", "")):
+            return
+        self.project["goals"] = int(self.project.get("goals", 0)) + 1
+        if goal.get("success"):
+            self.project["successes"] = int(
+                self.project.get("successes", 0)) + 1
+        else:
+            self.project["failures"] = int(
+                self.project.get("failures", 0)) + 1
+        if int(self.project.get("successes", 0)) >= 3:
+            done = dict(self.project)
+            done["status"] = "completed"
+            done["ended"] = datetime.now(timezone.utc).isoformat()
+            self.project_history.append(done)
+            self.project = {}
+        elif int(self.project.get("failures", 0)) >= 3:
+            done = dict(self.project)
+            done["status"] = "abandoned"
+            done["ended"] = datetime.now(timezone.utc).isoformat()
+            self.project_history.append(done)
+            self.project = {}
+
     def settle_goal(self, after_tension: float, action: str) -> dict:
         goal = dict(self.active_goal or {})
         if not goal:
@@ -282,6 +321,16 @@ class DialogueMemory:
                 self.goal_streak = {"text": _cur, "count": 1}
         else:
             self.goal_streak = {}
+        self._note_project(goal)
+        if (goal["success"] and not self.project
+                and int(self.goal_streak.get("count", 0)) == 2):
+            self.project = {
+                "text": str(goal["text"]),
+                "created": datetime.now(timezone.utc).isoformat(),
+                "goals": 0,
+                "successes": 0,
+                "failures": 0,
+            }
         if goal["success"] or int(goal.get("attempts", 1)) >= 3:
             self.active_goal = {}
         else:
@@ -311,6 +360,9 @@ class DialogueMemory:
                             default: int = 5) -> int:
         """How long to pursue a goal, learned from its own past outcomes."""
         key = str(text or "")[:80]
+        if self.project and self._related_text(
+                self.project.get("text", ""), key):
+            return max(20, int(default))
         n = 0
         wins = 0
         for g in self.goal_history:
@@ -359,8 +411,12 @@ class DialogueMemory:
                 a = set(last_success)
                 b = set(text)
                 related = len(a & b) / max(1, len(a | b))
+            project_bonus = 0.0
+            if self.project and self._related_text(
+                    self.project.get("text", ""), text):
+                project_bonus = 1.0
             score = (float(row.get("salience", 0) or 0)
-                     + 2.0 * rate + 0.5 * related)
+                     + 2.0 * rate + 0.5 * related + project_bonus)
             pool.append((score, text))
         if not pool:
             pool = [(float(row.get("salience", 0) or 0),
@@ -774,6 +830,8 @@ class DialogueMemory:
                 "goal_total": int(self.goal_total),
                 "memory_reinforcements": int(self.memory_reinforcements),
                 "goal_streak": dict(self.goal_streak),
+                "project": dict(self.project),
+                "project_history": list(self.project_history),
                 "action_prior": dict(self.action_prior)}
 
     @classmethod
@@ -808,6 +866,9 @@ class DialogueMemory:
         obj.memory_reinforcements = int(
             data.get("memory_reinforcements") or 0)
         obj.goal_streak = dict(data.get("goal_streak") or {})
+        obj.project = dict(data.get("project") or {})
+        obj.project_history = deque(
+            (data.get("project_history") or [])[-16:], maxlen=16)
         obj.action_prior = dict(data.get("action_prior") or {})
         return obj
 

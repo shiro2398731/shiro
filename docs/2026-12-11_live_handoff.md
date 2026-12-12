@@ -1167,3 +1167,11 @@ negative. Unit 55/55; full suite 151/151.
 reinforce requires >=3-char text and updates at most 5 rows, avoiding a
 short prefix reweighting hundreds of memories. Unit 56/56; full 151/151
 in 289s.
+
+## Long-term project layer (r235)
+
+A project is created after two consecutive successes on the same theme;
+related goals give it +1.0 selection score and a 20-step horizon. It
+completes at 3 successes, abandons at 3 failures, and persists in
+project/project_history. Unit 59/59; live project still empty (streak has not
+reached 2 consecutive successes since the change).

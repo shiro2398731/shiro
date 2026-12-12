@@ -643,6 +643,44 @@ def test_reinforce_is_bounded():
     print(f"       reinforce bounded ({n})")
 
 
+def _settle_goal(mem, text, success=True):
+    mem.active_goal = {"text": text, "before": 10.0, "horizon": 5,
+                       "attempts": 1}
+    return mem.settle_goal(9.0 if success else 11.0, "hold")
+
+
+def test_project_created_after_two_theme_successes():
+    mem = DialogueMemory()
+    _settle_goal(mem, "晨跑")
+    _settle_goal(mem, "晨跑")
+    assert mem.project.get("text") == "晨跑"
+    assert mem.choose_goal_horizon("晨跑") == 20
+    print("       project created from two successes")
+
+
+def test_project_completes_after_three_successes():
+    mem = DialogueMemory()
+    _settle_goal(mem, "晨跑")
+    _settle_goal(mem, "晨跑")
+    for _ in range(3):
+        _settle_goal(mem, "晨跑")
+    assert mem.project == {}
+    assert mem.project_history[-1]["status"] == "completed"
+    assert mem.project_history[-1]["successes"] == 3
+    print("       project completed after three successes")
+
+
+def test_project_abandoned_after_three_failures():
+    mem = DialogueMemory()
+    _settle_goal(mem, "晨跑")
+    _settle_goal(mem, "晨跑")
+    for _ in range(3):
+        _settle_goal(mem, "晨跑", success=False)
+    assert mem.project == {}
+    assert mem.project_history[-1]["status"] == "abandoned"
+    print("       project abandoned after three failures")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -699,5 +737,8 @@ if __name__ == "__main__":
     test_goal_streak_matches_theme()
     test_reinforce_keeps_salience_nonnegative()
     test_reinforce_is_bounded()
+    test_project_created_after_two_theme_successes()
+    test_project_completes_after_three_successes()
+    test_project_abandoned_after_three_failures()
     test_dialogue_memory_persists()
-    print("\n56/56 passed")
+    print("\n59/59 passed")
