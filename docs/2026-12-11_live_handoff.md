@@ -899,3 +899,9 @@ retry; replacement not yet observed. This is goal replacement, not planning.
 New goals are chosen by salience, excluding texts used in the last five
 goals, instead of taking the last anchor/trace. Live: active goal changed;
 goal_history includes a success=True 记住我们的约定; errors=0.
+
+## Goals boosted by past success (r194)
+
+select_goal_text scores salience + 2.0 * past goal success rate, while
+excluding the last five goal texts. Live: active goal cleared after success;
+3 of last 5 goals succeeded. This is goal-level preference, not planning.

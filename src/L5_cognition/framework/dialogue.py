@@ -277,13 +277,26 @@ class DialogueMemory:
         return max(items, key=lambda kv: kv[1]) if items else None
 
     def select_goal_text(self) -> str:
-        """Pick a salient anchor/trace not used in the last five goals."""
+        """Pick a salient anchor/trace, boosted by past goal success."""
         recent = {str(g.get("text", "")) for g in list(self.goal_history)[-5:]}
+        outcomes = {}
+        for g in self.goal_history:
+            text = str(g.get("text", ""))
+            if not text:
+                continue
+            row = outcomes.setdefault(text, [0, 0])
+            row[0] += 1
+            if g.get("success"):
+                row[1] += 1
         pool = []
         for row in list(self.anchors) + list(self.consolidated):
             text = str(row.get("text", ""))
-            if text and text not in recent:
-                pool.append((float(row.get("salience", 0) or 0), text))
+            if not text or text in recent:
+                continue
+            n, wins = outcomes.get(text, [0, 0])
+            rate = (wins / n) if n else 0.5
+            score = float(row.get("salience", 0) or 0) + 2.0 * rate
+            pool.append((score, text))
         if not pool:
             pool = [(float(row.get("salience", 0) or 0),
                      str(row.get("text", "")))

@@ -510,6 +510,20 @@ def test_select_goal_prefers_salience_and_novelty():
     print("       goal selection prefers salience")
 
 
+def test_select_goal_boosts_past_success():
+    mem = DialogueMemory()
+    mem.anchor("常胜", "heard")
+    mem.anchor("常败", "heard")
+    mem.goal_history.extend([
+        {"text": "常胜", "success": True},
+        {"text": "常胜", "success": True},
+        {"text": "常败", "success": False},
+        {"text": "常败", "success": False},
+    ])
+    assert mem.select_goal_text() == "常胜"
+    print("       goal selection boosts past success")
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -572,5 +586,6 @@ if __name__ == "__main__":
     test_goal_updates_global_action_prior()
     test_failed_goal_retries()
     test_select_goal_prefers_salience_and_novelty()
+    test_select_goal_boosts_past_success()
     test_dialogue_memory_persists()
-    print("\n46/46 passed")
+    print("\n47/47 passed")
