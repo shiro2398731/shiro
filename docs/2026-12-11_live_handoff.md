@@ -725,3 +725,10 @@ Success is continuity, not reply rate.
 P2_SESSION is loaded from data/state/p2_session.txt and reused across
 restarts; SHIRO_NEW_SESSION=1 forces a new one. Continuity snapshot now
 shows same_session=True across two boots, turn_delta=0.
+
+## Viability threshold correction (r168)
+
+The 0.95 rest threshold was too strict: frac_below was 0.956 and she was
+silenced permanently, with no recovery. Default is now 0.99
+(SHIRO_VIABILITY_REST); 95.6% is low but not near-collapse. Live:
+via_ok=true, rest=0, memory_spontaneous=3.

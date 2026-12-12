@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r167"
+P2_BUILD = "2026-12-11-r168"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -435,6 +435,7 @@ def main() -> int:
                 "viability_ok": viability["ok"],
                 "viability_frac_below": round(viability["frac_below"], 4),
                 "autonomy_rest": autonomy_rest["n"],
+                "viability_rest_threshold": viability_rest_threshold,
                 "last_recall": status.get("last_recall", ""),
                 "last_recall_effect": status.get("last_recall_effect", {}),
                 "recall_step_effect": status.get("recall_step_effect", {}),
@@ -645,6 +646,8 @@ def main() -> int:
     consolidations = {"n": 0}
     archive_recalls = {"n": 0}
     viability = {"ok": True, "frac_below": 0.0, "t": 0.0}
+    viability_rest_threshold = float(
+        _os.environ.get("SHIRO_VIABILITY_REST", "0.99"))
     autonomy_rest = {"n": 0}
 
     def on_surprise(topic, obj):
@@ -1138,7 +1141,8 @@ def main() -> int:
                         stream.landscape.state_space)
                     viability["frac_below"] = float(
                         _via.get("frac_below", 0.0))
-                    viability["ok"] = viability["frac_below"] < 0.95
+                    viability["ok"] = (viability["frac_below"]
+                                       < viability_rest_threshold)
                     viability["t"] = time.monotonic()
                     if not viability["ok"]:
                         autonomy_rest["n"] += 1
