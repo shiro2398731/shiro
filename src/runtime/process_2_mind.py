@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r210"
+P2_BUILD = "2026-12-11-r211"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -1332,6 +1332,8 @@ def main() -> int:
                     remaining=int(_active.get("horizon", 5)))
                 goal_rearm["t"] = time.monotonic()
                 status["goal_rearmed"] = True
+                print(f"[P2] goal rearm: {str(_active.get('text',''))[:30]!r} "
+                      f"attempts={_active.get('attempts')}", flush=True)
             if outcome_probe["pending"]:
                 outcome_probe["remaining"] -= 1
                 if outcome_probe["remaining"] <= 0:
@@ -1347,6 +1349,9 @@ def main() -> int:
                     _goal = dialogue_memory.settle_goal(
                         _after_t, stream.stream_state().get("action", ""))
                     status["last_goal"] = _goal
+                    print(f"[P2] goal settle: success={_goal.get('success')} "
+                          f"attempts={_goal.get('attempts')} "
+                          f"action={_goal.get('action')}", flush=True)
                     if _goal and not _goal.get("success", True):
                         goal_avoid["action"] = _goal.get("action")
                     elif _goal and _goal.get("success", False):

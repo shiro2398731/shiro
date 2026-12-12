@@ -1020,3 +1020,10 @@ When a self-output is triggered by internal RECALL, the active goal text is
 used if it is valid and not already self-spoken; otherwise recombination.
 Live 25 s had no new internal RECALL, so this path is implemented but not
 observed yet.
+
+## Goal rearm/settle logs (r211)
+
+Added explicit logs. Live 45 s: goal rearm attempts=3 → settle success=True
+action=recall; then a new goal settle attempts=1 success=False action=hold.
+The earlier “stalled” 2-minute window did not capture a rearm boundary; the
+loop is active.
