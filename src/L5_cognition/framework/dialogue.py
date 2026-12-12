@@ -317,8 +317,10 @@ class DialogueMemory:
     @staticmethod
     def goal_phrase(text: str, max_chars: int = 18) -> str:
         parts = [p.strip() for p in str(text or "").split(" / ") if p.strip()]
-        phrase = parts[-1] if parts else str(text or "").strip()
-        return phrase[:max_chars]
+        for phrase in reversed(parts):
+            if not any(q in phrase for q in ("吗", "?", "？", "什么", "怎么", "哪")):
+                return phrase[:max_chars]
+        return parts[-1][:max_chars] if parts else str(text or "").strip()[:max_chars]
 
     def decay(self, factor: float = 0.98) -> int:
         """Explicit decay operator: lower salience of ordinary turns."""

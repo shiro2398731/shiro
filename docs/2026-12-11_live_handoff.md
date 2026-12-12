@@ -924,3 +924,9 @@ rare growth remains a known risk, not proven fixed.
 Goal text is reduced to the last short fragment (max 18 chars), not the
 whole trace. Live goal_history text is now 妈妈在吗; active goal cleared after
 success; errors=0.
+
+## Goal phrases skip questions (r197)
+
+goal_phrase skips question-shaped fragments; new goals are 今天 /
+记住我们的约定 instead of 妈妈在吗. Old question-shaped goal history remains
+as history, not rewritten.
