@@ -1087,8 +1087,6 @@ class Stream:
         self.thoughts.ingest("recall", (int(key),), self._step_count,
                              float(activation))
         self._last_memory_recall = str(text)[:80]
-        self._memory_action_pressure = min(
-            0.01, 0.001 + 0.0002 * len(str(text)))
         return int(key)
 
     def _apply_recall(self) -> Optional[Recall]:
@@ -1159,16 +1157,7 @@ class Stream:
                         > float(self.metabolism_floor) + float(self.growth_margin))
                 if safe and float(self.growth.pressure) > float(self.growth_threshold):
                     action = LEAVE
-            _mem_pressure = max(0.0, float(
-                getattr(self, "_memory_action_pressure", 0.0)))
-            if (action == HOLD and _mem_pressure > 0
-                    and self.rng.random() < min(0.25, _mem_pressure * 10.0)):
-                # A recalled memory does not force a move; it occasionally
-                # turns a hold into a voluntary recall.
-                action = RECALL
         self._tension_history.append(self._tension_now)
-        self._memory_action_pressure = float(
-            getattr(self, "_memory_action_pressure", 0.0)) * 0.8
 
         self.action_counts[action] = self.action_counts.get(action, 0) + 1
         if action == LEAVE:

@@ -733,7 +733,14 @@ silenced permanently, with no recovery. Default is now 0.99
 (SHIRO_VIABILITY_REST); 95.6% is low but not near-collapse. Live:
 via_ok=true, rest=0, memory_spontaneous=3.
 
-## Memory→action controlled probe (2026-12-12)
+## Memory pressure removed (r171)
+
+The scalar `_memory_action_pressure` was removed: it was an engineering force
+inserted into the action gate, not a cognitive mechanism. Memory now changes
+thoughts/state only. Controlled probe returns to 0/800 action-step differences.
+A proper route is learned association/value: memory must predict an outcome and
+update action values, not push a tension threshold.
+
 
 `tools/memory_action_probe.py` runs 20 paired trials: identical Stream copies,
 one gets apply_memory_recall, both run 40 steps. Result:
