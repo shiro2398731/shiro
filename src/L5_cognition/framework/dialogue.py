@@ -392,6 +392,23 @@ class DialogueMemory:
                 items.append((str(a), float(row["success"]) / int(row["n"])))
         return max(items, key=lambda kv: kv[1]) if items else None
 
+    def self_narrative(self) -> str:
+        """A stable, state-derived self line, not a random recombination."""
+        if self.project:
+            text = str(self.project.get("text", ""))
+            if len(text) >= 3:
+                return f"我在把{text}做成"
+        active = str((self.active_goal or {}).get("text", ""))
+        if len(active) >= 3:
+            return f"我正在做{active}"
+        for g in reversed(self.goal_history):
+            if g.get("success") and g.get("text"):
+                text = str(g.get("text"))
+                if len(text) >= 3:
+                    return f"我刚做成了{text}"
+                break
+        return ""
+
     def choose_goal_horizon(self, text: str,
                             default: int = 5) -> int:
         """How long to pursue a goal, learned from its own past outcomes."""

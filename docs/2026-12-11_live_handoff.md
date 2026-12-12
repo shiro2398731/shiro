@@ -1182,3 +1182,9 @@ Projects are seeded from >=2 related successes in the last 5 goals, so
 live can start from history. First project: goals=4, successes=1,
 failures=3 -> abandoned at 20:15:43; a second project was then created.
 Related goals get a +1.0 selection score and a 20-step horizon. Unit 60/60.
+
+## State-derived self narrative (r237)
+
+self_narrative picks a stable line from project, active goal, or last
+success instead of random recombination. Internal RECALL/self-sequence use
+it before falling back to recombination. Unit 61/61; full 151/151 in 287s.

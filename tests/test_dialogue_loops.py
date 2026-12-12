@@ -693,6 +693,19 @@ def test_project_seeded_from_recent_success():
     print("       project seeded from recent success")
 
 
+def test_self_narrative_is_state_derived():
+    mem = DialogueMemory()
+    mem.active_goal = {"text": "记住约定"}
+    assert mem.self_narrative() == "我正在做记住约定"
+    mem.project = {"text": "晨跑计划"}
+    assert mem.self_narrative() == "我在把晨跑计划做成"
+    mem.project = {}
+    mem.active_goal = {}
+    mem.goal_history.append({"text": "写完一页", "success": True})
+    assert mem.self_narrative() == "我刚做成了写完一页"
+    print("       self narrative derived from state")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -753,5 +766,6 @@ if __name__ == "__main__":
     test_project_completes_after_three_successes()
     test_project_abandoned_after_three_failures()
     test_project_seeded_from_recent_success()
+    test_self_narrative_is_state_derived()
     test_dialogue_memory_persists()
-    print("\n60/60 passed")
+    print("\n61/61 passed")
