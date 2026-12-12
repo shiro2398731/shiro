@@ -994,3 +994,9 @@ is marked resolved (goal_success). Unit: goal success resolves concern.
 continuity_current.json now includes goals, goal_success and action_prior.
 Live: session 39d188f6, 256 turns, 3 anchors, 64 traces, 94 outcomes,
 32 goals, 12 successes. This makes autonomous history restart-checkable.
+
+## Continuity self-note (r208)
+
+Each boot writes self_note from the previous snapshot: session, goals,
+successes. Live two boots: 继续会话39d188f6；目标32，成功14, identical session.
+This is a stored self-report, not subjective experience.

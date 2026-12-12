@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r207"
+P2_BUILD = "2026-12-11-r208"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -302,6 +302,10 @@ def _write_continuity_snapshot(memory) -> None:
                           and Path(memory.archive_path).exists() else 0),
         "archive_index_tokens": len(memory.archive_index),
         "last_heard": memory.last_heard,
+        "self_note": (
+            f"继续会话{prev.get('session', '?')}；"
+            f"目标{prev.get('goals', 0)}，成功{prev.get('goal_success', 0)}"
+            if prev else "第一次留下连续性记录"),
     }
     try:
         prev_path.write_text(json.dumps(prev, ensure_ascii=False, indent=2),
@@ -446,6 +450,12 @@ def main() -> int:
                 "last_memory_outcome": status.get("last_memory_outcome", {}),
                 "last_goal": status.get("last_goal", {}),
                 "concern_goal_pending": concern_goal_pending["text"],
+                "continuity_note": (
+                    json.loads(Path("data/state/continuity_current.json")
+                               .read_text(encoding="utf-8"))
+                    .get("self_note", "")
+                    if Path("data/state/continuity_current.json").exists()
+                    else ""),
                 "recall_step_effect": status.get("recall_step_effect", {}),
                 "action_change_rate": round(
                     action_stats["changes"] / max(1, action_stats["ticks"]), 4),
