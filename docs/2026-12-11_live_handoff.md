@@ -1071,3 +1071,9 @@ Every 10 goals appends a JSONL chapter to data/state/autobiography.jsonl.
 Live backfilled 3 chapters at goals=39, but each uses the current aggregate
 (goals=39, recent_success=10), so chapters are currently near-duplicates.
 This is a stored goal history, not a differentiated autobiography.
+
+## Single-chapter autobiography (r220)
+
+_write_autobiography no longer backfills all missing chapters at once;
+it writes at most one chapter per boot/settle, with source=boundary or
+backfill. Live chapter 4 is goals=40 with a distinct last-5 slice.

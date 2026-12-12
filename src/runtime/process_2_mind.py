@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r219"
+P2_BUILD = "2026-12-11-r220"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -821,16 +821,15 @@ def main() -> int:
             return
         recent = list(dialogue_memory.goal_history)[-32:]
         wins = sum(1 for g in recent if g.get("success"))
-        rows = []
-        for n in range(have + 1, chapter + 1):
-            rows.append(json.dumps({
-                "t": datetime.now(timezone.utc).isoformat(),
-                "chapter": n,
-                "session": P2_SESSION,
-                "goals": total,
-                "recent_success": wins,
-                "last": [str(g.get("text", "")) for g in recent[-5:]],
-            }, ensure_ascii=False))
+        rows = [json.dumps({
+            "t": datetime.now(timezone.utc).isoformat(),
+            "chapter": have + 1,
+            "session": P2_SESSION,
+            "goals": total,
+            "recent_success": wins,
+            "last": [str(g.get("text", "")) for g in recent[-5:]],
+            "source": "backfill" if total > (have + 1) * 10 else "boundary",
+        }, ensure_ascii=False)]
         try:
             with _autobiography.open("a", encoding="utf-8") as f:
                 for row in rows:
