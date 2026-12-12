@@ -732,3 +732,15 @@ The 0.95 rest threshold was too strict: frac_below was 0.956 and she was
 silenced permanently, with no recovery. Default is now 0.99
 (SHIRO_VIABILITY_REST); 95.6% is low but not near-collapse. Live:
 via_ok=true, rest=0, memory_spontaneous=3.
+
+## Memory→action controlled probe (2026-12-12)
+
+`tools/memory_action_probe.py` runs 20 paired trials: identical Stream copies,
+one gets apply_memory_recall, both run 40 steps. Result:
+
+```json
+{"trials":20,"different_action_steps":0,"different_share":0.0,"same_end_action":20}
+```
+
+Negative result: recall changed thoughts/state, but not actions in this probe.
+Do not claim memory→action.
