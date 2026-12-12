@@ -712,3 +712,10 @@ Every 60 s P2 reads L4 viability.frac_below; when >=0.95 it suppresses
 memory-initiated recall/output and counts autonomy_rest. Live:
 viability_ok=false, frac_below=0.9713, autonomy_rest=2, errors=0.
 Decay/consolidation still run; she rests from self-expression, not maintenance.
+
+## Direction B: continuity/life form (r165)
+
+Input is now perturbance only by default: it is encoded, anchored and
+consolidated, but does not trigger a reply. SHIRO_INPUT_REPLY=1 restores
+input-triggered replies as opt-in. Live: statement and question both withheld.
+Success is continuity, not reply rate.

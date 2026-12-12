@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r164"
+P2_BUILD = "2026-12-11-r165"
 P2_SESSION = __import__("uuid").uuid4().hex[:8]
 MAX_INPUT_CHARS = 500
 import src.common.persist as persist
@@ -293,6 +293,7 @@ def main() -> int:
     semantic = (SemanticResponder()
                 if _os.environ.get("SHIRO_SEMANTIC") == "1" else None)
     autonomy = (_os.environ.get("SHIRO_AUTONOMY", "1") != "0")
+    input_reply = (_os.environ.get("SHIRO_INPUT_REPLY", "0") == "1")
     volition = Volition(reply_threshold=float(
         _os.environ.get("SHIRO_AUTONOMY_THRESHOLD", "0.6")))
 
@@ -390,6 +391,7 @@ def main() -> int:
                 "action_change_rate": round(
                     action_stats["changes"] / max(1, action_stats["ticks"]), 4),
                 "autonomy": autonomy,
+                "input_reply": input_reply,
                 "last_urgency": status.get("last_urgency"),
                 "shadow_sources": dict(shadow_sources),
             }
@@ -786,13 +788,14 @@ def main() -> int:
                     tension=float(stream.drive.summary().get("sum", 0.0)),
                     concerns=len(cognitive.unresolved_concerns()))
                 status["last_urgency"] = round(urgency, 3)
-                if not volition.should_reply(urgency):
+                if not input_reply or not volition.should_reply(urgency):
                     with dialogue_lock:
                         status["last_source"] = "withheld"
                         status["last_candidate"] = None
                         status["last_ready"] = False
                         _save_status()
-                    print(f"[P2] withheld: urgency={urgency:.2f}", flush=True)
+                    print(f"[P2] withheld: urgency={urgency:.2f} "
+                          f"input_reply={input_reply}", flush=True)
                     return
 
             # Optional semantic layer: deliberately outside the lock because
