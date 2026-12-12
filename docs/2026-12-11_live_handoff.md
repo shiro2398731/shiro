@@ -766,3 +766,10 @@ The hard tension pressure was removed. Memory pressure now only turns a
 HOLD into RECALL with a small probability; it never forces LEAVE.
 Controlled probe: 20x40, 2/800 action steps differ (vs 800/800 before).
 A weak causal bias, not a choice mechanism.
+
+## Memory outcome table (r173)
+
+After each memory recall, P2 records the relative tension change as a reward
+into DialogueMemory.memory_outcomes (keyed by recalled text). This is memory–
+outcome association only; it is not yet used for action selection. Rewards are
+normalized by |before tension|.

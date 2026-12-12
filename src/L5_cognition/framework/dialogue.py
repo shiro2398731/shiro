@@ -95,6 +95,7 @@ class DialogueMemory:
     consolidation_buffer: deque = field(default_factory=lambda: deque(maxlen=8))
     consolidated: deque = field(default_factory=lambda: deque(maxlen=64))
     self_output_history: deque = field(default_factory=lambda: deque(maxlen=64))
+    memory_outcomes: dict = field(default_factory=dict)
     respect_suite_lock: bool = False
     defer_consolidation: bool = False
 
@@ -165,6 +166,25 @@ class DialogueMemory:
                     row["salience"] = float(row.get("salience", 0) or 0) + delta
                     count += 1
         return count
+
+    def record_memory_outcome(self, text: str, reward: float,
+                              action: str = "") -> None:
+        """Learn what a recalled memory was followed by."""
+        key = str(text or "")[:80]
+        if not key:
+            return
+        row = self.memory_outcomes.setdefault(
+            key, {"n": 0, "mean": 0.0, "last_action": ""})
+        row["n"] = int(row.get("n", 0)) + 1
+        row["mean"] = float(row.get("mean", 0.0)) + (
+            float(reward) - float(row.get("mean", 0.0))) / row["n"]
+        row["last_action"] = str(action)
+
+    def expected_memory_outcome(self, text: str) -> float | None:
+        row = self.memory_outcomes.get(str(text or "")[:80])
+        if not row or int(row.get("n", 0)) <= 0:
+            return None
+        return float(row.get("mean", 0.0))
 
     def decay(self, factor: float = 0.98) -> int:
         """Explicit decay operator: lower salience of ordinary turns."""
@@ -547,7 +567,8 @@ class DialogueMemory:
                 "evicted_rows": list(self.evicted_rows),
                 "anchors": list(self.anchors),
                 "consolidated": list(self.consolidated),
-                "self_output_history": list(self.self_output_history)}
+                "self_output_history": list(self.self_output_history),
+                "memory_outcomes": dict(self.memory_outcomes)}
 
     @classmethod
     def from_dict(cls, data: dict) -> "DialogueMemory":
@@ -566,6 +587,7 @@ class DialogueMemory:
             (data.get("consolidated") or [])[-64:], maxlen=64)
         obj.self_output_history = deque(
             (data.get("self_output_history") or [])[-64:], maxlen=64)
+        obj.memory_outcomes = dict(data.get("memory_outcomes") or {})
         return obj
 
     def copy(self) -> "DialogueMemory":

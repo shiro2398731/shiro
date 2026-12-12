@@ -444,6 +444,14 @@ def test_self_candidate_floor():
     print("       self-output floor: 3 chars / 3 distinct")
 
 
+def test_memory_outcome_learning():
+    mem = DialogueMemory()
+    mem.record_memory_outcome("记住约定", -0.5, "leave")
+    mem.record_memory_outcome("记住约定", -0.1, "hold")
+    assert abs(mem.expected_memory_outcome("记住约定") + 0.3) < 1e-9
+    print("       memory outcome mean learned")
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -500,5 +508,6 @@ if __name__ == "__main__":
     test_self_output_history_survives_eviction()
     test_self_talk_does_not_consume_dialogue_window()
     test_self_candidate_floor()
+    test_memory_outcome_learning()
     test_dialogue_memory_persists()
-    print("\n40/40 passed")
+    print("\n41/41 passed")

@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r171"
+P2_BUILD = "2026-12-11-r173"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -438,6 +438,7 @@ def main() -> int:
                 "viability_rest_threshold": viability_rest_threshold,
                 "last_recall": status.get("last_recall", ""),
                 "last_recall_effect": status.get("last_recall_effect", {}),
+                "last_memory_outcome": status.get("last_memory_outcome", {}),
                 "recall_step_effect": status.get("recall_step_effect", {}),
                 "action_change_rate": round(
                     action_stats["changes"] / max(1, action_stats["ticks"]), 4),
@@ -1240,6 +1241,23 @@ def main() -> int:
                 st_after = stream.stream_state()
                 before = dict(recall_probe["before"])
                 action_changed = before.get("action") != st_after.get("action")
+                _mem_text = str(recall_probe.get("text", ""))
+                _reward = 0.0
+                if _mem_text:
+                    _before_t = float(before.get("tension") or 0.0)
+                    _after_t = float(st_after.get("tension_now") or 0.0)
+                    _reward = ((_before_t - _after_t)
+                               / max(1.0, abs(_before_t)))
+                    dialogue_memory.record_memory_outcome(
+                        _mem_text, _reward, st_after.get("action", ""))
+                    status["last_memory_outcome"] = {
+                        "text": _mem_text[:40],
+                        "reward": round(_reward, 3),
+                        "mean": round(float(
+                            dialogue_memory.expected_memory_outcome(_mem_text)
+                            or 0.0), 3),
+                    }
+                    _save_dialogue()
                 reinforced = 0
                 if action_changed:
                     reinforced = dialogue_memory.reinforce(
