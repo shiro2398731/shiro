@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r187"
+P2_BUILD = "2026-12-11-r188"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -1289,7 +1289,7 @@ def main() -> int:
                     if _best and _best[1] > 0:
                         stream._memory_preferred_action = _best[0]
                     _prior = dialogue_memory.best_prior_action(min_n=3)
-                    if _prior and _prior[1] > 0.5:
+                    if _prior and _prior[1] > 0.3:
                         stream._memory_prior_action = _prior[0]
                     _vals = {name: dialogue_memory.memory_action_value(
                                  _mem_text, name)

@@ -863,3 +863,9 @@ settle_goal updates action_prior (success rate per action). On recall, an
 action with success rate >0.5 and n>=3 is preferred when normal action is
 HOLD. Live prior is still small (n=1 for recall/hold) because older goals
 predate the field; errors=0.
+
+## Prior threshold 0.3 (r188)
+
+best_prior_action is used when success rate >0.3 (not >0.5). Live prior:
+recall 3/5=0.6, hold 4/14=0.29; goal actions still mostly hold, so the
+prior is not consistently reflected in live selection yet.
