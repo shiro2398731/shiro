@@ -293,6 +293,11 @@ class DialogueMemory:
             row[0] += 1
             if g.get("success"):
                 row[1] += 1
+        last_success = ""
+        for g in reversed(self.goal_history):
+            if g.get("success") and g.get("text"):
+                last_success = str(g.get("text"))
+                break
         pool = []
         for row in list(self.anchors) + list(self.consolidated):
             text = str(row.get("text", ""))
@@ -300,7 +305,13 @@ class DialogueMemory:
                 continue
             n, wins = outcomes.get(text, [0, 0])
             rate = (wins / n) if n else 0.5
-            score = float(row.get("salience", 0) or 0) + 2.0 * rate
+            related = 0.0
+            if last_success:
+                a = set(last_success)
+                b = set(text)
+                related = len(a & b) / max(1, len(a | b))
+            score = (float(row.get("salience", 0) or 0)
+                     + 2.0 * rate + 0.5 * related)
             pool.append((score, text))
         if not pool:
             pool = [(float(row.get("salience", 0) or 0),

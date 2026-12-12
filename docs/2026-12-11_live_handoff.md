@@ -1040,3 +1040,9 @@ Recall used to call start_goal with the raw trace, so active_goal became a
 long string. It now calls goal_phrase first. Live 80 s: attempts=3 settled
 success=False, active_goal cleared; errors=0. The earlier “third attempt
 stuck” was a long-goal state, not a dead loop.
+
+## Goal theme continuity (r215)
+
+select_goal_text adds 0.5 * character-overlap with the last successful
+goal, so the next goal can continue a theme instead of switching blindly.
+Unit: 50/50. Live not yet observed.
