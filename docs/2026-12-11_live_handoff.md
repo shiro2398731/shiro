@@ -1124,3 +1124,7 @@ Unit: 53/53.
 
 Consecutive successes count as one streak when the goal texts share at
 least 50% of their characters; exact match no longer required. Unit 54/54.
+
+## Streak persistence (r228)
+
+dialogue memory test now asserts goal_streak survives save/load; 54/54.
