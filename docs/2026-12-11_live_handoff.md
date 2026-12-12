@@ -752,3 +752,10 @@ ActionGate. Controlled probe: 20 trials x 40 steps, 800/800 action steps
 differ (control all hold, recall all leave). This is a real intervention,
 but the action gate is a hard median threshold, so the effect is
 deterministic/all-or-nothing, not a nuanced choice.
+
+## Nuanced memory action (r170)
+
+The hard tension pressure was removed. Memory pressure now only turns a
+HOLD into RECALL with a small probability; it never forces LEAVE.
+Controlled probe: 20x40, 2/800 action steps differ (vs 800/800 before).
+A weak causal bias, not a choice mechanism.
