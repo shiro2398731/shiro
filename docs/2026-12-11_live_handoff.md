@@ -881,3 +881,9 @@ rate 3/11=0.27 is below the 0.3 trigger, so it did not force.
 A failed 5-step goal is kept active and retried up to 3 attempts instead of
 being discarded; success clears it. Unit: failed goal retried. Live: active
 goal cleared after a success; errors=0.
+
+## Goal rearm without new recall (r191)
+
+If a goal remains active after failure, P2 re-arms a 5-step window itself.
+Live: 3 attempts>1 records; one goal succeeded on attempt 3. This is a
+short continuous goal, not a plan.

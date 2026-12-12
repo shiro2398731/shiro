@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r190"
+P2_BUILD = "2026-12-11-r191"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -663,6 +663,7 @@ def main() -> int:
         _os.environ.get("SHIRO_VIABILITY_REST", "0.99"))
     autonomy_rest = {"n": 0}
     goal_avoid = {"action": None}
+    goal_rearm = {"t": 0.0}
 
     def on_surprise(topic, obj):
         state["surprise"] = obj.s_t
@@ -1250,6 +1251,18 @@ def main() -> int:
                         print(f"[P2] self-sequence output: {ready!r} "
                               f"(remaining={self_sequence['remaining']})",
                               flush=True)
+            if (outcome_probe["pending"] is False
+                    and dialogue_memory.active_goal
+                    and time.monotonic() - goal_rearm["t"] >= 2.0):
+                _active = dict(dialogue_memory.active_goal)
+                outcome_probe.update(
+                    pending=True,
+                    text=str(_active.get("text", "")),
+                    before=float(stream.stream_state().get(
+                        "tension_now") or 0.0),
+                    remaining=int(_active.get("horizon", 5)))
+                goal_rearm["t"] = time.monotonic()
+                status["goal_rearmed"] = True
             if outcome_probe["pending"]:
                 outcome_probe["remaining"] -= 1
                 if outcome_probe["remaining"] <= 0:
