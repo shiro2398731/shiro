@@ -1151,3 +1151,8 @@ the goal. Full suite 151/151.
 memory_reinforcements persists how many trace rows were reweighted by goal
 outcomes. Live: goal_total=112, reinforcements=159, errors=0. Full suite
 151/151.
+
+## Reinforcement count in snapshot (r232)
+
+continuity_current.json includes memory_reinforcements. Live: 159 after
+restart; full suite 151/151.
