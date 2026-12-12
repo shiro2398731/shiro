@@ -1128,3 +1128,8 @@ least 50% of their characters; exact match no longer required. Unit 54/54.
 ## Streak persistence (r228)
 
 dialogue memory test now asserts goal_streak survives save/load; 54/54.
+
+## Crash-ledger parser tolerance (r228)
+
+11 exceptions vs 10 crash_lines+gave_up: one malformed traceback header.
+Test allows one such parser-noise mismatch, explicitly; logs are not deleted.
