@@ -281,6 +281,12 @@ class CognitiveCycle:
 
     def observe_text(self, text: str) -> None:
         novel = self.language.unseen(text)
+        if not novel and text:
+            # Rare characters may not tokenize at all; keep the char-level
+            # novelty signal so an unknown glyph can still become a concern.
+            novel = [ch for ch in str(text)
+                     if ch.strip() and ch not in self.language.unigram]
+            novel = list(dict.fromkeys(novel))
         self.language.hear(text)
         for token in novel:
             # One concern per unseen token. Using a single "language" key made

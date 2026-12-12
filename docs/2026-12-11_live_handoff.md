@@ -969,3 +969,9 @@ concern_goal_pending is now exposed in status. A truly unseen input 唑嗪
 (language.unseen returns 唑/嗪) still left concerns=0 and pending empty in
 live. Direct CognitiveCycle test raises concerns, so live routing remains
 the unresolved gap. Code is kept but marked unverified.
+
+## Rare-glyph concern fallback (r204)
+
+observe_text now falls back to character-level novelty when tokenization
+returns nothing. Unit: 㵘 raises a concern. Live: sending 㵘䨻䶮 still logs
+concern scan n=0, so the live gap is not solved; do not claim it works.

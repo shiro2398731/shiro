@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r202"
+P2_BUILD = "2026-12-11-r204"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -804,6 +804,9 @@ def main() -> int:
                             or _top_concern.get("actual") or ""))
                     if _phrase:
                         concern_goal_pending["text"] = _phrase
+                print(f"[P2] concern scan: n={len(_novel_concerns)} "
+                      f"pending={concern_goal_pending['text']!r}",
+                      flush=True)
                 # A user turn interrupts the current self-sequence.
                 self_sequence["remaining"] = 0
             turn_seq["n"] += 1

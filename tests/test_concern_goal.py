@@ -22,6 +22,14 @@ def test_novel_text_raises_concerns():
     print(f"       concerns={len(rows)} goal={phrase}")
 
 
+def test_rare_glyph_raises_concern():
+    c = CognitiveCycle()
+    c.observe_text("㵘")
+    assert c.unresolved_concerns()
+    print("       rare glyph raises concern")
+
+
 if __name__ == "__main__":
     test_novel_text_raises_concerns()
-    print("\n1/1 passed")
+    test_rare_glyph_raises_concern()
+    print("\n2/2 passed")
