@@ -1000,3 +1000,9 @@ Live: session 39d188f6, 256 turns, 3 anchors, 64 traces, 94 outcomes,
 Each boot writes self_note from the previous snapshot: session, goals,
 successes. Live two boots: 继续会话39d188f6；目标32，成功14, identical session.
 This is a stored self-report, not subjective experience.
+
+## Active goal persistence (r209)
+
+DialogueMemory save/load now explicitly covers active_goal. Unit:
+记住约定 survives save/load. Live timing did not capture an active goal across
+restart, so only storage is proven, not live resumption.

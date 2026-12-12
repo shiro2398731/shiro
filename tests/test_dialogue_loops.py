@@ -538,14 +538,16 @@ def test_dialogue_memory_persists():
     mem = DialogueMemory()
     mem.heard("妈妈抱抱")
     mem.spoke("好")
+    mem.start_goal("记住约定", before_tension=10.0, horizon=5)
     with tempfile.TemporaryDirectory() as d:
         path = Path(d) / "dialogue.json"
         mem.save(path)
         loaded = DialogueMemory.load(path)
     assert loaded.last_heard == "妈妈抱抱"
     assert loaded.last_output == "好"
+    assert loaded.active_goal.get("text") == "记住约定"
     assert loaded.previous_heard() == ""
-    print("       dialogue memory persisted")
+    print("       dialogue memory persisted with active goal")
 
 
 if __name__ == "__main__":
