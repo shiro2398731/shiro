@@ -36,6 +36,8 @@ def one_trial(seed: int, steps: int = 40) -> dict:
     a = copy.deepcopy(base)
     b = copy.deepcopy(base)
     b.apply_memory_recall("妈妈抱抱 / 记住约定", 1.0)
+    b._memory_action_values = {"recall": 1.0, "hold": 0.0, "leave": 0.0}
+    b._memory_action_steps = 5
     ta, tb = [], []
     for _ in range(steps):
         a.landscape.set_noise_amplitude(0.02)
@@ -47,6 +49,7 @@ def one_trial(seed: int, steps: int = 40) -> dict:
     return {
         "seed": seed,
         "same_end_action": ta[-1] == tb[-1],
+        "same_5_action": ta[4] == tb[4] if len(ta) >= 5 else None,
         "different_steps": sum(x != y for x, y in zip(ta, tb)),
         "control": {x: ta.count(x) for x in sorted(set(ta))},
         "recall": {x: tb.count(x) for x in sorted(set(tb))},

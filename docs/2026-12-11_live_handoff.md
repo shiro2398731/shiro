@@ -1077,3 +1077,10 @@ This is a stored goal history, not a differentiated autobiography.
 _write_autobiography no longer backfills all missing chapters at once;
 it writes at most one chapter per boot/settle, with source=boundary or
 backfill. Live chapter 4 is goals=40 with a distinct last-5 slice.
+
+## Memory value changes short-horizon action (r221)
+
+Probe bug: values were injected before apply_memory_recall, which clears
+them. After injecting after the recall call, 5-step endpoint differs in 20/20
+trials (100/800 steps differ); 40-step endpoint still converges (20/20 same).
+P2 action-value window is now 5 steps, matching its goal horizon.
