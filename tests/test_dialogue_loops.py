@@ -597,6 +597,19 @@ def test_goal_horizon_learns_from_history():
     print("       goal horizon learned")
 
 
+def test_goal_streak_extends_horizon():
+    mem = DialogueMemory()
+    mem.goal_history.extend([
+        {"text": "晨跑", "success": True},
+        {"text": "晨跑", "success": True},
+    ])
+    mem.goal_streak = {"text": "晨跑", "count": 2}
+    assert mem.choose_goal_horizon("晨跑") == 20
+    mem.goal_streak = {"text": "晨跑", "count": 1}
+    assert mem.choose_goal_horizon("晨跑") == 10
+    print("       goal streak extends horizon")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -649,5 +662,6 @@ if __name__ == "__main__":
     test_select_goal_continues_last_success_theme()
     test_active_goal_is_normalized_on_load()
     test_goal_horizon_learns_from_history()
+    test_goal_streak_extends_horizon()
     test_dialogue_memory_persists()
-    print("\n52/52 passed")
+    print("\n53/53 passed")

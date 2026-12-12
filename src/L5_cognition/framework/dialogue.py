@@ -101,6 +101,7 @@ class DialogueMemory:
     active_goal: dict = field(default_factory=dict)
     goal_history: deque = field(default_factory=lambda: deque(maxlen=32))
     goal_total: int = 0
+    goal_streak: dict = field(default_factory=dict)
     action_prior: dict = field(default_factory=dict)
     respect_suite_lock: bool = False
     defer_consolidation: bool = False
@@ -255,6 +256,14 @@ class DialogueMemory:
         arow["success"] = float(arow.get("success", 0.0)) + (
             1.0 if goal["success"] else 0.0)
         self.goal_history.append(goal)
+        if goal["success"]:
+            if str(self.goal_streak.get("text", "")) == str(goal["text"]):
+                self.goal_streak["count"] = int(
+                    self.goal_streak.get("count", 0)) + 1
+            else:
+                self.goal_streak = {"text": str(goal["text"]), "count": 1}
+        else:
+            self.goal_streak = {}
         if goal["success"] or int(goal.get("attempts", 1)) >= 3:
             self.active_goal = {}
         else:
@@ -292,7 +301,8 @@ class DialogueMemory:
                 if g.get("success"):
                     wins += 1
         if wins >= 2:
-            return 10
+            return 20 if (str(self.goal_streak.get("text", "")) == key
+                          and int(self.goal_streak.get("count", 0)) >= 2) else 10
         if n >= 2 and wins == 0:
             return 3
         return int(default)
@@ -744,6 +754,7 @@ class DialogueMemory:
                 "active_goal": dict(self.active_goal),
                 "goal_history": list(self.goal_history),
                 "goal_total": int(self.goal_total),
+                "goal_streak": dict(self.goal_streak),
                 "action_prior": dict(self.action_prior)}
 
     @classmethod
@@ -775,6 +786,7 @@ class DialogueMemory:
         obj.goal_history = deque(
             (data.get("goal_history") or [])[-32:], maxlen=32)
         obj.goal_total = int(data.get("goal_total") or len(obj.goal_history))
+        obj.goal_streak = dict(data.get("goal_streak") or {})
         obj.action_prior = dict(data.get("action_prior") or {})
         return obj
 
