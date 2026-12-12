@@ -1204,3 +1204,9 @@ Deduped historical backfill: kept chapter 1, removed duplicate chapters
 autobiography_repairs.jsonl). Chapter numbering now advances by max chapter,
 not line count, so gaps do not cause duplicate chapter writes. Added
 test_autobiography_repair.py.
+
+## Real success threshold (r240)
+
+Goal success now requires reward >= 0.005 (0.5% relative tension
+reduction), not reward > 0; a tiny 1e-4 improvement is a failure. Unit
+63/63; full 152/152 in 293s.

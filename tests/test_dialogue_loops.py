@@ -715,6 +715,16 @@ def test_self_narrative_is_state_derived():
     print("       self narrative derived from state")
 
 
+def test_tiny_positive_reward_is_not_success():
+    mem = DialogueMemory()
+    mem.active_goal = {"text": "微小改善", "before": 10.0, "horizon": 5,
+                       "attempts": 1}
+    goal = mem.settle_goal(9.9999, "hold")
+    assert goal["reward"] < 0.005
+    assert goal["success"] is False
+    print("       tiny positive reward rejected")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -777,5 +787,6 @@ if __name__ == "__main__":
     test_project_abandoned_after_three_failures()
     test_project_seeded_from_recent_success()
     test_self_narrative_is_state_derived()
+    test_tiny_positive_reward_is_not_success()
     test_dialogue_memory_persists()
-    print("\n62/62 passed")
+    print("\n63/63 passed")
