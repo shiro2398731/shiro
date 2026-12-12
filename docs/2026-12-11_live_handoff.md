@@ -1091,3 +1091,8 @@ Probe now takes memory_steps. With memory_steps=5: 5-step endpoint differs
 20/20, 40-step same 20/20. memory_steps=20: 386/800 steps differ, 40-step
 same 20/20. memory_steps=40: 779/800 steps differ, 40-step endpoint differs
 19/20. Influence persists only while the action-value window is maintained.
+
+## Configurable goal horizon (r222)
+
+SHIRO_GOAL_HORIZON controls the 5-step window used by new goals, recall,
+and rearm; default remains 5. Status exposes goal_horizon.

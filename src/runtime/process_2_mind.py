@@ -68,7 +68,8 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r221"
+P2_BUILD = "2026-12-11-r222"
+GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -452,6 +453,7 @@ def main() -> int:
                 "last_memory_outcome": status.get("last_memory_outcome", {}),
                 "last_goal": status.get("last_goal", {}),
                 "goal_total": int(dialogue_memory.goal_total),
+                "goal_horizon": int(GOAL_HORIZON),
                 "outcome_pending": bool(outcome_probe["pending"]),
                 "outcome_remaining": int(outcome_probe["remaining"]),
                 "active_goal_text": str(
@@ -1362,7 +1364,7 @@ def main() -> int:
                         dialogue_memory.start_goal(
                             _goal_text,
                             float(stream.stream_state().get(
-                                "tension_now") or 0.0), 5)
+                                "tension_now") or 0.0), GOAL_HORIZON)
                         goal_next["t"] = time.monotonic()
                         status["goal_replaced"] = _goal_text[:40]
             if (outcome_probe["pending"] is False
@@ -1492,13 +1494,13 @@ def main() -> int:
                         outcome_probe.update(
                             pending=True, text=text,
                             before=float(before_state.get("tension_now") or 0.0),
-                            remaining=5)
+                            remaining=GOAL_HORIZON)
                         _goal_seed = dialogue_memory.goal_phrase(text)
                         if _goal_seed:
                             dialogue_memory.start_goal(
                                 _goal_seed,
                                 float(before_state.get("tension_now") or 0.0),
-                                5)
+                                GOAL_HORIZON)
                         if goal_avoid["action"]:
                             stream._memory_avoid_action = goal_avoid["action"]
                             goal_avoid["action"] = None
