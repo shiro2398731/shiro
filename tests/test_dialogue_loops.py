@@ -520,7 +520,7 @@ def test_select_goal_boosts_past_success():
         {"text": "常败", "success": False},
         {"text": "常败", "success": False},
     ])
-    assert mem.select_goal_text() == "常胜"
+    assert mem.select_goal_text(explore=0.0) == "常胜"
     print("       goal selection boosts past success")
 
 

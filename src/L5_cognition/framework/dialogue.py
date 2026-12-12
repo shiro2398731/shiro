@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import json
+import random
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -276,8 +277,12 @@ class DialogueMemory:
                 items.append((str(a), float(row["success"]) / int(row["n"])))
         return max(items, key=lambda kv: kv[1]) if items else None
 
-    def select_goal_text(self) -> str:
-        """Pick a salient anchor/trace, boosted by past goal success."""
+    def select_goal_text(self, explore: float = 0.2) -> str:
+        """Pick a salient anchor/trace, boosted by past goal success.
+
+        `explore` occasionally samples another salient candidate so a single
+        successful goal does not become the only goal she can choose.
+        """
         recent = {str(g.get("text", "")) for g in list(self.goal_history)[-5:]}
         outcomes = {}
         for g in self.goal_history:
@@ -302,7 +307,12 @@ class DialogueMemory:
                      str(row.get("text", "")))
                     for row in list(self.anchors) + list(self.consolidated)
                     if row.get("text")]
-        return max(pool, key=lambda item: item[0])[1] if pool else ""
+        if not pool:
+            return ""
+        rng = random.Random(len(self.goal_history) + len(pool))
+        if len(pool) > 1 and rng.random() < max(0.0, min(1.0, explore)):
+            return rng.choice(pool)[1]
+        return max(pool, key=lambda item: item[0])[1]
 
     def decay(self, factor: float = 0.98) -> int:
         """Explicit decay operator: lower salience of ordinary turns."""

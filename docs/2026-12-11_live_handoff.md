@@ -905,3 +905,10 @@ goal_history includes a success=True 记住我们的约定; errors=0.
 select_goal_text scores salience + 2.0 * past goal success rate, while
 excluding the last five goal texts. Live: active goal cleared after success;
 3 of last 5 goals succeeded. This is goal-level preference, not planning.
+
+## Goal exploration (r195)
+
+select_goal_text uses a 0.2 exploration rate: usually salience + past
+success, occasionally another salient candidate. This prevents a single
+successful goal from becoming the only choice. Live active goal retrying;
+errors=0.
