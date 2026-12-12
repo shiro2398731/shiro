@@ -276,6 +276,21 @@ class DialogueMemory:
                 items.append((str(a), float(row["success"]) / int(row["n"])))
         return max(items, key=lambda kv: kv[1]) if items else None
 
+    def select_goal_text(self) -> str:
+        """Pick a salient anchor/trace not used in the last five goals."""
+        recent = {str(g.get("text", "")) for g in list(self.goal_history)[-5:]}
+        pool = []
+        for row in list(self.anchors) + list(self.consolidated):
+            text = str(row.get("text", ""))
+            if text and text not in recent:
+                pool.append((float(row.get("salience", 0) or 0), text))
+        if not pool:
+            pool = [(float(row.get("salience", 0) or 0),
+                     str(row.get("text", "")))
+                    for row in list(self.anchors) + list(self.consolidated)
+                    if row.get("text")]
+        return max(pool, key=lambda item: item[0])[1] if pool else ""
+
     def decay(self, factor: float = 0.98) -> int:
         """Explicit decay operator: lower salience of ordinary turns."""
         factor = max(0.0, min(1.0, float(factor)))

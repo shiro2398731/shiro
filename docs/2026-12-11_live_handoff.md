@@ -893,3 +893,9 @@ short continuous goal, not a plan.
 When no goal is active, P2 starts a new 5-step goal from the latest
 anchor/consolidated trace every 30 s. Live currently still in attempts=2
 retry; replacement not yet observed. This is goal replacement, not planning.
+
+## Salience goal selection (r193)
+
+New goals are chosen by salience, excluding texts used in the last five
+goals, instead of taking the last anchor/trace. Live: active goal changed;
+goal_history includes a success=True 记住我们的约定; errors=0.
