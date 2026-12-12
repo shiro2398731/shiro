@@ -377,8 +377,8 @@ def test_low_salience_evicted_before_high():
 
 def test_reinforce_updates_salience():
     mem = DialogueMemory(capacity=2)
-    mem.anchor("重要", "heard")
-    n = mem.reinforce("重要", 2.0)
+    mem.anchor("重要的事", "heard")
+    n = mem.reinforce("重要的事", 2.0)
     assert n >= 1
     assert mem.anchors[0]["salience"] == 2.0
     print("       recall consequence reinforces salience:", n)
@@ -633,6 +633,16 @@ def test_reinforce_keeps_salience_nonnegative():
     print("       reinforce clamps at zero")
 
 
+def test_reinforce_is_bounded():
+    mem = DialogueMemory()
+    for i in range(20):
+        mem.anchor("重复的目标", "heard")
+        mem.anchor("重复的目标", "heard")
+    n = mem.reinforce("重复的目标", 1.0)
+    assert 0 < n <= 5
+    print(f"       reinforce bounded ({n})")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -688,5 +698,6 @@ if __name__ == "__main__":
     test_goal_streak_extends_horizon()
     test_goal_streak_matches_theme()
     test_reinforce_keeps_salience_nonnegative()
+    test_reinforce_is_bounded()
     test_dialogue_memory_persists()
-    print("\n55/55 passed")
+    print("\n56/56 passed")

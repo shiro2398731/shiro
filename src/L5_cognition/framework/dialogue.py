@@ -164,16 +164,21 @@ class DialogueMemory:
         """Raise salience of a trace after a recalled memory changed the next
         action. Returns the number of rows updated."""
         text = str(text or "")
-        if not text:
+        if len(text) < 3:
             return 0
         count = 0
         for rows in (self.anchors, self.consolidated, self.turns):
             for row in rows:
-                if text.startswith(str(row.get("text", ""))[:20]) or \
-                        str(row.get("text", "")).startswith(text[:20]):
+                row_text = str(row.get("text", ""))
+                if (row_text == text or row_text.startswith(text[:20])
+                        or text.startswith(row_text[:20])):
                     row["salience"] = max(
                         0.0, float(row.get("salience", 0) or 0) + delta)
                     count += 1
+                    if count >= 5:
+                        break
+            if count >= 5:
+                break
         self.memory_reinforcements = int(
             self.memory_reinforcements) + int(count)
         return count

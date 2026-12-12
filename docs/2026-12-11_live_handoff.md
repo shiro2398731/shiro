@@ -1161,3 +1161,9 @@ restart; full suite 151/151.
 
 reinforce clamps salience at 0 so repeated failures cannot push a memory
 negative. Unit 55/55; full suite 151/151.
+
+## Bounded reinforcement (r234)
+
+reinforce requires >=3-char text and updates at most 5 rows, avoiding a
+short prefix reweighting hundreds of memories. Unit 56/56; full 151/151
+in 289s.
