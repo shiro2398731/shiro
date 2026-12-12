@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r209"
+P2_BUILD = "2026-12-11-r210"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -1239,8 +1239,14 @@ def main() -> int:
                     print(f"[P2] consolidate_pending failed: {exc}", flush=True)
             if (autonomy and viability["ok"] and _cur_action == "recall"
                     and time.monotonic() - last_memory_emit["t"] >= 20.0):
-                mem_text = dialogue_memory.recombine(
-                    avoid=tuple(memory_recent[-5:]))
+                _goal_text = str(
+                    (dialogue_memory.active_goal or {}).get("text", ""))
+                if (_goal_text and self_candidate_ok(_goal_text)
+                        and _goal_text not in dialogue_memory.self_output_history):
+                    mem_text = _goal_text
+                else:
+                    mem_text = dialogue_memory.recombine(
+                        avoid=tuple(memory_recent[-5:]))
                 if mem_text:
                     if not self_candidate_ok(mem_text):
                         mem_text = ""
@@ -1262,8 +1268,14 @@ def main() -> int:
             if (autonomy and viability["ok"] and not got
                     and self_sequence["remaining"] > 0
                     and time.monotonic() >= self_sequence["next"]):
-                mem_text = dialogue_memory.recombine(
-                    avoid=tuple(memory_recent[-5:]))
+                _goal_text = str(
+                    (dialogue_memory.active_goal or {}).get("text", ""))
+                if (_goal_text and self_candidate_ok(_goal_text)
+                        and _goal_text not in dialogue_memory.self_output_history):
+                    mem_text = _goal_text
+                else:
+                    mem_text = dialogue_memory.recombine(
+                        avoid=tuple(memory_recent[-5:]))
                 if mem_text:
                     if not self_candidate_ok(mem_text):
                         mem_text = ""

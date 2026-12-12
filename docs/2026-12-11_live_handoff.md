@@ -1013,3 +1013,10 @@ A concern goal 㐀㐁㐂 was created live, then P2 restarted. active_goal
 before=㐀㐁㐂 attempts=1; after restart same text and attempts=1; errors=0.
 This is the first live proof that an active short goal continues across
 restart.
+
+## Goal-first self-talk (r210)
+
+When a self-output is triggered by internal RECALL, the active goal text is
+used if it is valid and not already self-spoken; otherwise recombination.
+Live 25 s had no new internal RECALL, so this path is implemented but not
+observed yet.
