@@ -1191,7 +1191,9 @@ class Stream:
                 self._memory_action_steps = 0
         _pref = getattr(self, "_memory_preferred_action", None)
         _prior = getattr(self, "_memory_prior_action", None)
-        if _prior in ACTION_NAMES.values() and action == HOLD:
+        if (_prior in ACTION_NAMES.values()
+                and ACTION_NAMES.get(action) != _prior
+                and self.rng.random() < 0.5):
             for _a, _name in ACTION_NAMES.items():
                 if _name == _prior:
                     action = int(_a)

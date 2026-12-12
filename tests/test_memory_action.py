@@ -55,9 +55,12 @@ def test_memory_values_choose_best_action():
 
     st._memory_action_values = {}
     st._memory_action_steps = 0
-    st._memory_prior_action = "leave"
-    assert st._choose_action() == LEAVE
-    print("       global action prior applied")
+    _prior_counts = {HOLD: 0, LEAVE: 0, RECALL: 0}
+    for _ in range(100):
+        st._memory_prior_action = "leave"
+        _prior_counts[st._choose_action()] += 1
+    assert _prior_counts[LEAVE] > 30
+    print(f"       global action prior applied: {_prior_counts}")
 
 
 if __name__ == "__main__":

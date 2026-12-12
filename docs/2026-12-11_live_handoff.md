@@ -869,3 +869,9 @@ predate the field; errors=0.
 best_prior_action is used when success rate >0.3 (not >0.5). Live prior:
 recall 3/5=0.6, hold 4/14=0.29; goal actions still mostly hold, so the
 prior is not consistently reflected in live selection yet.
+
+## Prior override coverage (r189)
+
+The prior can now switch any action (not only HOLD) with probability 0.5.
+Live last-6 actions are mixed: leave/recall/hold/recall/hold; prior recall
+rate 3/11=0.27 is below the 0.3 trigger, so it did not force.
