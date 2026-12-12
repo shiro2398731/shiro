@@ -21,9 +21,18 @@ def test_memory_values_choose_best_action():
     for _ in range(200):
         st._memory_action_values = {"hold": -1.0, "leave": 1.0,
                                     "recall": 0.0}
+        st._memory_action_steps = 1
         counts[st._choose_action()] += 1
     assert counts[LEAVE] > counts[HOLD]
     print(f"       memory values: {counts}")
+
+    st._memory_action_values = {"hold": -1.0, "leave": 1.0,
+                                "recall": 0.0}
+    st._memory_action_steps = 3
+    a1 = st._choose_action()
+    a2 = st._choose_action()
+    assert a1 == a2 == LEAVE
+    print("       memory value persists for 3 steps")
 
 
 if __name__ == "__main__":

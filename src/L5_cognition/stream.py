@@ -1176,7 +1176,11 @@ class Stream:
             probs = np.exp(vals * 4.0)
             probs = probs / probs.sum()
             action = int(self.rng.choice(names, p=probs))
-            self._memory_action_values = None
+            self._memory_action_steps = int(
+                getattr(self, "_memory_action_steps", 0)) - 1
+            if self._memory_action_steps <= 0:
+                self._memory_action_values = {}
+                self._memory_action_steps = 0
         self._tension_history.append(self._tension_now)
 
         self.action_counts[action] = self.action_counts.get(action, 0) + 1

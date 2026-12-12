@@ -824,3 +824,9 @@ After a recall, learned per-action outcome values (hold/leave/recall) can
 select the next action via softmax. Controlled test: hold=-1, leave=+1 ->
 198/200 leave. This is memory-guided choice, not a tension pressure; it
 overrides the drive gate when memory values exist.
+
+## Three-step memory intent (r182)
+
+Memory action values now persist for up to 3 action choices, not one.
+Controlled test: hold=-1/leave=+1 -> left selected for 3 consecutive
+steps. This is a short intent window, not a long-lived goal.
