@@ -303,6 +303,7 @@ class DialogueMemory:
             "goals": 0,
             "successes": 0,
             "failures": 0,
+            "progress": 0.0,
         }
         return True
 
@@ -313,13 +314,18 @@ class DialogueMemory:
                                   goal.get("text", "")):
             return False
         self.project["goals"] = int(self.project.get("goals", 0)) + 1
+        self.project["progress"] = float(
+            self.project.get("progress", 0.0)) + float(
+                goal.get("reward", 0.0) or 0.0)
         if goal.get("success"):
             self.project["successes"] = int(
                 self.project.get("successes", 0)) + 1
         else:
             self.project["failures"] = int(
                 self.project.get("failures", 0)) + 1
-        if int(self.project.get("successes", 0)) >= 3:
+        if (int(self.project.get("successes", 0)) >= 3
+                or (int(self.project.get("successes", 0)) >= 2
+                    and float(self.project.get("progress", 0.0)) >= 0.02)):
             done = dict(self.project)
             done["status"] = "completed"
             done["ended"] = datetime.now(timezone.utc).isoformat()
@@ -370,6 +376,7 @@ class DialogueMemory:
             self.goal_streak = {}
         _project_ended = self._note_project(goal)
         if (goal["success"] and not self.project and not _project_ended
+                and int(self.goal_streak.get("count", 0)) == 2
                 and self._recent_theme_success(
                     str(goal["text"])) >= 2):
             self.project = {
@@ -378,6 +385,7 @@ class DialogueMemory:
                 "goals": 0,
                 "successes": 0,
                 "failures": 0,
+                "progress": 0.0,
             }
         if goal["success"] or int(goal.get("attempts", 1)) >= 3:
             self.active_goal = {}

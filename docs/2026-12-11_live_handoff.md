@@ -1216,3 +1216,11 @@ reduction), not reward > 0; a tiny 1e-4 improvement is a failure. Unit
 On project create/complete/abandon, P2 publishes a self_narrative on
 l5.expression without a turn tag (P4 was dropping t0 as stale). Live the
 utterance file now contains: 我在把记住我们的约定做成. Full suite exit 0.
+
+## Project completion by progress (r244)
+
+After 1.5 h all 10 live projects were abandoned. Project completion now
+requires 3 successes OR (>=2 successes and accumulated project progress
+>=0.02). Project creation still requires streak exactly 2, so completing
+does not immediately recreate a project. Unit 63/63; full 152/152 in 290s.
+Live is between projects at the moment.
