@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r191"
+P2_BUILD = "2026-12-11-r192"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -664,6 +664,7 @@ def main() -> int:
     autonomy_rest = {"n": 0}
     goal_avoid = {"action": None}
     goal_rearm = {"t": 0.0}
+    goal_next = {"t": 0.0}
 
     def on_surprise(topic, obj):
         state["surprise"] = obj.s_t
@@ -1251,6 +1252,20 @@ def main() -> int:
                         print(f"[P2] self-sequence output: {ready!r} "
                               f"(remaining={self_sequence['remaining']})",
                               flush=True)
+            if (outcome_probe["pending"] is False
+                    and not dialogue_memory.active_goal
+                    and time.monotonic() - goal_next["t"] >= 30.0):
+                _pool = (list(dialogue_memory.anchors)
+                         + list(dialogue_memory.consolidated))
+                if _pool:
+                    _goal_text = str(_pool[-1].get("text", ""))
+                    if _goal_text:
+                        dialogue_memory.start_goal(
+                            _goal_text,
+                            float(stream.stream_state().get(
+                                "tension_now") or 0.0), 5)
+                        goal_next["t"] = time.monotonic()
+                        status["goal_replaced"] = _goal_text[:40]
             if (outcome_probe["pending"] is False
                     and dialogue_memory.active_goal
                     and time.monotonic() - goal_rearm["t"] >= 2.0):

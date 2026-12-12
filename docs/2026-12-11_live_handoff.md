@@ -887,3 +887,9 @@ goal cleared after a success; errors=0.
 If a goal remains active after failure, P2 re-arms a 5-step window itself.
 Live: 3 attempts>1 records; one goal succeeded on attempt 3. This is a
 short continuous goal, not a plan.
+
+## Replace exhausted goals (r192)
+
+When no goal is active, P2 starts a new 5-step goal from the latest
+anchor/consolidated trace every 30 s. Live currently still in attempts=2
+retry; replacement not yet observed. This is goal replacement, not planning.
