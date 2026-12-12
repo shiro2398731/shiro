@@ -470,6 +470,16 @@ def test_memory_outcome_legacy_values_are_sanitized():
     print("       legacy outcome outliers dropped")
 
 
+def test_goal_settles_with_success():
+    mem = DialogueMemory()
+    mem.start_goal("记住约定", before_tension=10.0, horizon=5)
+    g = mem.settle_goal(after_tension=8.0, action="leave")
+    assert g["success"] is True
+    assert mem.goal_history[-1]["text"] == "记住约定"
+    assert mem.active_goal == {}
+    print("       goal settled with success")
+
+
 def test_dialogue_memory_persists():
     import tempfile
     from pathlib import Path
@@ -528,5 +538,6 @@ if __name__ == "__main__":
     test_self_candidate_floor()
     test_memory_outcome_learning()
     test_memory_outcome_legacy_values_are_sanitized()
+    test_goal_settles_with_success()
     test_dialogue_memory_persists()
-    print("\n42/42 passed")
+    print("\n43/43 passed")

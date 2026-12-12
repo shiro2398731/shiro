@@ -96,6 +96,8 @@ class DialogueMemory:
     consolidated: deque = field(default_factory=lambda: deque(maxlen=64))
     self_output_history: deque = field(default_factory=lambda: deque(maxlen=64))
     memory_outcomes: dict = field(default_factory=dict)
+    active_goal: dict = field(default_factory=dict)
+    goal_history: deque = field(default_factory=lambda: deque(maxlen=32))
     respect_suite_lock: bool = False
     defer_consolidation: bool = False
 
@@ -208,6 +210,29 @@ class DialogueMemory:
         if not row or int(row.get("n", 0)) <= 0:
             return None
         return float(row.get("mean", 0.0))
+
+    def start_goal(self, text: str, before_tension: float,
+                   horizon: int = 5) -> dict:
+        goal = {"text": str(text or "")[:80],
+                "before": float(before_tension),
+                "horizon": int(horizon),
+                "created": datetime.now(timezone.utc).isoformat()}
+        self.active_goal = goal
+        return goal
+
+    def settle_goal(self, after_tension: float, action: str) -> dict:
+        goal = dict(self.active_goal or {})
+        if not goal:
+            return {}
+        before = float(goal.get("before", 0.0))
+        reward = ((before - float(after_tension))
+                  / max(1.0, abs(before)))
+        goal["reward"] = max(-1.0, min(1.0, reward))
+        goal["success"] = goal["reward"] > 0
+        goal["action"] = str(action)
+        self.goal_history.append(goal)
+        self.active_goal = {}
+        return goal
 
     def decay(self, factor: float = 0.98) -> int:
         """Explicit decay operator: lower salience of ordinary turns."""
@@ -591,7 +616,9 @@ class DialogueMemory:
                 "anchors": list(self.anchors),
                 "consolidated": list(self.consolidated),
                 "self_output_history": list(self.self_output_history),
-                "memory_outcomes": dict(self.memory_outcomes)}
+                "memory_outcomes": dict(self.memory_outcomes),
+                "active_goal": dict(self.active_goal),
+                "goal_history": list(self.goal_history)}
 
     @classmethod
     def from_dict(cls, data: dict) -> "DialogueMemory":
@@ -611,6 +638,9 @@ class DialogueMemory:
         obj.self_output_history = deque(
             (data.get("self_output_history") or [])[-64:], maxlen=64)
         obj.memory_outcomes = dict(data.get("memory_outcomes") or {})
+        obj.active_goal = dict(data.get("active_goal") or {})
+        obj.goal_history = deque(
+            (data.get("goal_history") or [])[-32:], maxlen=32)
         return obj
 
     def copy(self) -> "DialogueMemory":

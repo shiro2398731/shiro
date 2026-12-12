@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r182"
+P2_BUILD = "2026-12-11-r183"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -440,6 +440,7 @@ def main() -> int:
                 "last_recall": status.get("last_recall", ""),
                 "last_recall_effect": status.get("last_recall_effect", {}),
                 "last_memory_outcome": status.get("last_memory_outcome", {}),
+                "last_goal": status.get("last_goal", {}),
                 "recall_step_effect": status.get("recall_step_effect", {}),
                 "action_change_rate": round(
                     action_stats["changes"] / max(1, action_stats["ticks"]), 4),
@@ -1260,6 +1261,9 @@ def main() -> int:
                     dialogue_memory.record_memory_outcome(
                         outcome_probe["text"], _reward,
                         stream.stream_state().get("action", ""))
+                    _goal = dialogue_memory.settle_goal(
+                        _after_t, stream.stream_state().get("action", ""))
+                    status["last_goal"] = _goal
                     status["last_memory_outcome"] = {
                         "text": outcome_probe["text"][:40],
                         "reward": round(_reward, 3),
@@ -1340,6 +1344,9 @@ def main() -> int:
                             pending=True, text=text,
                             before=float(before_state.get("tension_now") or 0.0),
                             remaining=5)
+                        dialogue_memory.start_goal(
+                            text, float(before_state.get("tension_now") or 0.0),
+                            5)
                         stream.apply_memory_recall(text, 1.0)
                         after_atoms = len(stream.thoughts.atoms)
                         recalls["n"] += 1

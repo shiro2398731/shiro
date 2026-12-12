@@ -830,3 +830,9 @@ overrides the drive gate when memory values exist.
 Memory action values now persist for up to 3 action choices, not one.
 Controlled test: hold=-1/leave=+1 -> left selected for 3 consecutive
 steps. This is a short intent window, not a long-lived goal.
+
+## 5-step goal settlement (r183)
+
+A recall starts a goal with before-tension and horizon 5. At settlement,
+reward=relative tension change, success=reward>0, record appended to
+goal_history. Live: success=false, reward≈-0.00019, action=hold.
