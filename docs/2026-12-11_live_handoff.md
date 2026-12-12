@@ -836,3 +836,10 @@ steps. This is a short intent window, not a long-lived goal.
 A recall starts a goal with before-tension and horizon 5. At settlement,
 reward=relative tension change, success=reward>0, record appended to
 goal_history. Live: success=false, reward≈-0.00019, action=hold.
+
+## Failed-action avoidance (r184)
+
+Unit test: when memory values prefer HOLD but the last failed goal used
+HOLD, the next selection avoids HOLD. Live goal_history still shows repeated
+HOLD (hold/hold/hold), so the start-settle ordering is not yet validated.
+Mechanism exists; live behavior unproven.

@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r183"
+P2_BUILD = "2026-12-11-r184"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -662,6 +662,7 @@ def main() -> int:
     viability_rest_threshold = float(
         _os.environ.get("SHIRO_VIABILITY_REST", "0.99"))
     autonomy_rest = {"n": 0}
+    goal_avoid = {"action": None}
 
     def on_surprise(topic, obj):
         state["surprise"] = obj.s_t
@@ -1264,6 +1265,8 @@ def main() -> int:
                     _goal = dialogue_memory.settle_goal(
                         _after_t, stream.stream_state().get("action", ""))
                     status["last_goal"] = _goal
+                    if _goal and not _goal.get("success", True):
+                        goal_avoid["action"] = _goal.get("action")
                     status["last_memory_outcome"] = {
                         "text": outcome_probe["text"][:40],
                         "reward": round(_reward, 3),
@@ -1347,6 +1350,9 @@ def main() -> int:
                         dialogue_memory.start_goal(
                             text, float(before_state.get("tension_now") or 0.0),
                             5)
+                        if goal_avoid["action"]:
+                            stream._memory_avoid_action = goal_avoid["action"]
+                            goal_avoid["action"] = None
                         stream.apply_memory_recall(text, 1.0)
                         after_atoms = len(stream.thoughts.atoms)
                         recalls["n"] += 1

@@ -34,6 +34,13 @@ def test_memory_values_choose_best_action():
     assert a1 == a2 == LEAVE
     print("       memory value persists for 3 steps")
 
+    st._memory_action_values = {"hold": 1.0, "leave": 0.0,
+                                "recall": 0.0}
+    st._memory_action_steps = 1
+    st._memory_avoid_action = "hold"
+    assert st._choose_action() != HOLD
+    print("       failed action is avoided")
+
 
 if __name__ == "__main__":
     test_memory_values_choose_best_action()

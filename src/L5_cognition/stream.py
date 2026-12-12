@@ -1175,6 +1175,14 @@ class Stream:
             vals = vals - vals.max()
             probs = np.exp(vals * 4.0)
             probs = probs / probs.sum()
+            _avoid = getattr(self, "_memory_avoid_action", None)
+            if _avoid in ACTION_NAMES.values():
+                _ai = [i for i, a in enumerate(names)
+                       if ACTION_NAMES[a] == _avoid][0]
+                probs[_ai] = 0.0
+                if probs.sum() > 0:
+                    probs = probs / probs.sum()
+                self._memory_avoid_action = None
             action = int(self.rng.choice(names, p=probs))
             self._memory_action_steps = int(
                 getattr(self, "_memory_action_steps", 0)) - 1
