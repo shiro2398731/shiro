@@ -930,3 +930,9 @@ success; errors=0.
 goal_phrase skips question-shaped fragments; new goals are 今天 /
 记住我们的约定 instead of 妈妈在吗. Old question-shaped goal history remains
 as history, not rewritten.
+
+## Minimum goal information (r198)
+
+goal_phrase returns "" for fragments under 3 chars or with <2 distinct
+chars, so 今天 is no longer a goal. New goals are 记住我们的约定; old long
+goal_history entries are not rewritten.

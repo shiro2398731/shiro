@@ -527,8 +527,9 @@ def test_select_goal_boosts_past_success():
 def test_goal_phrase_skips_questions():
     assert DialogueMemory.goal_phrase("妈妈在吗 / 记住约定") == "记住约定"
     assert DialogueMemory.goal_phrase("甲 / 乙 / 记住约定") == "记住约定"
-    assert len(DialogueMemory.goal_phrase("x" * 50)) == 18
-    print("       goal phrase shortened and skips questions")
+    assert DialogueMemory.goal_phrase("今天") == ""
+    assert len(DialogueMemory.goal_phrase("记住约定" * 10)) == 18
+    print("       goal phrase shortened, filtered")
 
 
 def test_dialogue_memory_persists():
