@@ -280,6 +280,23 @@ class DialogueMemory:
                 items.append((str(a), float(row["success"]) / int(row["n"])))
         return max(items, key=lambda kv: kv[1]) if items else None
 
+    def choose_goal_horizon(self, text: str,
+                            default: int = 5) -> int:
+        """How long to pursue a goal, learned from its own past outcomes."""
+        key = str(text or "")[:80]
+        n = 0
+        wins = 0
+        for g in self.goal_history:
+            if str(g.get("text", ""))[:80] == key:
+                n += 1
+                if g.get("success"):
+                    wins += 1
+        if wins >= 2:
+            return 10
+        if n >= 2 and wins == 0:
+            return 3
+        return int(default)
+
     def select_goal_text(self, explore: float = 0.2) -> str:
         """Pick a salient anchor/trace, boosted by past goal success.
 

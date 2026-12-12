@@ -583,6 +583,20 @@ def test_dialogue_memory_persists():
     print("       dialogue memory persisted with active goal")
 
 
+def test_goal_horizon_learns_from_history():
+    mem = DialogueMemory()
+    mem.goal_history.extend([
+        {"text": "常胜", "success": True},
+        {"text": "常胜", "success": True},
+        {"text": "常败", "success": False},
+        {"text": "常败", "success": False},
+    ])
+    assert mem.choose_goal_horizon("常胜") == 10
+    assert mem.choose_goal_horizon("常败") == 3
+    assert mem.choose_goal_horizon("新的") == 5
+    print("       goal horizon learned")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -634,5 +648,6 @@ if __name__ == "__main__":
     test_select_goal_uses_working_turn()
     test_select_goal_continues_last_success_theme()
     test_active_goal_is_normalized_on_load()
+    test_goal_horizon_learns_from_history()
     test_dialogue_memory_persists()
-    print("\n51/51 passed")
+    print("\n52/52 passed")

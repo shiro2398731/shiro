@@ -1096,3 +1096,10 @@ same 20/20. memory_steps=40: 779/800 steps differ, 40-step endpoint differs
 
 SHIRO_GOAL_HORIZON controls the 5-step window used by new goals, recall,
 and rearm; default remains 5. Status exposes goal_horizon.
+
+## Learned goal horizon (r223)
+
+choose_goal_horizon: >=2 successes -> 10 steps; >=2 failures -> 3;
+otherwise 5. SHIRO_GOAL_HORIZON still overrides. Live: active goal
+记住我们的约定 got active_horizon=10 from its own history; errors=0.
+Fixed a NameError that prevented r223 from booting.

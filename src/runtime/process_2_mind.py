@@ -68,8 +68,9 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r222"
+P2_BUILD = "2026-12-11-r223"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
+GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -454,6 +455,8 @@ def main() -> int:
                 "last_goal": status.get("last_goal", {}),
                 "goal_total": int(dialogue_memory.goal_total),
                 "goal_horizon": int(GOAL_HORIZON),
+                "active_horizon": int(
+                    (dialogue_memory.active_goal or {}).get("horizon", 0)),
                 "outcome_pending": bool(outcome_probe["pending"]),
                 "outcome_remaining": int(outcome_probe["remaining"]),
                 "active_goal_text": str(
@@ -505,6 +508,13 @@ def main() -> int:
                 print(f"[P2] dialogue seeded from L3 heard: {n}", flush=True)
         except Exception as exc:  # noqa: BLE001
             print(f"[P2] L3 heard seed failed: {exc}", flush=True)
+
+    def _goal_horizon(text: str) -> int:
+        if GOAL_HORIZON_OVERRIDE:
+            return GOAL_HORIZON
+        return dialogue_memory.choose_goal_horizon(
+            text, default=GOAL_HORIZON)
+
     _write_continuity_snapshot(dialogue_memory)
     _sanitized = dialogue_memory.sanitize_outcomes(1.0)
     if _sanitized:
@@ -1364,7 +1374,8 @@ def main() -> int:
                         dialogue_memory.start_goal(
                             _goal_text,
                             float(stream.stream_state().get(
-                                "tension_now") or 0.0), GOAL_HORIZON)
+                                "tension_now") or 0.0),
+                            _goal_horizon(_goal_text))
                         goal_next["t"] = time.monotonic()
                         status["goal_replaced"] = _goal_text[:40]
             if (outcome_probe["pending"] is False
@@ -1494,13 +1505,13 @@ def main() -> int:
                         outcome_probe.update(
                             pending=True, text=text,
                             before=float(before_state.get("tension_now") or 0.0),
-                            remaining=GOAL_HORIZON)
+                            remaining=_goal_horizon(text))
                         _goal_seed = dialogue_memory.goal_phrase(text)
                         if _goal_seed:
                             dialogue_memory.start_goal(
                                 _goal_seed,
                                 float(before_state.get("tension_now") or 0.0),
-                                GOAL_HORIZON)
+                                _goal_horizon(_goal_seed))
                         if goal_avoid["action"]:
                             stream._memory_avoid_action = goal_avoid["action"]
                             goal_avoid["action"] = None
