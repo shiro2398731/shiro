@@ -533,6 +533,14 @@ def test_select_goal_continues_last_success_theme():
     print("       goal selection continues success theme")
 
 
+def test_select_goal_uses_working_turn():
+    mem = DialogueMemory()
+    mem.heard("只有工作记忆里的目标")
+    mem.anchors = []
+    assert mem.select_goal_text(explore=0.0) == "只有工作记忆里的目标"
+    print("       goal selection uses working turn")
+
+
 def test_goal_phrase_skips_questions():
     assert DialogueMemory.goal_phrase("妈妈在吗 / 记住约定") == "记住约定"
     assert DialogueMemory.goal_phrase("甲 / 乙 / 记住约定") == "记住约定"
@@ -620,7 +628,8 @@ if __name__ == "__main__":
     test_select_goal_prefers_salience_and_novelty()
     test_select_goal_boosts_past_success()
     test_goal_phrase_skips_questions()
+    test_select_goal_uses_working_turn()
     test_select_goal_continues_last_success_theme()
     test_active_goal_is_normalized_on_load()
     test_dialogue_memory_persists()
-    print("\n50/50 passed")
+    print("\n51/51 passed")

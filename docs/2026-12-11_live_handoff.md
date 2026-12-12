@@ -1046,3 +1046,9 @@ stuck” was a long-goal state, not a dead loop.
 select_goal_text adds 0.5 * character-overlap with the last successful
 goal, so the next goal can continue a theme instead of switching blindly.
 Unit: 50/50. Live not yet observed.
+
+## Goals from working turns (r216)
+
+select_goal_text now also considers high-salience working-memory turns,
+not just anchors/traces. Unit: working-only target selected. This widens
+goal candidates but can also pick transient input.

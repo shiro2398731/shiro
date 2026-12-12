@@ -299,7 +299,8 @@ class DialogueMemory:
                 last_success = str(g.get("text"))
                 break
         pool = []
-        for row in list(self.anchors) + list(self.consolidated):
+        for row in (list(self.anchors) + list(self.consolidated)
+                    + list(self.turns)):
             text = str(row.get("text", ""))
             if not text or text in recent:
                 continue
@@ -316,7 +317,8 @@ class DialogueMemory:
         if not pool:
             pool = [(float(row.get("salience", 0) or 0),
                      str(row.get("text", "")))
-                    for row in list(self.anchors) + list(self.consolidated)
+                    for row in (list(self.anchors) + list(self.consolidated)
+                                + list(self.turns))
                     if row.get("text")]
         if not pool:
             return ""
