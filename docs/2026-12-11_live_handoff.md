@@ -1133,3 +1133,9 @@ dialogue memory test now asserts goal_streak survives save/load; 54/54.
 
 11 exceptions vs 10 crash_lines+gave_up: one malformed traceback header.
 Test allows one such parser-noise mismatch, explicitly; logs are not deleted.
+
+## Streak in autobiography (r229)
+
+New autobiography chapters include goal_streak. Existing chapter 11 was
+written before this change and has no streak field; chapters from r229 on
+will carry it. Full suite 151/151.
