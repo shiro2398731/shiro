@@ -101,6 +101,7 @@ class DialogueMemory:
     active_goal: dict = field(default_factory=dict)
     goal_history: deque = field(default_factory=lambda: deque(maxlen=32))
     goal_total: int = 0
+    memory_reinforcements: int = 0
     goal_streak: dict = field(default_factory=dict)
     action_prior: dict = field(default_factory=dict)
     respect_suite_lock: bool = False
@@ -172,6 +173,8 @@ class DialogueMemory:
                         str(row.get("text", "")).startswith(text[:20]):
                     row["salience"] = float(row.get("salience", 0) or 0) + delta
                     count += 1
+        self.memory_reinforcements = int(
+            self.memory_reinforcements) + int(count)
         return count
 
     def record_memory_outcome(self, text: str, reward: float,
@@ -763,6 +766,7 @@ class DialogueMemory:
                 "active_goal": dict(self.active_goal),
                 "goal_history": list(self.goal_history),
                 "goal_total": int(self.goal_total),
+                "memory_reinforcements": int(self.memory_reinforcements),
                 "goal_streak": dict(self.goal_streak),
                 "action_prior": dict(self.action_prior)}
 
@@ -795,6 +799,8 @@ class DialogueMemory:
         obj.goal_history = deque(
             (data.get("goal_history") or [])[-32:], maxlen=32)
         obj.goal_total = int(data.get("goal_total") or len(obj.goal_history))
+        obj.memory_reinforcements = int(
+            data.get("memory_reinforcements") or 0)
         obj.goal_streak = dict(data.get("goal_streak") or {})
         obj.action_prior = dict(data.get("action_prior") or {})
         return obj

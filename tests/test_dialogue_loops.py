@@ -581,6 +581,7 @@ def test_dialogue_memory_persists():
     assert loaded.continuity.startswith("继续会话")
     assert loaded.goal_streak.get("count") == 2
     assert loaded.goal_total >= 1
+    assert loaded.memory_reinforcements >= 0
     assert loaded.previous_heard() == ""
     print("       dialogue memory persisted with active goal")
 

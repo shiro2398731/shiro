@@ -1145,3 +1145,9 @@ will carry it. Full suite 151/151.
 On goal success the goal text gets +1 salience; on failure -0.5. This
 closes a memory->action->memory loop through the same trace used to start
 the goal. Full suite 151/151.
+
+## Reinforcement counter (r231)
+
+memory_reinforcements persists how many trace rows were reweighted by goal
+outcomes. Live: goal_total=112, reinforcements=159, errors=0. Full suite
+151/151.
