@@ -162,25 +162,37 @@ class DialogueMemory:
             return
         self.anchors.append({"role": str(role), "text": text})
 
+    @staticmethod
+    def _text_similarity(a: str, b: str) -> float:
+        x = str(a or "").strip()
+        y = str(b or "").strip()
+        if not x or not y:
+            return 0.0
+        if x == y:
+            return 1.0
+        if len(x) < 2 or len(y) < 2:
+            return 0.0
+        bx = {x[i:i + 2] for i in range(len(x) - 1)}
+        by = {y[i:i + 2] for i in range(len(y) - 1)}
+        return len(bx & by) / max(1, len(bx | by))
+
     def reinforce(self, text: str, delta: float = 1.0) -> int:
-        """Raise salience of a trace after a recalled memory changed the next
-        action. Returns the number of rows updated."""
+        """Reweight the most textually related traces, bounded to five."""
         text = str(text or "")
         if len(text) < 3:
             return 0
-        count = 0
+        scored = []
         for rows in (self.anchors, self.consolidated, self.turns):
             for row in rows:
-                row_text = str(row.get("text", ""))
-                if (row_text == text or row_text.startswith(text[:20])
-                        or text.startswith(row_text[:20])):
-                    row["salience"] = max(
-                        0.0, float(row.get("salience", 0) or 0) + delta)
-                    count += 1
-                    if count >= 5:
-                        break
-            if count >= 5:
-                break
+                score = self._text_similarity(text, str(row.get("text", "")))
+                if score >= 0.30:
+                    scored.append((score, row))
+        scored.sort(key=lambda item: item[0], reverse=True)
+        count = 0
+        for _score, row in scored[:5]:
+            row["salience"] = max(
+                0.0, float(row.get("salience", 0) or 0) + delta)
+            count += 1
         self.memory_reinforcements = int(
             self.memory_reinforcements) + int(count)
         return count

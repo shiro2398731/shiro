@@ -643,6 +643,15 @@ def test_reinforce_is_bounded():
     print(f"       reinforce bounded ({n})")
 
 
+def test_reinforce_uses_related_text_only():
+    mem = DialogueMemory()
+    mem.anchor("今天有点安静", "heard")
+    mem.anchor("今天吃了饭", "heard")
+    assert mem._text_similarity("今天有点安静", "今天吃了饭") < 0.30
+    assert mem.reinforce("今天有点安静", 1.0) == 1
+    print("       reinforce uses related text only")
+
+
 def _settle_goal(mem, text, success=True):
     mem.active_goal = {"text": text, "before": 10.0, "horizon": 5,
                        "attempts": 1}
@@ -762,10 +771,11 @@ if __name__ == "__main__":
     test_goal_streak_matches_theme()
     test_reinforce_keeps_salience_nonnegative()
     test_reinforce_is_bounded()
+    test_reinforce_uses_related_text_only()
     test_project_created_after_two_theme_successes()
     test_project_completes_after_three_successes()
     test_project_abandoned_after_three_failures()
     test_project_seeded_from_recent_success()
     test_self_narrative_is_state_derived()
     test_dialogue_memory_persists()
-    print("\n61/61 passed")
+    print("\n62/62 passed")

@@ -1190,3 +1190,9 @@ success instead of random recombination. Internal RECALL/self-sequence use
 it before falling back to recombination. Unit 61/61; full 151/151 in 287s.
 Live project reached goals=2 (1 success, 1 failure); no internal RECALL fired
 in the 40 s observation window, so narrative output is still unit-only.
+
+## Related-text reinforcement (r238)
+
+reinforce now scores traces by character-bigram Jaccard, keeps the top 5
+with score >=0.30, and no longer matches by prefix. A test ensures
+今天有点安静 does not reweight 今天吃了饭. Unit 62/62; full exit 0.
