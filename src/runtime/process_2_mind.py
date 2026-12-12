@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r224"
+P2_BUILD = "2026-12-11-r225"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -297,6 +297,9 @@ def _write_continuity_snapshot(memory) -> None:
         "memory_outcomes": len(memory.memory_outcomes),
         "goals": len(memory.goal_history),
         "goal_total": int(memory.goal_total),
+        "active_goal": dict(memory.active_goal),
+        "active_horizon": int(memory.active_goal.get("horizon", 0)),
+        "continuity": str(memory.continuity),
         "goal_success": sum(1 for g in memory.goal_history
                             if g.get("success")),
         "action_prior": dict(memory.action_prior),

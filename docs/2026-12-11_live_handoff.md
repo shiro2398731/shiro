@@ -1108,3 +1108,8 @@ Fixed a NameError that prevented r223 from booting.
 
 _memory_action_steps is now set to the goal horizon instead of hardcoded
 5, so a 10-step goal keeps memory value active for the whole window.
+
+## Active goal in continuity snapshot (r225)
+
+continuity_current.json now includes active_goal, active_horizon and
+continuity. Live: goals=32, goal_total=81, active=记住我们的约定 h=10.
