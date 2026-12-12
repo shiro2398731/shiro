@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r200"
+P2_BUILD = "2026-12-11-r201"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:

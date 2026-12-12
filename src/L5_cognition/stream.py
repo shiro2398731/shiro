@@ -1198,7 +1198,7 @@ class Stream:
                 if _name == _prior:
                     action = int(_a)
                     break
-            self._memory_prior_action = None
+        self._memory_prior_action = None
         if _pref in ACTION_NAMES.values():
             for _a, _name in ACTION_NAMES.items():
                 if _name == _pref:
@@ -1212,7 +1212,7 @@ class Stream:
                         if ACTION_NAMES[a] != _avoid_fallback]
             if _choices:
                 action = int(self.rng.choice(_choices))
-            self._memory_avoid_action = None
+        self._memory_avoid_action = None
         self._tension_history.append(self._tension_now)
 
         self.action_counts[action] = self.action_counts.get(action, 0) + 1

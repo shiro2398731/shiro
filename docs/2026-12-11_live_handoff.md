@@ -956,3 +956,9 @@ A concern raised by observe_text is captured immediately into a pending
 goal, before cognitive.step can resolve it. Live goal_history includes
 量子 / 海马 / 量子 after the novel input; 龘靐齉 did not leave a concern.
 The live concern path is partially evidenced, not fully controlled.
+
+## No stale action priors (r201)
+
+_memory_prior_action and _memory_avoid_action are cleared after every
+action choice, even when they do not fire. Previously they could persist and
+surprise a much later action. Tests: memory action 1/1.
