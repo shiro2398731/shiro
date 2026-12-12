@@ -962,3 +962,10 @@ The live concern path is partially evidenced, not fully controlled.
 _memory_prior_action and _memory_avoid_action are cleared after every
 action choice, even when they do not fire. Previously they could persist and
 surprise a much later action. Tests: memory action 1/1.
+
+## Concern path observability (r202)
+
+concern_goal_pending is now exposed in status. A truly unseen input 唑嗪
+(language.unseen returns 唑/嗪) still left concerns=0 and pending empty in
+live. Direct CognitiveCycle test raises concerns, so live routing remains
+the unresolved gap. Code is kept but marked unverified.

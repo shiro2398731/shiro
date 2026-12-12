@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r201"
+P2_BUILD = "2026-12-11-r202"
 def _load_or_create_session() -> str:
     path = Path("data/state/p2_session.txt")
     try:
@@ -441,6 +441,7 @@ def main() -> int:
                 "last_recall_effect": status.get("last_recall_effect", {}),
                 "last_memory_outcome": status.get("last_memory_outcome", {}),
                 "last_goal": status.get("last_goal", {}),
+                "concern_goal_pending": concern_goal_pending["text"],
                 "recall_step_effect": status.get("recall_step_effect", {}),
                 "action_change_rate": round(
                     action_stats["changes"] / max(1, action_stats["ticks"]), 4),
