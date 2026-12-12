@@ -1087,6 +1087,8 @@ class Stream:
         self.thoughts.ingest("recall", (int(key),), self._step_count,
                              float(activation))
         self._last_memory_recall = str(text)[:80]
+        self._memory_action_pressure = min(
+            0.01, 0.001 + 0.0002 * len(str(text)))
         return int(key)
 
     def _apply_recall(self) -> Optional[Recall]:
@@ -1146,6 +1148,8 @@ class Stream:
             action = self.action_values.choose((HOLD, LEAVE, RECALL), self.rng)
         else:
             _tension_for_action = self._tension_now
+            _tension_for_action += float(
+                getattr(self, "_memory_action_pressure", 0.0))
             if self.use_recall_valuation:
                 _tension_for_action *= (1.0 + recalled_strength(self._last_recall))
             if self.use_self_valuation:
@@ -1158,6 +1162,8 @@ class Stream:
                 if safe and float(self.growth.pressure) > float(self.growth_threshold):
                     action = LEAVE
         self._tension_history.append(self._tension_now)
+        self._memory_action_pressure = float(
+            getattr(self, "_memory_action_pressure", 0.0)) * 0.8
 
         self.action_counts[action] = self.action_counts.get(action, 0) + 1
         if action == LEAVE:

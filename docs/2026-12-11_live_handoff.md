@@ -744,3 +744,11 @@ one gets apply_memory_recall, both run 40 steps. Result:
 
 Negative result: recall changed thoughts/state, but not actions in this probe.
 Do not claim memory→action.
+
+## Memory action pressure (r169)
+
+apply_memory_recall adds a bounded pressure to the tension used by
+ActionGate. Controlled probe: 20 trials x 40 steps, 800/800 action steps
+differ (control all hold, recall all leave). This is a real intervention,
+but the action gate is a hard median threshold, so the effect is
+deterministic/all-or-nothing, not a nuanced choice.
