@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r270"
+P2_BUILD = "2026-12-11-r271"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -244,6 +244,26 @@ class L5Runner:
 _P2_LOCK = None
 
 
+def _reload_requested(current_build: str) -> bool:
+    path = Path("data/state/p2.reload_request")
+    try:
+        req = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return False
+    requested = str(req.get("build", "") or "")
+    return bool(requested and requested != str(current_build))
+
+
+def _request_reload() -> None:
+    path = Path("data/state/p2.reload_request")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({
+        "build": P2_BUILD,
+        "pid": _os.getpid(),
+        "t": datetime.now(timezone.utc).isoformat(),
+    }, ensure_ascii=False), encoding="utf-8")
+
+
 def _acquire_instance_lock(wait_s: float = 0.0):
     """Windows single-instance lock; second P2 exits instead of double-writing.
 
@@ -253,6 +273,7 @@ def _acquire_instance_lock(wait_s: float = 0.0):
     path = Path("data/state/p2.lock")
     path.parent.mkdir(parents=True, exist_ok=True)
     deadline = time.monotonic() + max(0.0, float(wait_s))
+    requested = False
     while True:
         try:
             fh = open(path, "a+", encoding="utf-8")
@@ -275,11 +296,18 @@ def _acquire_instance_lock(wait_s: float = 0.0):
                 pass
             if time.monotonic() >= deadline:
                 return None
+            if wait_s > 0 and not requested:
+                _request_reload()
+                requested = True
             time.sleep(0.5)
     fh.seek(0)
     fh.truncate()
     fh.write(str(_os.getpid()))
     fh.flush()
+    try:
+        Path("data/state/p2.reload_request").unlink(missing_ok=True)
+    except OSError:
+        pass
     _P2_LOCK = fh
     return fh
 
@@ -342,7 +370,7 @@ def main() -> int:
         _sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     except AttributeError:
         pass
-    if _acquire_instance_lock(wait_s=8.0) is None:
+    if _acquire_instance_lock(wait_s=20.0) is None:
         print("[P2] another instance holds p2.lock; exiting", flush=True)
         return 0
     log_dir = Path("data/logs")
@@ -1286,6 +1314,19 @@ def main() -> int:
 
     try:
         while running["flag"]:
+            if _reload_requested(P2_BUILD):
+                print("[P2] reload requested by newer build; exiting for handoff",
+                      flush=True)
+                try:
+                    Path("data/state/p2.reload_request").unlink(missing_ok=True)
+                except OSError:
+                    pass
+                try:
+                    _save_dialogue()
+                    _save_status()
+                except Exception:  # noqa: BLE001
+                    pass
+                raise SystemExit(0)
             if CONTINUOUS:
                 got = False
                 # 2026-11-17：她一直在走。不等事件，每步之后由她自己的状态决定停多久。

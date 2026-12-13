@@ -1363,3 +1363,10 @@ P2 now retries the single-instance lock for up to 8 s, letting a
 restarting process hand over cleanly instead of failing instantly. Live:
 a second instance waited 8.3 s and exited with another instance holds;
 primary P2 remained healthy. Full 152/152.
+
+## Build reload handoff (r271)
+
+A second P2 now writes data/state/p2.reload_request with its build and
+waits up to 20 s for the lock. The running P2 checks that file each loop;
+if the requested build differs, it saves dialogue/status and exits for
+handoff. Unit: build mismatch true/false. Full 152/152.
