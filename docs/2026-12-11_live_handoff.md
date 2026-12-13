@@ -1272,3 +1272,12 @@ can offer several themes. Tests 75/75; full 152/152. Live still selects
 记住我们的约定 because the actual useful vocabulary is still only that
 phrase plus short/question fragments. Root issue is memory diversity, not
 selection weights.
+
+## Project theme switch live (r258)
+
+Root cause of same-theme loop: internal RECALL started a goal directly from
+the recalled trace, bypassing goal selection. Now recall does not start a
+goal related to the last project, and load drops such an active goal.
+Topic seeds are selected by frequency from data/experience/heard.jsonl and
+test/probe/rare tokens are filtered. Live: active goal changed to 晚安呀,
+then a new project text=晚安呀 was created. Unit 78/78; full 152/152 in 305s.

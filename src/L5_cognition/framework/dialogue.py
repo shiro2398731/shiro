@@ -480,6 +480,22 @@ class DialogueMemory:
         parts = [p.strip() for p in raw.split(" / ") if p.strip()]
         return parts or ([raw.strip()] if raw.strip() else [])
 
+    def should_start_goal(self, text: str) -> bool:
+        if not self.project_history:
+            return True
+        last = str(self.project_history[-1].get("text", ""))
+        return not self._related_text(last, text)
+
+    def add_topic(self, text: str) -> bool:
+        """Add one short non-question phrase as a goal/theme seed."""
+        phrase = self.goal_phrase(str(text or ""))
+        if not phrase:
+            return False
+        if any(str(r.get("text", "")) == phrase for r in self.anchors):
+            return False
+        self.anchors.append({"role": "topic", "text": phrase})
+        return True
+
     def select_goal_text(self, explore: float = 0.2) -> str:
         """Pick a salient anchor/trace, boosted by past goal success.
 
@@ -505,7 +521,10 @@ class DialogueMemory:
         for row in (list(self.anchors) + list(self.consolidated)
                     + list(self.turns)):
             _raw = str(row.get("text", ""))
+            _split = " / " in _raw
             for text in self._goal_fragments(_raw):
+                if _split:
+                    text = self.goal_phrase(text)
                 if not text or text in recent:
                     continue
                 n, wins = outcomes.get(text, [0, 0])
@@ -988,6 +1007,11 @@ class DialogueMemory:
         obj.project_history = deque(
             (data.get("project_history") or [])[-16:], maxlen=16)
         obj.project_cooldown = int(data.get("project_cooldown") or 0)
+        if (obj.active_goal and obj.project_history
+                and obj._related_text(
+                    str(obj.project_history[-1].get("text", "")),
+                    str(obj.active_goal.get("text", "")))):
+            obj.active_goal = {}
         obj.action_prior = dict(data.get("action_prior") or {})
         return obj
 

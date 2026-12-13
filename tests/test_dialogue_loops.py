@@ -833,6 +833,30 @@ def test_goal_selection_splits_long_memory():
     print("       goal selection splits long memory")
 
 
+def test_add_topic_filters_and_dedupes():
+    mem = DialogueMemory()
+    assert mem.add_topic("喝点水") is True
+    assert mem.add_topic("喝点水") is False
+    assert mem.add_topic("今天累吗") is False
+    assert any(r.get("text") == "喝点水" for r in mem.anchors)
+    print("       topic seeds filter and dedupe")
+
+
+def test_goal_selection_skips_invalid_fragments():
+    mem = DialogueMemory()
+    mem.anchor("点水 / 开心吗 / 喝点水", "heard")
+    assert mem.select_goal_text(explore=0.0) == "喝点水"
+    print("       goal selection skips invalid fragments")
+
+
+def test_recall_goal_respects_last_project():
+    mem = DialogueMemory()
+    mem.project_history.append({"text": "晨跑", "status": "abandoned"})
+    assert mem.should_start_goal("晨跑") is False
+    assert mem.should_start_goal("海边散步") is True
+    print("       recall goal respects last project")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -904,6 +928,9 @@ if __name__ == "__main__":
     test_goal_selection_avoids_last_project_theme()
     test_goal_selection_excludes_last_project_when_possible()
     test_goal_selection_splits_long_memory()
+    test_goal_selection_skips_invalid_fragments()
+    test_add_topic_filters_and_dedupes()
+    test_recall_goal_respects_last_project()
     test_tiny_positive_reward_is_not_success()
     test_dialogue_memory_persists()
-    print("\n75/75 passed")
+    print("\n78/78 passed")

@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r252"
+P2_BUILD = "2026-12-11-r258"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -528,6 +528,39 @@ def main() -> int:
             return GOAL_HORIZON
         return dialogue_memory.choose_goal_horizon(
             text, default=GOAL_HORIZON)
+
+    _topic_path = Path("data/experience/heard.jsonl")
+    _topics_added = 0
+    if _topic_path.exists():
+        try:
+            import collections
+            dialogue_memory.anchors = type(dialogue_memory.anchors)(
+                (r for r in dialogue_memory.anchors
+                 if str(r.get("role", "")) != "topic"),
+                maxlen=64)
+            _counts = collections.Counter()
+            for _line in _topic_path.read_text(
+                    encoding="utf-8").splitlines():
+                try:
+                    _row = json.loads(_line)
+                except ValueError:
+                    continue
+                _text = str(_row.get("text", "")).strip()
+                if _text:
+                    _counts[_text] += 1
+            for _text, _n in _counts.most_common(200):
+                if _topics_added >= 5:
+                    break
+                if any(_bad in _text for _bad in (
+                        "#", "probe", "回合", "测试", "龘", "㐀", "㐁",
+                        "㐂", "㵘", "䨻", "䶮", "唑", "噻", "量子海马")):
+                    continue
+                if dialogue_memory.add_topic(_text):
+                    _topics_added += 1
+        except OSError:
+            _topics_added = 0
+    if _topics_added:
+        print(f"[P2] topic seeds added: {_topics_added}", flush=True)
 
     if dialogue_memory.ensure_project_from_recent():
         print(f"[P2] project from recent pursuit: "
@@ -1595,7 +1628,9 @@ def main() -> int:
                             before=float(before_state.get("tension_now") or 0.0),
                             remaining=_goal_horizon(text))
                         _goal_seed = dialogue_memory.goal_phrase(text)
-                        if _goal_seed:
+                        if (_goal_seed
+                                and dialogue_memory.should_start_goal(
+                                    _goal_seed)):
                             dialogue_memory.start_goal(
                                 _goal_seed,
                                 float(before_state.get("tension_now") or 0.0),
