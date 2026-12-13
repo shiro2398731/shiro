@@ -1333,3 +1333,11 @@ Unit 81/81; full 152/152.
 A 20-step project goal took roughly 20 s/step and monopolized the loop;
 project horizon is now max 10, and loaded active goals are capped to 10.
 Success floor 0.1%, project progress floor 0.002. Unit 81/81; full 152/152.
+
+## Duplicate P2 tree cleanup (r267)
+
+P2 supervisor+child both held process_2_mind; the child holding p2.lock
+was stale code, so project ended without an autobiography event. Killed the
+whole matching process set (parent 26108/child 32740), removed lock, and
+started one fresh r267 instance. Live: project re-created, active h=10,
+spontaneous 早点睡, errors=0. Full 152/152.
