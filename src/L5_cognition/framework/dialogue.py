@@ -291,7 +291,7 @@ class DialogueMemory:
         return count
 
     def ensure_project_from_recent(self) -> bool:
-        """Create a project from repeated pursuit of one theme.
+        """Create a project from repeated pursuit, avoiding the last theme.
 
         Successes are not required: a project is something she keeps doing.
         """
@@ -300,12 +300,20 @@ class DialogueMemory:
         recent = list(self.goal_history)[-20:]
         if not recent:
             return False
-        latest = recent[-1]
-        text = str(latest.get("text", ""))
-        if self._recent_theme_attempts(text) < 3:
+        last_project = ""
+        if self.project_history:
+            last_project = str(self.project_history[-1].get("text", ""))
+        chosen = ""
+        for g in reversed(recent):
+            text = str(g.get("text", ""))
+            if (not chosen and self._recent_theme_attempts(text) >= 3
+                    and not self._related_text(text, last_project)):
+                chosen = text
+                break
+        if not chosen:
             return False
         self.project = {
-            "text": text,
+            "text": chosen,
             "created": datetime.now(timezone.utc).isoformat(),
             "goals": 0,
             "successes": 0,
@@ -386,6 +394,9 @@ class DialogueMemory:
         _project_ended = self._note_project(goal)
         if (not self.project and not _project_ended
                 and int(self.project_cooldown) <= 0
+                and not (self.project_history and self._related_text(
+                    str(self.project_history[-1].get("text", "")),
+                    str(goal["text"])))
                 and (self._recent_theme_success(
                     str(goal["text"])) >= 2
                      or self._recent_theme_attempts(
@@ -463,6 +474,12 @@ class DialogueMemory:
             return 3
         return int(default)
 
+    @staticmethod
+    def _goal_fragments(text: str) -> list[str]:
+        raw = str(text or "")
+        parts = [p.strip() for p in raw.split(" / ") if p.strip()]
+        return parts or ([raw.strip()] if raw.strip() else [])
+
     def select_goal_text(self, explore: float = 0.2) -> str:
         """Pick a salient anchor/trace, boosted by past goal success.
 
@@ -487,30 +504,31 @@ class DialogueMemory:
         pool = []
         for row in (list(self.anchors) + list(self.consolidated)
                     + list(self.turns)):
-            text = str(row.get("text", ""))
-            if not text or text in recent:
-                continue
-            n, wins = outcomes.get(text, [0, 0])
-            rate = (wins / n) if n else 0.5
-            related = 0.0
-            if last_success:
-                a = set(last_success)
-                b = set(text)
-                related = len(a & b) / max(1, len(a | b))
-            project_bonus = 0.0
-            if self.project and self._related_text(
-                    self.project.get("text", ""), text):
-                project_bonus = 1.0
-            stale_penalty = 0.0
-            if self.project_history:
-                _last_project = str(
-                    self.project_history[-1].get("text", ""))
-                if self._related_text(_last_project, text):
-                    stale_penalty = 1.5
-            score = (float(row.get("salience", 0) or 0)
-                     + 2.0 * rate + 0.5 * related
-                     + project_bonus - stale_penalty)
-            pool.append((score, text))
+            _raw = str(row.get("text", ""))
+            for text in self._goal_fragments(_raw):
+                if not text or text in recent:
+                    continue
+                n, wins = outcomes.get(text, [0, 0])
+                rate = (wins / n) if n else 0.5
+                related = 0.0
+                if last_success:
+                    a = set(last_success)
+                    b = set(text)
+                    related = len(a & b) / max(1, len(a | b))
+                project_bonus = 0.0
+                if self.project and self._related_text(
+                        self.project.get("text", ""), text):
+                    project_bonus = 1.0
+                stale_penalty = 0.0
+                if self.project_history:
+                    _last_project = str(
+                        self.project_history[-1].get("text", ""))
+                    if self._related_text(_last_project, text):
+                        stale_penalty = 1.5
+                score = (float(row.get("salience", 0) or 0)
+                         + 2.0 * rate + 0.5 * related
+                         + project_bonus - stale_penalty)
+                pool.append((score, text))
         if not pool:
             pool = [(float(row.get("salience", 0) or 0),
                      str(row.get("text", "")))
@@ -519,6 +537,12 @@ class DialogueMemory:
                     if row.get("text")]
         if not pool:
             return ""
+        if self.project_history:
+            _last = str(self.project_history[-1].get("text", ""))
+            _fresh = [item for item in pool
+                      if not self._related_text(_last, item[1])]
+            if _fresh:
+                pool = _fresh
         rng = random.Random(len(self.goal_history) + len(pool))
         if len(pool) > 1 and rng.random() < max(0.0, min(1.0, explore)):
             return rng.choice(pool)[1]

@@ -1264,3 +1264,11 @@ successful goal; success is sparse, so no new project appeared. Creation
 now triggers on any goal settlement once the theme has >=3 attempts in the
 last 20 and cooldown is over. Live: project re-created after a failed goal.
 Unit 69/69; full 152/152.
+
+## Goal candidate fragmentation (r252)
+
+Long anchors are now split on " / " into goal fragments, so one memory
+can offer several themes. Tests 75/75; full 152/152. Live still selects
+记住我们的约定 because the actual useful vocabulary is still only that
+phrase plus short/question fragments. Root issue is memory diversity, not
+selection weights.

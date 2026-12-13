@@ -762,8 +762,9 @@ def test_project_cooldown_prevents_immediate_rebuild():
     for _ in range(2):
         _settle_goal(mem, "晨跑")
         assert mem.project == {}
-    _settle_goal(mem, "晨跑")
-    assert mem.project.get("text") == "晨跑"
+    for _ in range(3):
+        _settle_goal(mem, "海边散步")
+    assert mem.project.get("text") == "海边散步"
     print("       project cooldown prevents immediate rebuild")
 
 
@@ -785,6 +786,51 @@ def test_project_created_after_repeated_failures():
         _settle_goal(mem, "晨跑", success=False)
     assert mem.project.get("text") == "晨跑"
     print("       project created after repeated failures")
+
+
+def test_project_creation_avoids_last_theme():
+    mem = DialogueMemory()
+    mem.goal_history.extend([
+        {"text": "晨跑", "success": False},
+        {"text": "晨跑", "success": False},
+        {"text": "晨跑", "success": False},
+    ])
+    mem.project_history.append({"text": "晨跑", "status": "abandoned"})
+    assert mem.ensure_project_from_recent() is False
+    print("       project creation avoids last theme")
+
+
+def test_project_creation_switches_theme():
+    mem = DialogueMemory()
+    mem.goal_history.extend([
+        {"text": "晨跑", "success": False},
+        {"text": "晨跑", "success": False},
+        {"text": "晨跑", "success": False},
+        {"text": "海边散步", "success": False},
+        {"text": "海边散步", "success": False},
+        {"text": "海边散步", "success": False},
+    ])
+    mem.project_history.append({"text": "晨跑", "status": "abandoned"})
+    assert mem.ensure_project_from_recent() is True
+    assert mem.project.get("text") == "海边散步"
+    print("       project creation switches theme")
+
+
+def test_goal_selection_excludes_last_project_when_possible():
+    mem = DialogueMemory()
+    mem.anchor("晨跑计划", "heard")
+    mem.anchor("海边散步", "heard")
+    mem.project_history.append({"text": "晨跑", "status": "abandoned"})
+    assert mem.select_goal_text(explore=0.0) == "海边散步"
+    print("       goal selection excludes last project theme")
+
+
+def test_goal_selection_splits_long_memory():
+    mem = DialogueMemory()
+    mem.anchor("晨跑 / 海边散步", "heard")
+    mem.project_history.append({"text": "晨跑", "status": "abandoned"})
+    assert mem.select_goal_text(explore=0.0) == "海边散步"
+    print("       goal selection splits long memory")
 
 
 if __name__ == "__main__":
@@ -851,9 +897,13 @@ if __name__ == "__main__":
     test_project_seeded_from_recent_success()
     test_project_seeded_from_repeated_attempts()
     test_project_created_after_repeated_failures()
+    test_project_creation_avoids_last_theme()
+    test_project_creation_switches_theme()
     test_project_cooldown_prevents_immediate_rebuild()
     test_self_narrative_is_state_derived()
     test_goal_selection_avoids_last_project_theme()
+    test_goal_selection_excludes_last_project_when_possible()
+    test_goal_selection_splits_long_memory()
     test_tiny_positive_reward_is_not_success()
     test_dialogue_memory_persists()
-    print("\n69/69 passed")
+    print("\n75/75 passed")
