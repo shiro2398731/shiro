@@ -1288,3 +1288,9 @@ With a project active, goal selection now uses the project text and recall
 wil not start an unrelated goal; load drops an active goal unrelated to the
 active project. Live: project=晚安呀, active=晚安呀 h=20, goals=1.
 Unit 79/79; full 152/152.
+
+## Project completion progress threshold (r261)
+
+Project completion progress threshold lowered from 0.02 to 0.01, matching
+two successes at the 0.005 success floor. A two-success project now
+completes even with weak successes. Unit 79/79; full 152/152.

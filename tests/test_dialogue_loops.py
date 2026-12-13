@@ -679,7 +679,7 @@ def test_project_completes_after_two_strong_successes():
     print("       project completed after two strong successes")
 
 
-def test_project_completes_after_three_weak_successes():
+def test_project_completes_after_two_weak_successes():
     mem = DialogueMemory()
 
     def weak(text):
@@ -692,8 +692,8 @@ def test_project_completes_after_three_weak_successes():
     for _ in range(3):
         weak("晨跑")
     assert mem.project == {}
-    assert mem.project_history[-1]["successes"] == 3
-    print("       project completed after three weak successes")
+    assert mem.project_history[-1]["successes"] == 2
+    print("       project completed after two weak successes")
 
 
 def test_project_abandoned_after_three_failures():
@@ -924,7 +924,7 @@ if __name__ == "__main__":
     test_reinforce_uses_related_text_only()
     test_project_created_after_two_theme_successes()
     test_project_completes_after_two_strong_successes()
-    test_project_completes_after_three_weak_successes()
+    test_project_completes_after_two_weak_successes()
     test_project_abandoned_after_three_failures()
     test_project_seeded_from_recent_success()
     test_project_seeded_from_repeated_attempts()
