@@ -1327,3 +1327,9 @@ not yet a code fix.
 Two minimum successes (0.002 each) now meet the project progress floor
 0.004, so a two-success project can complete at the realistic floor.
 Unit 81/81; full 152/152.
+
+## Project horizon capped at 10 (r267)
+
+A 20-step project goal took roughly 20 s/step and monopolized the loop;
+project horizon is now max 10, and loaded active goals are capped to 10.
+Success floor 0.1%, project progress floor 0.002. Unit 81/81; full 152/152.

@@ -340,7 +340,7 @@ class DialogueMemory:
                 self.project.get("failures", 0)) + 1
         if (int(self.project.get("successes", 0)) >= 3
                 or (int(self.project.get("successes", 0)) >= 2
-                    and float(self.project.get("progress", 0.0)) >= 0.004)):
+                    and float(self.project.get("progress", 0.0)) >= 0.002)):
             done = dict(self.project)
             done["status"] = "completed"
             done["ended"] = datetime.now(timezone.utc).isoformat()
@@ -366,7 +366,7 @@ class DialogueMemory:
         reward = ((before - float(after_tension))
                   / max(1.0, abs(before)))
         goal["reward"] = max(-1.0, min(1.0, reward))
-        goal["success"] = goal["reward"] >= 0.002
+        goal["success"] = goal["reward"] >= 0.001
         goal["action"] = str(action)
         arow = self.action_prior.setdefault(
             str(action), {"n": 0, "success": 0.0})
@@ -459,7 +459,7 @@ class DialogueMemory:
         key = str(text or "")[:80]
         if self.project and self._related_text(
                 self.project.get("text", ""), key):
-            return max(20, int(default))
+            return max(10, int(default))
         n = 0
         wins = 0
         for g in self.goal_history:
@@ -998,6 +998,8 @@ class DialogueMemory:
             _text = obj.goal_phrase(str(obj.active_goal.get("text", "")))
             if _text:
                 obj.active_goal["text"] = _text
+                obj.active_goal["horizon"] = min(
+                    10, int(obj.active_goal.get("horizon", 5) or 5))
             else:
                 obj.active_goal = {}
         obj.goal_history = deque(

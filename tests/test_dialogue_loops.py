@@ -663,7 +663,7 @@ def test_project_created_after_two_theme_successes():
     _settle_goal(mem, "晨跑")
     _settle_goal(mem, "晨跑")
     assert mem.project.get("text") == "晨跑"
-    assert mem.choose_goal_horizon("晨跑") == 20
+    assert mem.choose_goal_horizon("晨跑") == 10
     print("       project created from two successes")
 
 
@@ -737,7 +737,7 @@ def test_tiny_positive_reward_is_not_success():
     mem.active_goal = {"text": "微小改善", "before": 10.0, "horizon": 5,
                        "attempts": 1}
     goal = mem.settle_goal(9.9999, "hold")
-    assert goal["reward"] < 0.002
+    assert goal["reward"] < 0.001
     assert goal["success"] is False
     print("       tiny positive reward rejected")
 
@@ -881,7 +881,7 @@ def test_project_completes_after_two_minimum_successes():
     def weak(text):
         mem.active_goal = {"text": text, "before": 10.0, "horizon": 5,
                            "attempts": 1}
-        return mem.settle_goal(10.0 * (1.0 - 0.0021), "hold")
+        return mem.settle_goal(10.0 * (1.0 - 0.0011), "hold")
 
     weak("晨跑")
     weak("晨跑")
