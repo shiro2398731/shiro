@@ -779,6 +779,14 @@ def test_project_seeded_from_repeated_attempts():
     print("       project seeded from repeated attempts")
 
 
+def test_project_created_after_repeated_failures():
+    mem = DialogueMemory()
+    for _ in range(3):
+        _settle_goal(mem, "晨跑", success=False)
+    assert mem.project.get("text") == "晨跑"
+    print("       project created after repeated failures")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -842,9 +850,10 @@ if __name__ == "__main__":
     test_project_abandoned_after_three_failures()
     test_project_seeded_from_recent_success()
     test_project_seeded_from_repeated_attempts()
+    test_project_created_after_repeated_failures()
     test_project_cooldown_prevents_immediate_rebuild()
     test_self_narrative_is_state_derived()
     test_goal_selection_avoids_last_project_theme()
     test_tiny_positive_reward_is_not_success()
     test_dialogue_memory_persists()
-    print("\n66/66 passed")
+    print("\n69/69 passed")

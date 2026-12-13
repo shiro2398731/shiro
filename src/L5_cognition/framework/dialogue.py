@@ -384,7 +384,7 @@ class DialogueMemory:
         else:
             self.goal_streak = {}
         _project_ended = self._note_project(goal)
-        if (goal["success"] and not self.project and not _project_ended
+        if (not self.project and not _project_ended
                 and int(self.project_cooldown) <= 0
                 and (self._recent_theme_success(
                     str(goal["text"])) >= 2

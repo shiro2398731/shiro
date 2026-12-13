@@ -1256,3 +1256,11 @@ creation no longer requires success: >=3 related attempts in the last 20
 goals create a project. Successes/progress still determine completion.
 Live: project 记住我们的约定 re-created immediately; unit 66/66; full
 152/152 in 302s.
+
+## Projects can start on failure (r249)
+
+After a project is abandoned, the next project was only created on a
+successful goal; success is sparse, so no new project appeared. Creation
+now triggers on any goal settlement once the theme has >=3 attempts in the
+last 20 and cooldown is over. Live: project re-created after a failed goal.
+Unit 69/69; full 152/152.
