@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r258"
+P2_BUILD = "2026-12-11-r260"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -1449,6 +1449,9 @@ def main() -> int:
                     and time.monotonic() - goal_next["t"] >= 30.0):
                 _concerns = cognitive.unresolved_concerns()
                 _goal_text = ""
+                if dialogue_memory.project:
+                    _goal_text = str(
+                        dialogue_memory.project.get("text", ""))
                 if concern_goal_pending["text"]:
                     _goal_text = concern_goal_pending["text"]
                     concern_goal_active["text"] = _goal_text
@@ -1623,14 +1626,15 @@ def main() -> int:
                             "tension": before_state.get("tension_now"),
                         }
                         recall_probe["pending"] = True
-                        outcome_probe.update(
-                            pending=True, text=text,
-                            before=float(before_state.get("tension_now") or 0.0),
-                            remaining=_goal_horizon(text))
                         _goal_seed = dialogue_memory.goal_phrase(text)
                         if (_goal_seed
                                 and dialogue_memory.should_start_goal(
                                     _goal_seed)):
+                            outcome_probe.update(
+                                pending=True, text=text,
+                                before=float(
+                                    before_state.get("tension_now") or 0.0),
+                                remaining=_goal_horizon(_goal_seed))
                             dialogue_memory.start_goal(
                                 _goal_seed,
                                 float(before_state.get("tension_now") or 0.0),

@@ -481,6 +481,9 @@ class DialogueMemory:
         return parts or ([raw.strip()] if raw.strip() else [])
 
     def should_start_goal(self, text: str) -> bool:
+        if self.project:
+            return self._related_text(
+                str(self.project.get("text", "")), text)
         if not self.project_history:
             return True
         last = str(self.project_history[-1].get("text", ""))
@@ -1007,6 +1010,11 @@ class DialogueMemory:
         obj.project_history = deque(
             (data.get("project_history") or [])[-16:], maxlen=16)
         obj.project_cooldown = int(data.get("project_cooldown") or 0)
+        if (obj.active_goal and obj.project
+                and not obj._related_text(
+                    str(obj.project.get("text", "")),
+                    str(obj.active_goal.get("text", "")))):
+            obj.active_goal = {}
         if (obj.active_goal and obj.project_history
                 and obj._related_text(
                     str(obj.project_history[-1].get("text", "")),

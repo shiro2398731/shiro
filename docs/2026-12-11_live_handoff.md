@@ -1281,3 +1281,10 @@ goal related to the last project, and load drops such an active goal.
 Topic seeds are selected by frequency from data/experience/heard.jsonl and
 test/probe/rare tokens are filtered. Live: active goal changed to 晚安呀,
 then a new project text=晚安呀 was created. Unit 78/78; full 152/152 in 305s.
+
+## Active project controls goal theme (r260)
+
+With a project active, goal selection now uses the project text and recall
+wil not start an unrelated goal; load drops an active goal unrelated to the
+active project. Live: project=晚安呀, active=晚安呀 h=20, goals=1.
+Unit 79/79; full 152/152.

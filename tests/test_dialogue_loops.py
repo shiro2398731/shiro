@@ -857,6 +857,14 @@ def test_recall_goal_respects_last_project():
     print("       recall goal respects last project")
 
 
+def test_active_project_controls_goal_theme():
+    mem = DialogueMemory()
+    mem.project = {"text": "晚安呀"}
+    assert mem.should_start_goal("晚安呀") is True
+    assert mem.should_start_goal("妈妈抱抱") is False
+    print("       active project controls goal theme")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -931,6 +939,7 @@ if __name__ == "__main__":
     test_goal_selection_skips_invalid_fragments()
     test_add_topic_filters_and_dedupes()
     test_recall_goal_respects_last_project()
+    test_active_project_controls_goal_theme()
     test_tiny_positive_reward_is_not_success()
     test_dialogue_memory_persists()
-    print("\n78/78 passed")
+    print("\n79/79 passed")
