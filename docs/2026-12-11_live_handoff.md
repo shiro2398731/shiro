@@ -1301,3 +1301,10 @@ Project started events are appended to autobiography.jsonl as type=project
 with an initial zero snapshot. Completed/abandoned events use the final
 project_history row. Live started event for 妈妈抱抱 has goals=0.
 Full 152/152.
+
+## Project abandoned event live (r263)
+
+autobiography.jsonl now has a real abandoned event:
+妈妈抱抱 goals=3 successes=0 failures=3 progress=0.000186.
+The completed branch shares the same writer, but a completed event has not
+yet occurred after this feature. Full suite green.
