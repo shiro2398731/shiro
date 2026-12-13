@@ -1314,3 +1314,10 @@ yet occurred after this feature. Full suite green.
 Goal success floor lowered from 0.5% to 0.2% after reward distribution
 showed 2/32 vs 10/32 qualifying; tiny 1e-4 improvements still fail.
 Project completion floor remains 0.01. Unit 80/80; full 152/152.
+
+## Duplicate-instance stall (r264)
+
+P2 stopped updating status shortly after boot while two python processes
+existed. Cleaning both and the stale p2.lock restored progress: active=
+记住我们的约定, project goals=1. This is an operational stale-instance issue,
+not yet a code fix.
