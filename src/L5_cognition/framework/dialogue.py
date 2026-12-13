@@ -283,23 +283,29 @@ class DialogueMemory:
                 count += 1
         return count
 
-    def ensure_project_from_recent(self) -> bool:
-        """Create a project from recent repeated success, once.
+    def _recent_theme_attempts(self, text: str, window: int = 20) -> int:
+        count = 0
+        for g in list(self.goal_history)[-int(window):]:
+            if self._related_text(str(g.get("text", "")), text):
+                count += 1
+        return count
 
-        Goal progress still only counts outcomes after the project exists.
+    def ensure_project_from_recent(self) -> bool:
+        """Create a project from repeated pursuit of one theme.
+
+        Successes are not required: a project is something she keeps doing.
         """
         if self.project:
             return False
         recent = list(self.goal_history)[-20:]
-        wins = [g for g in recent
-                if g.get("success") and g.get("text")]
-        if len(wins) < 2:
+        if not recent:
             return False
-        latest = wins[-1]
-        if self._recent_theme_success(str(latest.get("text", ""))) < 2:
+        latest = recent[-1]
+        text = str(latest.get("text", ""))
+        if self._recent_theme_attempts(text) < 3:
             return False
         self.project = {
-            "text": str(latest.get("text")),
+            "text": text,
             "created": datetime.now(timezone.utc).isoformat(),
             "goals": 0,
             "successes": 0,
@@ -380,8 +386,10 @@ class DialogueMemory:
         _project_ended = self._note_project(goal)
         if (goal["success"] and not self.project and not _project_ended
                 and int(self.project_cooldown) <= 0
-                and self._recent_theme_success(
-                    str(goal["text"])) >= 2):
+                and (self._recent_theme_success(
+                    str(goal["text"])) >= 2
+                     or self._recent_theme_attempts(
+                         str(goal["text"])) >= 3)):
             self.project = {
                 "text": str(goal["text"]),
                 "created": datetime.now(timezone.utc).isoformat(),

@@ -1248,3 +1248,11 @@ no new project yet.
 Recent-success window for project creation was 5 goals, too narrow amid
 low success rate; now 20. After 47 min with no new project, restart
 immediately seeded a project: 记住我们的约定 goals=0. Full 152/152.
+
+## Project = repeated pursuit (r248)
+
+After 3 h with goal_total 849->1040 and zero new projects, project
+creation no longer requires success: >=3 related attempts in the last 20
+goals create a project. Successes/progress still determine completion.
+Live: project 记住我们的约定 re-created immediately; unit 66/66; full
+152/152 in 302s.
