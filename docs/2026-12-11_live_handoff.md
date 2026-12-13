@@ -1356,3 +1356,10 @@ the real interpreter, not two P2 instances (keeper.py documents this). A
 PowerShell-based restart tool was tried and removed: DSH sandbox blocks its
 captured child process. Direct start with a cleared p2.lock works; full
 152/152.
+
+## Lock wait on second instance (r270)
+
+P2 now retries the single-instance lock for up to 8 s, letting a
+restarting process hand over cleanly instead of failing instantly. Live:
+a second instance waited 8.3 s and exited with another instance holds;
+primary P2 remained healthy. Full 152/152.

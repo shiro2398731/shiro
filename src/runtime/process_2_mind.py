@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r269"
+P2_BUILD = "2026-12-11-r270"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -244,30 +244,38 @@ class L5Runner:
 _P2_LOCK = None
 
 
-def _acquire_instance_lock():
-    """Windows single-instance lock; second P2 exits instead of double-writing."""
+def _acquire_instance_lock(wait_s: float = 0.0):
+    """Windows single-instance lock; second P2 exits instead of double-writing.
+
+    A short wait lets a supervised/restarting P2 hand over the lock cleanly.
+    """
     global _P2_LOCK
     path = Path("data/state/p2.lock")
     path.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        fh = open(path, "a+", encoding="utf-8")
-        fh.seek(0, 2)
-        if fh.tell() == 0:
-            fh.write("0")
-            fh.flush()
-        fh.seek(0)
+    deadline = time.monotonic() + max(0.0, float(wait_s))
+    while True:
         try:
-            import msvcrt
-            msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
-        except ImportError:
-            import fcntl
-            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
-        try:
-            fh.close()
-        except Exception:  # noqa: BLE001
-            pass
-        return None
+            fh = open(path, "a+", encoding="utf-8")
+            fh.seek(0, 2)
+            if fh.tell() == 0:
+                fh.write("0")
+                fh.flush()
+            fh.seek(0)
+            try:
+                import msvcrt
+                msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+            except ImportError:
+                import fcntl
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            break
+        except OSError:
+            try:
+                fh.close()
+            except Exception:  # noqa: BLE001
+                pass
+            if time.monotonic() >= deadline:
+                return None
+            time.sleep(0.5)
     fh.seek(0)
     fh.truncate()
     fh.write(str(_os.getpid()))
@@ -334,7 +342,7 @@ def main() -> int:
         _sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     except AttributeError:
         pass
-    if _acquire_instance_lock() is None:
+    if _acquire_instance_lock(wait_s=8.0) is None:
         print("[P2] another instance holds p2.lock; exiting", flush=True)
         return 0
     log_dir = Path("data/logs")
