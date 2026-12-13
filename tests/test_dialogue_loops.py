@@ -751,6 +751,22 @@ def test_goal_selection_avoids_last_project_theme():
     print("       goal selection avoids last project theme")
 
 
+def test_project_cooldown_prevents_immediate_rebuild():
+    mem = DialogueMemory()
+    _settle_goal(mem, "晨跑")
+    _settle_goal(mem, "晨跑")
+    _settle_goal(mem, "晨跑")
+    _settle_goal(mem, "晨跑")
+    assert mem.project == {}
+    assert mem.project_cooldown == 2
+    for _ in range(2):
+        _settle_goal(mem, "晨跑")
+        assert mem.project == {}
+    _settle_goal(mem, "晨跑")
+    assert mem.project.get("text") == "晨跑"
+    print("       project cooldown prevents immediate rebuild")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -813,8 +829,9 @@ if __name__ == "__main__":
     test_project_completes_after_three_weak_successes()
     test_project_abandoned_after_three_failures()
     test_project_seeded_from_recent_success()
+    test_project_cooldown_prevents_immediate_rebuild()
     test_self_narrative_is_state_derived()
     test_goal_selection_avoids_last_project_theme()
     test_tiny_positive_reward_is_not_success()
     test_dialogue_memory_persists()
-    print("\n64/64 passed")
+    print("\n65/65 passed")

@@ -1233,3 +1233,12 @@ and goals=3 successes=2 failures=1 progress=0.0236 (02:48). Utterances
 include 我在把记住我们的约定做成 and 我把记住我们的约定做完了.
 New: last completed/abandoned project theme gets -1.5 selection penalty,
 so the next project can diversify. Full 152/152 in 303s.
+
+## Project creation cooldown (r246)
+
+After 3 h goal_total rose 555->814 but project_history stayed 16: the
+"streak exactly 2" creation gate was too narrow. Creation now uses recent
+5-goal success >=2 with a 2-goal cooldown after a project ends. Also fixed
+the cooldown decrement that only blocked one goal instead of two. Unit
+65/65; full 152/152 in 303s. Live at 90 s: cooldown=2, recent success=1,
+no new project yet.

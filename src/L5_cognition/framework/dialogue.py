@@ -105,6 +105,7 @@ class DialogueMemory:
     goal_streak: dict = field(default_factory=dict)
     project: dict = field(default_factory=dict)
     project_history: deque = field(default_factory=lambda: deque(maxlen=16))
+    project_cooldown: int = 0
     action_prior: dict = field(default_factory=dict)
     respect_suite_lock: bool = False
     defer_consolidation: bool = False
@@ -331,6 +332,7 @@ class DialogueMemory:
             done["ended"] = datetime.now(timezone.utc).isoformat()
             self.project_history.append(done)
             self.project = {}
+            self.project_cooldown = 2
             return True
         if int(self.project.get("failures", 0)) >= 3:
             done = dict(self.project)
@@ -338,6 +340,7 @@ class DialogueMemory:
             done["ended"] = datetime.now(timezone.utc).isoformat()
             self.project_history.append(done)
             self.project = {}
+            self.project_cooldown = 2
             return True
         return False
 
@@ -376,7 +379,7 @@ class DialogueMemory:
             self.goal_streak = {}
         _project_ended = self._note_project(goal)
         if (goal["success"] and not self.project and not _project_ended
-                and int(self.goal_streak.get("count", 0)) == 2
+                and int(self.project_cooldown) <= 0
                 and self._recent_theme_success(
                     str(goal["text"])) >= 2):
             self.project = {
@@ -387,6 +390,8 @@ class DialogueMemory:
                 "failures": 0,
                 "progress": 0.0,
             }
+        if not _project_ended and self.project_cooldown > 0:
+            self.project_cooldown = int(self.project_cooldown) - 1
         if goal["success"] or int(goal.get("attempts", 1)) >= 3:
             self.active_goal = {}
         else:
@@ -912,6 +917,7 @@ class DialogueMemory:
                 "goal_streak": dict(self.goal_streak),
                 "project": dict(self.project),
                 "project_history": list(self.project_history),
+                "project_cooldown": int(self.project_cooldown),
                 "action_prior": dict(self.action_prior)}
 
     @classmethod
@@ -949,6 +955,7 @@ class DialogueMemory:
         obj.project = dict(data.get("project") or {})
         obj.project_history = deque(
             (data.get("project_history") or [])[-16:], maxlen=16)
+        obj.project_cooldown = int(data.get("project_cooldown") or 0)
         obj.action_prior = dict(data.get("action_prior") or {})
         return obj
 
