@@ -1341,3 +1341,10 @@ was stale code, so project ended without an autobiography event. Killed the
 whole matching process set (parent 26108/child 32740), removed lock, and
 started one fresh r267 instance. Live: project re-created, active h=10,
 spontaneous 早点睡, errors=0. Full 152/152.
+
+## Project completion by net progress (r268)
+
+A project now completes when it has at least 2 goals and cumulative
+progress >= 0.002, even if successes < 2; 3 successes still completes.
+This admits projects with one real success plus positive partials instead
+of abandoning them on the third failure. Unit 82/82; full 152/152.

@@ -339,7 +339,7 @@ class DialogueMemory:
             self.project["failures"] = int(
                 self.project.get("failures", 0)) + 1
         if (int(self.project.get("successes", 0)) >= 3
-                or (int(self.project.get("successes", 0)) >= 2
+                or (int(self.project.get("goals", 0)) >= 2
                     and float(self.project.get("progress", 0.0)) >= 0.002)):
             done = dict(self.project)
             done["status"] = "completed"

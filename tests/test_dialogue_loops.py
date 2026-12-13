@@ -892,6 +892,19 @@ def test_project_completes_after_two_minimum_successes():
     print("       project completes after two minimum successes")
 
 
+def test_project_completes_on_net_progress():
+    mem = DialogueMemory()
+    _settle_goal(mem, "晨跑")
+    _settle_goal(mem, "晨跑")
+    _settle_goal(mem, "晨跑")
+    mem.active_goal = {"text": "晨跑", "before": 10.0, "horizon": 5,
+                       "attempts": 1}
+    mem.settle_goal(9.9999, "hold")
+    assert mem.project == {}
+    assert mem.project_history[-1]["status"] == "completed"
+    print("       project completes on net progress")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -953,6 +966,7 @@ if __name__ == "__main__":
     test_project_completes_after_two_strong_successes()
     test_project_completes_after_two_weak_successes()
     test_project_completes_after_two_minimum_successes()
+    test_project_completes_on_net_progress()
     test_project_abandoned_after_three_failures()
     test_project_seeded_from_recent_success()
     test_project_seeded_from_repeated_attempts()
@@ -969,7 +983,8 @@ if __name__ == "__main__":
     test_recall_goal_respects_last_project()
     test_active_project_controls_goal_theme()
     test_project_completes_after_two_minimum_successes()
+    test_project_completes_on_net_progress()
     test_tiny_positive_reward_is_not_success()
     test_small_real_improvement_is_success()
     test_dialogue_memory_persists()
-    print("\n81/81 passed")
+    print("\n82/82 passed")
