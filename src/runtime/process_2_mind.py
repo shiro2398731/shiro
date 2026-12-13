@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r268"
+P2_BUILD = "2026-12-11-r269"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -1537,24 +1537,35 @@ def main() -> int:
                     )
                     if _pkey != project_milestone["key"]:
                         _previous_key = project_milestone["key"]
-                        _pnarr = ""
-                        if dialogue_memory.project:
+                        _prev_text = (_previous_key[0]
+                                      if isinstance(_previous_key, tuple)
+                                      else "")
+                        _prev_hist = (_previous_key[1]
+                                      if isinstance(_previous_key, tuple)
+                                      else 0)
+                        _ended = None
+                        if len(dialogue_memory.project_history) > _prev_hist:
+                            _ended = dialogue_memory.project_history[-1]
+                            _write_project_event(
+                                str(_ended.get("status", "ended")))
+                        _started = bool(dialogue_memory.project) and (
+                            str(dialogue_memory.project.get("text", ""))
+                            != _prev_text
+                            or len(dialogue_memory.project_history) > _prev_hist)
+                        if _started:
                             _write_project_event("started")
+                        _pnarr = ""
+                        if _ended is not None:
+                            _ptext = str(_ended.get("text", ""))
+                            if _ended.get("status") == "completed":
+                                _pnarr = f"我把{_ptext}做完了"
+                            else:
+                                _pnarr = f"我放弃了{_ptext}"
+                        elif _started:
                             _pnarr = (
                                 "我在把"
                                 + str(dialogue_memory.project.get("text", ""))
                                 + "做成")
-                        elif (len(dialogue_memory.project_history)
-                              > (_previous_key[1] if isinstance(
-                                  _previous_key, tuple) else 0)):
-                            _lastp = dialogue_memory.project_history[-1]
-                            _write_project_event(
-                                str(_lastp.get("status", "ended")))
-                            _ptext = str(_lastp.get("text", ""))
-                            if _lastp.get("status") == "completed":
-                                _pnarr = f"我把{_ptext}做完了"
-                            else:
-                                _pnarr = f"我放弃了{_ptext}"
                         if _pnarr:
                             _publish_self_narrative(_pnarr)
                             print("[P2] project narrative: "
