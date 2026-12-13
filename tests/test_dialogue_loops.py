@@ -875,6 +875,23 @@ def test_active_project_controls_goal_theme():
     print("       active project controls goal theme")
 
 
+def test_project_completes_after_two_minimum_successes():
+    mem = DialogueMemory()
+
+    def weak(text):
+        mem.active_goal = {"text": text, "before": 10.0, "horizon": 5,
+                           "attempts": 1}
+        return mem.settle_goal(10.0 * (1.0 - 0.0021), "hold")
+
+    weak("晨跑")
+    weak("晨跑")
+    weak("晨跑")
+    weak("晨跑")
+    assert mem.project == {}
+    assert mem.project_history[-1]["successes"] == 2
+    print("       project completes after two minimum successes")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -935,6 +952,7 @@ if __name__ == "__main__":
     test_project_created_after_two_theme_successes()
     test_project_completes_after_two_strong_successes()
     test_project_completes_after_two_weak_successes()
+    test_project_completes_after_two_minimum_successes()
     test_project_abandoned_after_three_failures()
     test_project_seeded_from_recent_success()
     test_project_seeded_from_repeated_attempts()
@@ -950,7 +968,8 @@ if __name__ == "__main__":
     test_add_topic_filters_and_dedupes()
     test_recall_goal_respects_last_project()
     test_active_project_controls_goal_theme()
+    test_project_completes_after_two_minimum_successes()
     test_tiny_positive_reward_is_not_success()
     test_small_real_improvement_is_success()
     test_dialogue_memory_persists()
-    print("\n80/80 passed")
+    print("\n81/81 passed")

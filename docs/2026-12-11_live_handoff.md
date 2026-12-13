@@ -1321,3 +1321,9 @@ P2 stopped updating status shortly after boot while two python processes
 existed. Cleaning both and the stale p2.lock restored progress: active=
 记住我们的约定, project goals=1. This is an operational stale-instance issue,
 not yet a code fix.
+
+## Project completion aligned to 0.2% success floor (r265)
+
+Two minimum successes (0.002 each) now meet the project progress floor
+0.004, so a two-success project can complete at the realistic floor.
+Unit 81/81; full 152/152.

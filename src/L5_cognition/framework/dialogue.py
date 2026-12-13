@@ -340,7 +340,7 @@ class DialogueMemory:
                 self.project.get("failures", 0)) + 1
         if (int(self.project.get("successes", 0)) >= 3
                 or (int(self.project.get("successes", 0)) >= 2
-                    and float(self.project.get("progress", 0.0)) >= 0.01)):
+                    and float(self.project.get("progress", 0.0)) >= 0.004)):
             done = dict(self.project)
             done["status"] = "completed"
             done["ended"] = datetime.now(timezone.utc).isoformat()
