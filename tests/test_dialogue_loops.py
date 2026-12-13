@@ -742,6 +742,15 @@ def test_tiny_positive_reward_is_not_success():
     print("       tiny positive reward rejected")
 
 
+def test_goal_selection_avoids_last_project_theme():
+    mem = DialogueMemory()
+    mem.anchor("晨跑计划", "heard")
+    mem.anchor("海边散步", "heard")
+    mem.project_history.append({"text": "晨跑", "status": "completed"})
+    assert mem.select_goal_text(explore=0.0) == "海边散步"
+    print("       goal selection avoids last project theme")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -805,6 +814,7 @@ if __name__ == "__main__":
     test_project_abandoned_after_three_failures()
     test_project_seeded_from_recent_success()
     test_self_narrative_is_state_derived()
+    test_goal_selection_avoids_last_project_theme()
     test_tiny_positive_reward_is_not_success()
     test_dialogue_memory_persists()
-    print("\n63/63 passed")
+    print("\n64/64 passed")

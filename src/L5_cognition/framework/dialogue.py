@@ -488,8 +488,15 @@ class DialogueMemory:
             if self.project and self._related_text(
                     self.project.get("text", ""), text):
                 project_bonus = 1.0
+            stale_penalty = 0.0
+            if self.project_history:
+                _last_project = str(
+                    self.project_history[-1].get("text", ""))
+                if self._related_text(_last_project, text):
+                    stale_penalty = 1.5
             score = (float(row.get("salience", 0) or 0)
-                     + 2.0 * rate + 0.5 * related + project_bonus)
+                     + 2.0 * rate + 0.5 * related
+                     + project_bonus - stale_penalty)
             pool.append((score, text))
         if not pool:
             pool = [(float(row.get("salience", 0) or 0),

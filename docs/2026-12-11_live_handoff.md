@@ -1224,3 +1224,12 @@ requires 3 successes OR (>=2 successes and accumulated project progress
 >=0.02). Project creation still requires streak exactly 2, so completing
 does not immediately recreate a project. Unit 63/63; full 152/152 in 290s.
 Live is between projects at the moment.
+
+## Overnight project evidence + diversity (r245)
+
+9h49m run: goal_total 230->555, project_history 16: 2 completed, 14
+abandoned. Completed projects: goals=4 successes=3 failures=1 (21:04)
+and goals=3 successes=2 failures=1 progress=0.0236 (02:48). Utterances
+include 我在把记住我们的约定做成 and 我把记住我们的约定做完了.
+New: last completed/abandoned project theme gets -1.5 selection penalty,
+so the next project can diversify. Full 152/152 in 303s.
