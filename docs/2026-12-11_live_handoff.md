@@ -1348,3 +1348,11 @@ A project now completes when it has at least 2 goals and cumulative
 progress >= 0.002, even if successes < 2; 3 successes still completes.
 This admits projects with one real success plus positive partials instead
 of abandoning them on the third failure. Unit 82/82; full 152/152.
+
+## Launcher pair clarification (r269)
+
+The two python processes with process_2_mind are the venv launcher plus
+the real interpreter, not two P2 instances (keeper.py documents this). A
+PowerShell-based restart tool was tried and removed: DSH sandbox blocks its
+captured child process. Direct start with a cleared p2.lock works; full
+152/152.
