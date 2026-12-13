@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r261"
+P2_BUILD = "2026-12-11-r263"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -892,6 +892,30 @@ def main() -> int:
 
     _autobiography = Path("data/state/autobiography.jsonl")
 
+    def _write_project_event(event: str) -> None:
+        _row = {
+            "t": datetime.now(timezone.utc).isoformat(),
+            "type": "project",
+            "event": str(event),
+        }
+        if event == "started":
+            _row.update({
+                "text": str(dialogue_memory.project.get("text", "")),
+                "created": str(dialogue_memory.project.get("created", "")),
+                "goals": 0,
+                "successes": 0,
+                "failures": 0,
+                "progress": 0.0,
+            })
+        elif dialogue_memory.project_history:
+            _row.update(dialogue_memory.project_history[-1])
+        try:
+            _autobiography.parent.mkdir(parents=True, exist_ok=True)
+            with _autobiography.open("a", encoding="utf-8") as _f:
+                _f.write(json.dumps(_row, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
+
     def _write_autobiography() -> None:
         total = int(dialogue_memory.goal_total)
         chapter = total // 10
@@ -1512,14 +1536,20 @@ def main() -> int:
                         len(dialogue_memory.project_history),
                     )
                     if _pkey != project_milestone["key"]:
+                        _previous_key = project_milestone["key"]
                         _pnarr = ""
                         if dialogue_memory.project:
+                            _write_project_event("started")
                             _pnarr = (
                                 "我在把"
                                 + str(dialogue_memory.project.get("text", ""))
                                 + "做成")
-                        elif dialogue_memory.project_history:
+                        elif (len(dialogue_memory.project_history)
+                              > (_previous_key[1] if isinstance(
+                                  _previous_key, tuple) else 0)):
                             _lastp = dialogue_memory.project_history[-1]
+                            _write_project_event(
+                                str(_lastp.get("status", "ended")))
                             _ptext = str(_lastp.get("text", ""))
                             if _lastp.get("status") == "completed":
                                 _pnarr = f"我把{_ptext}做完了"

@@ -1294,3 +1294,10 @@ Unit 79/79; full 152/152.
 Project completion progress threshold lowered from 0.02 to 0.01, matching
 two successes at the 0.005 success floor. A two-success project now
 completes even with weak successes. Unit 79/79; full 152/152.
+
+## Project events in autobiography (r263)
+
+Project started events are appended to autobiography.jsonl as type=project
+with an initial zero snapshot. Completed/abandoned events use the final
+project_history row. Live started event for 妈妈抱抱 has goals=0.
+Full 152/152.
