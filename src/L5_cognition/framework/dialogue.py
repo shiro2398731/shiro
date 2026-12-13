@@ -366,7 +366,7 @@ class DialogueMemory:
         reward = ((before - float(after_tension))
                   / max(1.0, abs(before)))
         goal["reward"] = max(-1.0, min(1.0, reward))
-        goal["success"] = goal["reward"] >= 0.005
+        goal["success"] = goal["reward"] >= 0.002
         goal["action"] = str(action)
         arow = self.action_prior.setdefault(
             str(action), {"n": 0, "success": 0.0})

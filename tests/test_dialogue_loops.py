@@ -737,9 +737,19 @@ def test_tiny_positive_reward_is_not_success():
     mem.active_goal = {"text": "微小改善", "before": 10.0, "horizon": 5,
                        "attempts": 1}
     goal = mem.settle_goal(9.9999, "hold")
-    assert goal["reward"] < 0.005
+    assert goal["reward"] < 0.002
     assert goal["success"] is False
     print("       tiny positive reward rejected")
+
+
+def test_small_real_improvement_is_success():
+    mem = DialogueMemory()
+    mem.active_goal = {"text": "小改善", "before": 10.0, "horizon": 5,
+                       "attempts": 1}
+    goal = mem.settle_goal(9.97, "hold")
+    assert abs(goal["reward"] - 0.003) < 1e-9
+    assert goal["success"] is True
+    print("       small real improvement accepted")
 
 
 def test_goal_selection_avoids_last_project_theme():
@@ -941,5 +951,6 @@ if __name__ == "__main__":
     test_recall_goal_respects_last_project()
     test_active_project_controls_goal_theme()
     test_tiny_positive_reward_is_not_success()
+    test_small_real_improvement_is_success()
     test_dialogue_memory_persists()
-    print("\n79/79 passed")
+    print("\n80/80 passed")

@@ -1308,3 +1308,9 @@ autobiography.jsonl now has a real abandoned event:
 妈妈抱抱 goals=3 successes=0 failures=3 progress=0.000186.
 The completed branch shares the same writer, but a completed event has not
 yet occurred after this feature. Full suite green.
+
+## Success threshold 0.2% (r264)
+
+Goal success floor lowered from 0.5% to 0.2% after reward distribution
+showed 2/32 vs 10/32 qualifying; tiny 1e-4 improvements still fail.
+Project completion floor remains 0.01. Unit 80/80; full 152/152.
