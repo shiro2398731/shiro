@@ -275,7 +275,7 @@ class DialogueMemory:
         sx, sy = set(x), set(y)
         return len(sx & sy) / max(1, len(sx | sy)) >= 0.5
 
-    def _recent_theme_success(self, text: str, window: int = 5) -> int:
+    def _recent_theme_success(self, text: str, window: int = 20) -> int:
         count = 0
         for g in list(self.goal_history)[-int(window):]:
             if (g.get("success")
@@ -290,7 +290,7 @@ class DialogueMemory:
         """
         if self.project:
             return False
-        recent = list(self.goal_history)[-5:]
+        recent = list(self.goal_history)[-20:]
         wins = [g for g in recent
                 if g.get("success") and g.get("text")]
         if len(wins) < 2:

@@ -1242,3 +1242,9 @@ After 3 h goal_total rose 555->814 but project_history stayed 16: the
 the cooldown decrement that only blocked one goal instead of two. Unit
 65/65; full 152/152 in 303s. Live at 90 s: cooldown=2, recent success=1,
 no new project yet.
+
+## Project creation window 20 (r247)
+
+Recent-success window for project creation was 5 goals, too narrow amid
+low success rate; now 20. After 47 min with no new project, restart
+immediately seeded a project: 记住我们的约定 goals=0. Full 152/152.
