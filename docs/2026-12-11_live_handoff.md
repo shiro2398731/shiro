@@ -1529,3 +1529,36 @@ source memory, selection 记住约定. Audit tests 3/3; full 155/155.
 select_goal_text scans all anchors/consolidated plus only the last 512
 turns instead of the full 11k-turn history, cutting repeated goal-scan
 work. Live selection pool remains valid. Full 155/155.
+
+## Live snapshot 2026-12-14 17:29:46
+
+```json
+{
+  "ok": true,
+  "age_s": 1.1,
+  "max_age_s": 90.0,
+  "reason": "",
+  "build": "2026-12-11-r292",
+  "project": "",
+  "gate": "no_allowed_source",
+  "blocked": "",
+  "active": "早点记住",
+  "source": "memory",
+  "goal_total": 1890,
+  "errors": 0
+}
+{
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "project": "",
+  "project_source": "",
+  "gate_reason": "no_allowed_source",
+  "active_source": "memory",
+  "goal_blocked": "",
+  "goal_selection": "早点记住"
+}
+```
+window=32 sources={'recall': 24, 'memory': 8}
+allowed=0 memory=8 recall=24 unknown=0
+ready_projects=0
