@@ -630,6 +630,13 @@ class DialogueMemory:
             count += 1
         return count
 
+    def scrub_presets(self, text: str) -> str:
+        parts = [p.strip() for p in str(text or "").split(" / ") if p.strip()]
+        kept = [p for p in parts
+                if p not in self.preset_themes
+                and not p.startswith(("我在把", "我正在", "我把", "我刚"))]
+        return " / ".join(kept)
+
     def recombine(self, avoid: str | tuple = "") -> str:
         """Recombine fragments from two remembered texts (no LLM).
 
@@ -669,6 +676,7 @@ class DialogueMemory:
                 if token not in merged:
                     merged.append(token)
             candidate = clean_candidate("".join(merged), min_tokens=2) or ""
+            candidate = self.scrub_presets(candidate)
             if candidate and not any(
                     b and (b in candidate or candidate in b)
                     for b in banned):

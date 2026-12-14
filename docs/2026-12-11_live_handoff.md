@@ -1418,3 +1418,10 @@ tools/goal_sources.py reports last-50 goal provenance, allowed vs
 memory/recall/unknown counts, and themes ready for a project. Live: 32
 goals in window, 31 unknown legacy, 1 recall, 0 allowed, 0 ready; project
 stays empty by design. Provenance tests 1/1; full 152/152.
+
+## Scrub preset words from expression (r279)
+
+recombine output is scrubbed: preset themes and self-narrative segments
+are removed before output. Legacy preset words are seeded into the
+blacklist explicitly. Projects remain sourced-only: live project empty,
+active goal memory. Full 152/152.

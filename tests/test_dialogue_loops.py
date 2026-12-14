@@ -963,6 +963,14 @@ def test_memory_goals_cannot_seed_project():
     print("       memory goals cannot seed project")
 
 
+def test_scrub_presets_from_output():
+    mem = DialogueMemory()
+    mem.preset_themes = ["晚安呀", "早点睡"]
+    assert mem.scrub_presets("晚安呀 / 早点睡 / 喝点水") == "喝点水"
+    assert mem.scrub_presets("晚安呀") == ""
+    print("       preset words scrubbed from output")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -1049,7 +1057,8 @@ if __name__ == "__main__":
     test_project_records_stages()
     test_preset_theme_cannot_seed_project()
     test_memory_goals_cannot_seed_project()
+    test_scrub_presets_from_output()
     test_tiny_positive_reward_is_not_success()
     test_small_real_improvement_is_success()
     test_dialogue_memory_persists()
-    print("\n85/85 passed")
+    print("\ndialogue tests passed")
