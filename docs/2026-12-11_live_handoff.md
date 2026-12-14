@@ -1603,3 +1603,9 @@ window=32 sources={'recall': 18, 'memory': 14}
 allowed=0 memory=14 recall=18 unknown=0
 ready_projects=0
 
+
+## Persist gate/selection diagnostics (r294)
+
+to_dict wrote project_gate but from_dict never read it; goal_selection_diag
+was not serialized at all. Both are now round-tripped and covered by a
+save/load test. Full 155/155.

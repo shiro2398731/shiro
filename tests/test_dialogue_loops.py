@@ -1020,6 +1020,21 @@ def test_goal_source_rows_bounded():
     print("       goal source scan bounded")
 
 
+def test_gate_and_selection_persist():
+    import tempfile
+    from pathlib import Path
+    mem = DialogueMemory()
+    mem.project_gate = {"reason": "no_allowed_source"}
+    mem.goal_selection_diag = {"chosen": "晨跑", "pool": 1}
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "dialogue.json"
+        mem.save(path)
+        loaded = DialogueMemory.load(path)
+    assert loaded.project_gate == {"reason": "no_allowed_source"}
+    assert loaded.goal_selection_diag["chosen"] == "晨跑"
+    print("       gate and selection persist")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -1112,6 +1127,7 @@ if __name__ == "__main__":
     test_retry_preserves_goal_source()
     test_project_gate_reports_rejection()
     test_preset_themes_persist()
+    test_gate_and_selection_persist()
     test_tiny_positive_reward_is_not_success()
     test_small_real_improvement_is_success()
     test_dialogue_memory_persists()

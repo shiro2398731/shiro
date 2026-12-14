@@ -1070,6 +1070,7 @@ class DialogueMemory:
                 "project_history": list(self.project_history),
                 "project_cooldown": int(self.project_cooldown),
                 "project_gate": dict(self.project_gate),
+                "goal_selection_diag": dict(self.goal_selection_diag),
                 "preset_themes": list(self.preset_themes),
                 "action_prior": dict(self.action_prior)}
 
@@ -1112,6 +1113,9 @@ class DialogueMemory:
             (data.get("project_history") or [])[-16:], maxlen=16)
         obj.project_cooldown = int(data.get("project_cooldown") or 0)
         obj.preset_themes = list(data.get("preset_themes") or [])
+        obj.project_gate = dict(data.get("project_gate") or {})
+        obj.goal_selection_diag = dict(
+            data.get("goal_selection_diag") or {})
         if (obj.active_goal and not obj.active_goal.get("source")):
             obj.active_goal = {}
         if (obj.project and not obj.project.get("source")):
