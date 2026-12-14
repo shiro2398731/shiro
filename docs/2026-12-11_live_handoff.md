@@ -2173,3 +2173,8 @@ injected. Full suite passed.
 Goal source priority is now project(self) > input > concern > memory.
 Previously a pending concern could overwrite a queued mom input. Full
 suite passed. No fake live input injected.
+
+## Bridge read test (r297)
+
+_read_input_bridge is factored out and tested with a temp file: read,
+consume, empty on second call. Live queue untouched. Full suite passed.

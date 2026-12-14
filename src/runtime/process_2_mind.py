@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r296"
+P2_BUILD = "2026-12-11-r297"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -242,6 +242,19 @@ class L5Runner:
 
 
 _P2_LOCK = None
+
+
+def _read_input_bridge(path: Path | None = None) -> str:
+    """Read and consume one local mom-input phrase, if present."""
+    bridge = path or Path("data/state/input_from_mom.txt")
+    if not bridge.exists():
+        return ""
+    try:
+        text = bridge.read_text(encoding="utf-8").strip()
+        bridge.unlink(missing_ok=True)
+    except OSError:
+        return ""
+    return text
 
 
 def _reload_requested(current_build: str) -> bool:
@@ -1342,20 +1355,14 @@ def main() -> int:
                 except Exception:  # noqa: BLE001
                     pass
                 raise SystemExit(0)
-            _bridge = Path("data/state/input_from_mom.txt")
-            if _bridge.exists():
-                try:
-                    _bridge_text = _bridge.read_text(
-                        encoding="utf-8").strip()
-                    _bridge.unlink(missing_ok=True)
-                    _bridge_phrase = dialogue_memory.goal_phrase(_bridge_text)
-                    if _bridge_phrase:
-                        input_goal_pending["text"] = _bridge_phrase
-                        status["input_bridge_last"] = _bridge_phrase
-                        print(f"[P2] input bridge queued: {_bridge_phrase!r}",
-                              flush=True)
-                except OSError:
-                    pass
+            _bridge_text = _read_input_bridge()
+            if _bridge_text:
+                _bridge_phrase = dialogue_memory.goal_phrase(_bridge_text)
+                if _bridge_phrase:
+                    input_goal_pending["text"] = _bridge_phrase
+                    status["input_bridge_last"] = _bridge_phrase
+                    print(f"[P2] input bridge queued: {_bridge_phrase!r}",
+                          flush=True)
             if CONTINUOUS:
                 got = False
                 # 2026-11-17：她一直在走。不等事件，每步之后由她自己的状态决定停多久。
