@@ -1,9 +1,9 @@
 # 小灯项目系统 · 晚间运行报告
 
-- 生成时间：2026-12-14 18:05:23
+- 生成时间：2026-12-14 22:06:41
 - build：2026-12-11-r294
-- P2 健康：ok（状态年龄 2.0s）
-- active：'记住约定'（source=memory）
+- P2 健康：ok（状态年龄 2.2s）
+- active：''（source=无）
 - project：空
 - 项目门禁：no_allowed_source
 - 目标阻塞：无
@@ -19,20 +19,20 @@
 
 ## Soak
 
-- ticks 24
-- 真实 health 失败 0
+- ticks 244
+- 真实 health 失败 2
 - 未知维护失败 5
-- 维护 tick 9
+- 维护 tick 211
 - audit 失败 0
 - 项目出现 tick 0
-- 来源 {'': 14, 'memory': 10}
-- 最大目标空闲 25.6s
+- 来源 {'': 50, 'memory': 194}
+- 最大目标空闲 44.9s
 
 ## 一致性
 
 - audit ok：True
 - errors：[]
-- warnings：[]
+- warnings：['no active goal']
 
 ## 边界
 

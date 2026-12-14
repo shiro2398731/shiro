@@ -2116,3 +2116,47 @@ Full suite 160/160 passed; P2 restarted; project empty.
 
 Full suite 160/160 passed; P2 restarted; project empty.
 
+
+## 22:00 final acceptance
+
+{
+  "ok": true,
+  "checks": {
+    "p2_healthy": true,
+    "audit_ok": true,
+    "no_real_health_failures": true,
+    "no_project_ticks": true,
+    "soak_fresh": true
+  },
+  "soak_window_minutes": 90,
+  "health": {
+    "ok": true,
+    "age_s": 2.1,
+    "max_age_s": 90.0,
+    "reason": "",
+    "build": "2026-12-11-r294",
+    "project": "",
+    "gate": "no_allowed_source",
+    "blocked": "",
+    "active": "",
+    "source": ""
+  },
+  "soak": {
+    "ticks": 69,
+    "health_failures": 42,
+    "health_failures_real": 0,
+    "health_failures_unknown": 0,
+    "maintenance_ticks": 67,
+    "audit_failures": 0,
+    "project_ticks": 0,
+    "sources": {
+      "memory": 49,
+      "": 20
+    },
+    "max_goal_idle_s": 24.8,
+    "first_t": 1797251836.8790078,
+    "last_t": 1797257176.3508282,
+    "stale": false
+  }
+}
+

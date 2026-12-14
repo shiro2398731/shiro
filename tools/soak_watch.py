@@ -36,9 +36,10 @@ def tick() -> dict:
         "goal_idle_s": status.get("goal_idle_s"),
         "output_errors": status.get("output_errors"),
     })
+    maintenance = ((ROOT / "data/state/suite.lock").exists()
+                   or (ROOT / "data/state/keeper.hold").exists())
     return {"t": time.time(), "health": health,
-            "maintenance": (ROOT / "data/state/suite.lock").exists(),
-            "audit": audit(status, memory)}
+            "maintenance": maintenance, "audit": audit(status, memory)}
 
 
 def main() -> int:

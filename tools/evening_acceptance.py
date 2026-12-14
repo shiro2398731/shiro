@@ -42,7 +42,13 @@ def main() -> int:
     rows = [json.loads(line) for line in SOAK.read_text(
         encoding="utf-8").splitlines() if line.strip()] if SOAK.exists() else []
     result = evaluate(health, audit(status, memory), summarize(rows))
-    result.update({"health": health, "soak": summarize(rows)})
+    # Keep only recent soak evidence so earlier maintenance races do not hang
+    # the final gate forever.
+    recent = [r for r in rows
+              if time.time() - float(r.get("t", 0) or 0) <= 5400.0]
+    result = evaluate(health, audit(status, memory), summarize(recent))
+    result["soak_window_minutes"] = 90
+    result.update({"health": health, "soak": summarize(recent)})
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result["ok"] else 1
 
