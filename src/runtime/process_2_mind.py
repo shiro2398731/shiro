@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r289"
+P2_BUILD = "2026-12-11-r290"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -522,6 +522,8 @@ def main() -> int:
                 "goal_next_blocked": (
                     "" if dialogue_memory.active_goal
                     else status.get("goal_next_blocked", "")),
+                "goal_selection": dict(
+                    dialogue_memory.goal_selection_diag),
                 "goal_sources_window": {
                     _src: sum(
                         1 for _g in list(dialogue_memory.goal_history)[-50:]

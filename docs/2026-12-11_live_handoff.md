@@ -1502,3 +1502,11 @@ stalled process. Full 155/155.
 preset_themes and project_gate were missing from to_dict, so the preset
 blacklist vanished after every save. They are now serialized and loaded.
 Live after restart: preset_themes non-empty. Full 155/155.
+
+## Goal selection diagnostics (r290)
+
+select_goal_text now records chosen/pool/blocked counts in
+goal_selection_diag and status.goal_selection. Fallback only accepts
+valid clean phrases (goal_phrase or clean_project_theme) and skips
+presets; recent themes can return when they are past winners.
+Full 155/155.

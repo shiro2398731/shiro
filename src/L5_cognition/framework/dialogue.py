@@ -107,6 +107,7 @@ class DialogueMemory:
     project_history: deque = field(default_factory=lambda: deque(maxlen=16))
     project_cooldown: int = 0
     project_gate: dict = field(default_factory=dict)
+    goal_selection_diag: dict = field(default_factory=dict)
     preset_themes: list = field(default_factory=list)
     action_prior: dict = field(default_factory=dict)
     respect_suite_lock: bool = False
@@ -579,6 +580,7 @@ class DialogueMemory:
                 last_success = str(g.get("text"))
                 break
         pool = []
+        blocked = {"invalid": 0, "recent": 0, "preset": 0}
         for row in (list(self.anchors) + list(self.consolidated)
                     + list(self.turns)):
             _raw = str(row.get("text", ""))
@@ -586,9 +588,14 @@ class DialogueMemory:
             for text in self._goal_fragments(_raw):
                 if _split:
                     text = self.goal_phrase(text)
-                if not text or text in recent:
+                if not text:
+                    blocked["invalid"] += 1
+                    continue
+                if text in recent:
+                    blocked["recent"] += 1
                     continue
                 if text in self.preset_themes:
+                    blocked["preset"] += 1
                     continue
                 n, wins = outcomes.get(text, [0, 0])
                 rate = (wins / n) if n else 0.5
@@ -612,12 +619,20 @@ class DialogueMemory:
                          + project_bonus - stale_penalty)
                 pool.append((score, text))
         if not pool:
-            pool = [(float(row.get("salience", 0) or 0),
-                     str(row.get("text", "")))
-                    for row in (list(self.anchors) + list(self.consolidated)
-                                + list(self.turns))
-                    if row.get("text")]
+            for row in (list(self.anchors) + list(self.consolidated)
+                        + list(self.turns)):
+                text = str(row.get("text", "")).strip()
+                text = self.goal_phrase(text) or (
+                    text if self.clean_project_theme(text) else "")
+                if (not text or text in self.preset_themes):
+                    continue
+                n, wins = outcomes.get(text, [0, 0])
+                rate = (wins / n) if n else 0.5
+                pool.append((float(row.get("salience", 0) or 0)
+                             + 2.0 * rate, text))
         if not pool:
+            self.goal_selection_diag = {
+                "chosen": "", "pool": 0, "blocked": blocked}
             return ""
         if self.project_history:
             _last = str(self.project_history[-1].get("text", ""))
@@ -627,8 +642,12 @@ class DialogueMemory:
                 pool = _fresh
         rng = random.Random(len(self.goal_history) + len(pool))
         if len(pool) > 1 and rng.random() < max(0.0, min(1.0, explore)):
-            return rng.choice(pool)[1]
-        return max(pool, key=lambda item: item[0])[1]
+            chosen = rng.choice(pool)[1]
+        else:
+            chosen = max(pool, key=lambda item: item[0])[1]
+        self.goal_selection_diag = {
+            "chosen": chosen, "pool": len(pool), "blocked": blocked}
+        return chosen
 
     @staticmethod
     @staticmethod
