@@ -37,8 +37,10 @@ def main() -> int:
         "build": status.get("build"),
         "project": (status.get("project") or {}).get("text", ""),
         "gate": (status.get("project_gate") or {}).get("reason", ""),
+        "blocked": status.get("goal_next_blocked", ""),
         "active": status.get("active_goal_text", ""),
         "source": status.get("active_goal_source", ""),
+        "goal_total": status.get("goal_total"),
         "errors": status.get("output_errors"),
     })
     print(json.dumps(report, ensure_ascii=False, indent=2))

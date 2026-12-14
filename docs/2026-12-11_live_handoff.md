@@ -1490,3 +1490,9 @@ Live: project empty; gate no_allowed_source. Full 155/155.
 
 goal_next_blocked is forced empty whenever an active goal exists, so a
 running goal cannot be misreported as no_clean_theme. Full 155/155.
+
+## Health includes silence reason (r288)
+
+p2_health.py now reports goal_next_blocked and goal_total alongside
+gate/active/source, so an empty active goal is distinguishable from a
+stalled process. Full 155/155.
