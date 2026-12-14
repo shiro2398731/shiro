@@ -1713,3 +1713,9 @@ empty; gate no_allowed_source. Full suite remains 155/155 at r294.
 
 soak_summary now marks stale=true when the last tick is older than 300 s,
 so an old file cannot be read as current evidence. Full 155/155.
+
+## Soak checkpoint 29 ticks
+
+ticks=29 real=0 unknown=5 maintenance=14 audit=0 project_ticks=0
+sources={memory:15, empty:14}; stale=false. P2 health ok, active
+记住约定 (memory), project empty, gate no_allowed_source. Build r294.
