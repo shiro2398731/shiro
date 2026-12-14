@@ -1725,3 +1725,9 @@ sources={memory:15, empty:14}; stale=false. P2 health ok, active
 tools/evening_acceptance.py requires: P2 healthy, audit ok, no real
 health failures, no project ticks, soak fresh. Live all true. Tests 2/2;
 full 155/155.
+
+## Acceptance checkpoint (35 ticks)
+
+evening_acceptance ok=true: p2_healthy, audit_ok, no real failures,
+no project ticks, soak fresh. Soak ticks=35 real=0 maintenance=18
+audit=0 project=0. Build r294; last full 155/155.
