@@ -1858,3 +1858,8 @@ Recent P2 logs have 0 Traceback/Exception/ERROR matches; latest manual starts ex
 
 ticks=36 real=0 project_ticks=0 stale=false; P2 ok, active 早点记住 (memory), project empty, gate no_allowed_source, errors=0.
 
+
+## Source window all-memory
+
+window input=0 concern=0 self=0 memory=32 recall=0 unknown=0; active 早点记住 (memory), project empty, gate no_allowed_source.
+
