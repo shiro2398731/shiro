@@ -1432,3 +1432,10 @@ _submit_candidate now scrubs preset/self-narrative text before the output
 gate. Live logs show candidate suppressed: only preset/self-narrative
 text; project stays empty. This covers framework expression paths that
 bypass recombine. Full 152/152.
+
+## Preserve source on goal retry (r282)
+
+settle_goal rebuilt active_goal on retry without source, which made
+retried goals look legacy and hid provenance. Retry now copies source;
+loaded active goals without source are cleared. status exposes
+active_goal_source. Full 152/152.

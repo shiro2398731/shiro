@@ -553,7 +553,8 @@ def test_active_goal_is_normalized_on_load():
     import tempfile
     from pathlib import Path
     mem = DialogueMemory()
-    mem.active_goal = {"text": "妈妈在吗 / 记住约定", "attempts": 1}
+    mem.active_goal = {"text": "妈妈在吗 / 记住约定", "attempts": 1,
+                       "source": "input"}
     with tempfile.TemporaryDirectory() as d:
         path = Path(d) / "dialogue.json"
         mem.save(path)
@@ -971,6 +972,15 @@ def test_scrub_presets_from_output():
     print("       preset words scrubbed from output")
 
 
+def test_retry_preserves_goal_source():
+    mem = DialogueMemory()
+    mem.start_goal("晨跑", 10.0, horizon=5, source="concern")
+    mem.settle_goal(11.0, "leave")
+    assert mem.active_goal.get("source") == "concern"
+    assert mem.goal_history[-1].get("source") == "concern"
+    print("       retry preserves goal source")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -1058,6 +1068,7 @@ if __name__ == "__main__":
     test_preset_theme_cannot_seed_project()
     test_memory_goals_cannot_seed_project()
     test_scrub_presets_from_output()
+    test_retry_preserves_goal_source()
     test_tiny_positive_reward_is_not_success()
     test_small_real_improvement_is_success()
     test_dialogue_memory_persists()

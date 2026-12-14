@@ -454,6 +454,7 @@ class DialogueMemory:
                 "before": float(after_tension),
                 "horizon": int(goal.get("horizon", 5)),
                 "attempts": int(goal.get("attempts", 1)) + 1,
+                "source": goal.get("source", "memory"),
                 "created": goal.get("created"),
             }
         return goal
@@ -1062,6 +1063,8 @@ class DialogueMemory:
             (data.get("project_history") or [])[-16:], maxlen=16)
         obj.project_cooldown = int(data.get("project_cooldown") or 0)
         obj.preset_themes = list(data.get("preset_themes") or [])
+        if (obj.active_goal and not obj.active_goal.get("source")):
+            obj.active_goal = {}
         if (obj.project and not obj.project.get("source")):
             obj.project = {}
         if (obj.project

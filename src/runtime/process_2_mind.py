@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r280"
+P2_BUILD = "2026-12-11-r282"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -511,6 +511,9 @@ def main() -> int:
                 "outcome_remaining": int(outcome_probe["remaining"]),
                 "active_goal_text": str(
                     (dialogue_memory.active_goal or {}).get("text", "")),
+                "active_goal_source": str(
+                    (dialogue_memory.active_goal or {}).get(
+                        "source", "")),
                 "active_goal_attempts": int(
                     (dialogue_memory.active_goal or {}).get("attempts", 0)),
                 "concern_goal_pending": concern_goal_pending["text"],
