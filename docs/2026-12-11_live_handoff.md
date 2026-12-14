@@ -1568,3 +1568,38 @@ ready_projects=0
 status and p2_health report goal_idle_s, the seconds since the last
 successful goal start. This separates silence from a stalled process.
 Full 155/155.
+
+## Snapshot 17:35:15
+
+{
+  "ok": true,
+  "age_s": 0.4,
+  "max_age_s": 90.0,
+  "reason": "",
+  "build": "2026-12-11-r293",
+  "project": "",
+  "gate": "no_allowed_source",
+  "blocked": "",
+  "active": "记住我们的约定",
+  "source": "memory",
+  "goal_total": 1892,
+  "goal_idle_s": 11.5,
+  "errors": 0
+}
+
+{
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "project": "",
+  "project_source": "",
+  "gate_reason": "no_allowed_source",
+  "active_source": "memory",
+  "goal_blocked": "",
+  "goal_selection": "记住我们的约定"
+}
+
+window=32 sources={'recall': 18, 'memory': 14}
+allowed=0 memory=14 recall=18 unknown=0
+ready_projects=0
+
