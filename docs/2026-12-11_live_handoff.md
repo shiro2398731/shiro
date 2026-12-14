@@ -1736,3 +1736,8 @@ audit=0 project=0. Build r294; last full 155/155.
 
 evening_acceptance ok=true; soak flags real=0 project_ticks=0
 stale=false at 35 ticks. Build r294.
+
+## Acceptance recheck 18:17:00
+
+All five acceptance checks true; soak ticks=35, real=0, project_ticks=0.
+
