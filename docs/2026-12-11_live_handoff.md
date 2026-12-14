@@ -1671,3 +1671,10 @@ Old soak rows lack the maintenance flag, so they were falsely counted as
 real failures. soak_summary now reports health_failures_real (maintenance
 false) and health_failures_unknown (missing flag) separately. Live:
 real=0, unknown=5. Full 155/155.
+
+## Soak checkpoint (18 ticks)
+
+ticks=18 health_failures=8 real=0 unknown=5 maintenance_ticks=4
+audit_failures=0 project_ticks=0 sources={memory:5, empty:13}.
+P2 health ok, project empty, gate no_allowed_source.
+Full suite remains 155/155, build r294.
