@@ -1628,3 +1628,32 @@ This confirms the watcher writes and the process is not silently dead.
 tools/soak_summary.py aggregates soak_watch.jsonl: ticks, health/audit
 failures, project ticks, source counts, max goal idle. Live 2 ticks, 0
 failures, 0 project ticks. Summary test 1/1; full 155/155.
+
+## Soak summary 17:48:39
+
+{
+  "ticks": 5,
+  "health_failures": 1,
+  "audit_failures": 0,
+  "project_ticks": 0,
+  "sources": {
+    "": 2,
+    "memory": 3
+  },
+  "max_goal_idle_s": 24.8,
+  "first_t": 1797241239.8239887,
+  "last_t": 1797241711.7258012
+}
+
+{
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "project": "",
+  "project_source": "",
+  "gate_reason": "no_allowed_source",
+  "active_source": "memory",
+  "goal_blocked": "",
+  "goal_selection": "记住我们的约定"
+}
+
