@@ -1616,3 +1616,9 @@ tools/soak_watch.py appends health/audit JSON every interval to
 data/state/soak_watch.jsonl. A background run started at 17:45 for 255
 minutes (to 22:00) with 120 s interval. First tick ok=true; project
 empty, gate no_allowed_source.
+
+## Soak evidence (2 ticks)
+
+soak_watch.jsonl has 2 records about 2 minutes apart: health ok,
+project empty, audit ok, active empty, goal_idle 24.8 s then 15.4 s.
+This confirms the watcher writes and the process is not silently dead.
