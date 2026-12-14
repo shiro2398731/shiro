@@ -1863,3 +1863,8 @@ ticks=36 real=0 project_ticks=0 stale=false; P2 ok, active 早点记住 (memory)
 
 window input=0 concern=0 self=0 memory=32 recall=0 unknown=0; active 早点记住 (memory), project empty, gate no_allowed_source.
 
+
+## Freshness check
+
+ticks=36 stale=false real=0 project_ticks=0; source window all memory.
+
