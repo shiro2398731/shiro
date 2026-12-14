@@ -15,13 +15,16 @@ def test_soak_summary_counts():
         {"t": 1, "health": {"ok": True, "project": "",
                             "source": "memory", "goal_idle_s": 4},
          "audit": {"ok": True}},
-        {"t": 2, "health": {"ok": True, "project": "晨跑",
+        {"t": 2, "health": {"ok": False, "project": "晨跑",
                             "source": "input", "goal_idle_s": 9},
-         "audit": {"ok": False}},
+         "maintenance": True, "audit": {"ok": False}},
     ]
     s = summarize(rows)
     assert s["ticks"] == 2
     assert s["audit_failures"] == 1
+    assert s["health_failures"] == 1
+    assert s["health_failures_real"] == 0
+    assert s["maintenance_ticks"] == 1
     assert s["project_ticks"] == 1
     assert s["max_goal_idle_s"] == 9.0
     assert s["sources"] == {"memory": 1, "input": 1}

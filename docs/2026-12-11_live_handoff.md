@@ -1657,3 +1657,10 @@ failures, 0 project ticks. Summary test 1/1; full 155/155.
   "goal_selection": "记住我们的约定"
 }
 
+
+## Maintenance-aware soak (r294)
+
+soak_watch records maintenance=true while suite.lock exists; soak_summary
+reports health_failures and health_failures_real separately. The 17:46
+stale tick was suite maintenance, not a runtime failure. Summary test
+1/1; full 155/155.

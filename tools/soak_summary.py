@@ -12,6 +12,7 @@ PATH = ROOT / "data/state/soak_watch.jsonl"
 
 def summarize(rows: list[dict]) -> dict:
     health_bad = [r for r in rows if not (r.get("health") or {}).get("ok")]
+    health_real = [r for r in health_bad if not r.get("maintenance")]
     audit_bad = [r for r in rows if not (r.get("audit") or {}).get("ok")]
     projects = [r for r in rows if (r.get("health") or {}).get("project")]
     sources = collections.Counter(
@@ -21,6 +22,8 @@ def summarize(rows: list[dict]) -> dict:
     return {
         "ticks": len(rows),
         "health_failures": len(health_bad),
+        "health_failures_real": len(health_real),
+        "maintenance_ticks": sum(1 for r in rows if r.get("maintenance")),
         "audit_failures": len(audit_bad),
         "project_ticks": len(projects),
         "sources": dict(sources),

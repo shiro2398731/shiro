@@ -37,6 +37,7 @@ def tick() -> dict:
         "output_errors": status.get("output_errors"),
     })
     return {"t": time.time(), "health": health,
+            "maintenance": (ROOT / "data/state/suite.lock").exists(),
             "audit": audit(status, memory)}
 
 
