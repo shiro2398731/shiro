@@ -1510,3 +1510,10 @@ goal_selection_diag and status.goal_selection. Fallback only accepts
 valid clean phrases (goal_phrase or clean_project_theme) and skips
 presets; recent themes can return when they are past winners.
 Full 155/155.
+
+## Main goal pool validates themes (r291)
+
+select_goal_text previously accepted a non-split raw anchor without
+validation; 妈妈在吗 was chosen then goal_phrase rejected it, yielding
+no_clean_theme forever. Main pool now applies goal_phrase for split
+texts and clean_project_theme otherwise. Full 155/155.

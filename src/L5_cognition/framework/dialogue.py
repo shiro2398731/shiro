@@ -588,6 +588,8 @@ class DialogueMemory:
             for text in self._goal_fragments(_raw):
                 if _split:
                     text = self.goal_phrase(text)
+                elif not self.clean_project_theme(text):
+                    text = ""
                 if not text:
                     blocked["invalid"] += 1
                     continue

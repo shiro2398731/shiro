@@ -503,10 +503,10 @@ def test_failed_goal_retries():
 
 def test_select_goal_prefers_salience_and_novelty():
     mem = DialogueMemory()
-    mem.anchor("低", "heard")
-    mem.anchor("高", "heard")
-    mem.consolidated.append({"text": "高", "salience": 9})
-    assert mem.select_goal_text() == "高"
+    mem.anchor("低处", "heard")
+    mem.anchor("高处", "heard")
+    mem.consolidated.append({"text": "高处", "salience": 9})
+    assert mem.select_goal_text() == "高处"
     print("       goal selection prefers salience")
 
 
@@ -1004,6 +1004,13 @@ def test_preset_themes_persist():
     print("       preset themes persist")
 
 
+def test_goal_selection_rejects_question_anchor():
+    mem = DialogueMemory()
+    mem.anchor("妈妈在吗", "heard")
+    assert mem.select_goal_text(explore=0.0) == ""
+    print("       goal selection rejects question anchor")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -1078,6 +1085,7 @@ if __name__ == "__main__":
     test_goal_selection_excludes_last_project_when_possible()
     test_goal_selection_splits_long_memory()
     test_goal_selection_skips_invalid_fragments()
+    test_goal_selection_rejects_question_anchor()
     test_goal_phrase_rejects_self_narrative()
     test_add_topic_filters_and_dedupes()
     test_preset_theme_cannot_seed_project()
