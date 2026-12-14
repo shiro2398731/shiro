@@ -1011,6 +1011,15 @@ def test_goal_selection_rejects_question_anchor():
     print("       goal selection rejects question anchor")
 
 
+def test_goal_source_rows_bounded():
+    mem = DialogueMemory()
+    for i in range(700):
+        mem.turns.append({"text": f"记忆{i}", "role": "said"})
+    rows = mem._goal_source_rows()
+    assert len(rows) <= 512 + len(mem.anchors) + len(mem.consolidated)
+    print("       goal source scan bounded")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -1086,6 +1095,7 @@ if __name__ == "__main__":
     test_goal_selection_splits_long_memory()
     test_goal_selection_skips_invalid_fragments()
     test_goal_selection_rejects_question_anchor()
+    test_goal_source_rows_bounded()
     test_goal_phrase_rejects_self_narrative()
     test_add_topic_filters_and_dedupes()
     test_preset_theme_cannot_seed_project()

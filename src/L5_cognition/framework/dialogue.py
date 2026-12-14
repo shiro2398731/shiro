@@ -558,6 +558,10 @@ class DialogueMemory:
             self.preset_themes.append(phrase)
         return False
 
+    def _goal_source_rows(self) -> list[dict]:
+        turns = list(self.turns)[-512:]
+        return list(self.anchors) + list(self.consolidated) + turns
+
     def select_goal_text(self, explore: float = 0.2) -> str:
         """Pick a salient anchor/trace, boosted by past goal success.
 
@@ -581,8 +585,7 @@ class DialogueMemory:
                 break
         pool = []
         blocked = {"invalid": 0, "recent": 0, "preset": 0}
-        for row in (list(self.anchors) + list(self.consolidated)
-                    + list(self.turns)):
+        for row in self._goal_source_rows():
             _raw = str(row.get("text", ""))
             _split = " / " in _raw
             for text in self._goal_fragments(_raw):

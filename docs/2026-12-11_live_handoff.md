@@ -1523,3 +1523,9 @@ texts and clean_project_theme otherwise. Full 155/155.
 project_audit now flags no_clean_theme with a chosen candidate and an
 active goal with a non-empty blocked reason. Live audit ok=true, active
 source memory, selection 记住约定. Audit tests 3/3; full 155/155.
+
+## Bound goal scan (r292)
+
+select_goal_text scans all anchors/consolidated plus only the last 512
+turns instead of the full 11k-turn history, cutting repeated goal-scan
+work. Live selection pool remains valid. Full 155/155.
