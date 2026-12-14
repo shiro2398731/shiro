@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r295"
+P2_BUILD = "2026-12-11-r296"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -1552,15 +1552,15 @@ def main() -> int:
                 _concerns = cognitive.unresolved_concerns()
                 _goal_text = ""
                 _goal_source = "memory"
-                if input_goal_pending["text"] and not dialogue_memory.project:
-                    _goal_text = input_goal_pending["text"]
-                    _goal_source = "input"
-                    input_goal_pending["text"] = ""
                 if dialogue_memory.project:
                     _goal_text = str(
                         dialogue_memory.project.get("text", ""))
                     _goal_source = "self"
-                if concern_goal_pending["text"]:
+                elif input_goal_pending["text"]:
+                    _goal_text = input_goal_pending["text"]
+                    _goal_source = "input"
+                    input_goal_pending["text"] = ""
+                elif concern_goal_pending["text"]:
                     _goal_text = concern_goal_pending["text"]
                     _goal_source = "concern"
                     concern_goal_active["text"] = _goal_text

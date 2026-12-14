@@ -2167,3 +2167,9 @@ tools/feed_input.py writes a validated phrase to data/state/
 input_from_mom.txt; P2 reads it as source=input and queues one goal.
 Projects still require 3 repeated pursuites. No livestream fake phrase was
 injected. Full suite passed.
+
+## Input priority fix (r296)
+
+Goal source priority is now project(self) > input > concern > memory.
+Previously a pending concern could overwrite a queued mom input. Full
+suite passed. No fake live input injected.
