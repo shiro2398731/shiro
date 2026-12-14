@@ -1731,3 +1731,8 @@ full 155/155.
 evening_acceptance ok=true: p2_healthy, audit_ok, no real failures,
 no project ticks, soak fresh. Soak ticks=35 real=0 maintenance=18
 audit=0 project=0. Build r294; last full 155/155.
+
+## Acceptance recheck
+
+evening_acceptance ok=true; soak flags real=0 project_ticks=0
+stale=false at 35 ticks. Build r294.
