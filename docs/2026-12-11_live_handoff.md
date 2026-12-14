@@ -1805,3 +1805,46 @@ All five acceptance checks true; soak ticks=35, real=0, project_ticks=0.
 
 build r294; goal_total=1904; active empty; project empty; gate no_allowed_source; soak ticks=36 real=0 project_ticks=0 stale=false.
 
+
+## Acceptance 18:17:24
+
+{
+  "ok": true,
+  "checks": {
+    "p2_healthy": true,
+    "audit_ok": true,
+    "no_real_health_failures": true,
+    "no_project_ticks": true,
+    "soak_fresh": true
+  },
+  "health": {
+    "ok": true,
+    "age_s": 2.0,
+    "max_age_s": 90.0,
+    "reason": "",
+    "build": "2026-12-11-r294",
+    "project": "",
+    "gate": "no_allowed_source",
+    "blocked": "",
+    "active": "早点记住",
+    "source": "memory"
+  },
+  "soak": {
+    "ticks": 36,
+    "health_failures": 18,
+    "health_failures_real": 0,
+    "health_failures_unknown": 5,
+    "maintenance_ticks": 18,
+    "audit_failures": 0,
+    "project_ticks": 0,
+    "sources": {
+      "": 15,
+      "memory": 21
+    },
+    "max_goal_idle_s": 32.1,
+    "first_t": 1797241239.8239887,
+    "last_t": 1797243432.6653895,
+    "stale": false
+  }
+}
+
