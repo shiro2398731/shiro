@@ -1035,6 +1035,22 @@ def test_gate_and_selection_persist():
     print("       gate and selection persist")
 
 
+def test_memory_attempts_do_not_count_toward_input_project():
+    mem = DialogueMemory()
+    for _ in range(2):
+        mem.goal_history.append({
+            "text": "整理桌面", "success": False, "source": "memory"})
+    mem.goal_history.append({
+        "text": "整理桌面", "success": False, "source": "input"})
+    assert mem.ensure_project_from_recent() is False
+    mem.goal_history.append({
+        "text": "整理桌面", "success": False, "source": "input"})
+    mem.goal_history.append({
+        "text": "整理桌面", "success": False, "source": "input"})
+    assert mem.ensure_project_from_recent() is True
+    print("       memory attempts do not count toward input project")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -1127,6 +1143,7 @@ if __name__ == "__main__":
     test_retry_preserves_goal_source()
     test_project_gate_reports_rejection()
     test_preset_themes_persist()
+    test_memory_attempts_do_not_count_toward_input_project()
     test_gate_and_selection_persist()
     test_tiny_positive_reward_is_not_success()
     test_small_real_improvement_is_success()

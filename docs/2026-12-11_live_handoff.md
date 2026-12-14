@@ -2178,3 +2178,11 @@ suite passed. No fake live input injected.
 
 _read_input_bridge is factored out and tested with a temp file: read,
 consume, empty on second call. Live queue untouched. Full suite passed.
+
+## Only allowed sources count toward project attempts (r298)
+
+Project creation used _recent_theme_attempts, which counted memory
+goals too; one input phrase could inherit memory attempts and make a
+project. It now uses _recent_allowed_attempts (input/concern/self only).
+Tests cover 2 memory + 1 input => no project; 3 input => project. Full
+suite passed.

@@ -335,7 +335,7 @@ class DialogueMemory:
             if text in self.preset_themes:
                 blocked["preset"] += 1
                 continue
-            if self._recent_theme_attempts(text) < 3:
+            if self._recent_allowed_attempts(text) < 3:
                 blocked["repeat"] += 1
                 continue
             if self._related_text(text, last_project):
@@ -368,6 +368,16 @@ class DialogueMemory:
             "stages": [],
         }
         return True
+
+    def _recent_allowed_attempts(self, text: str, window: int = 20) -> int:
+        count = 0
+        for g in list(self.goal_history)[-int(window):]:
+            if str(g.get("source", "")) not in (
+                    "input", "concern", "self"):
+                continue
+            if self._related_text(str(g.get("text", "")), text):
+                count += 1
+        return count
 
     def _note_project(self, goal: dict) -> bool:
         if not self.project:
@@ -456,7 +466,7 @@ class DialogueMemory:
                     str(goal["text"])))
                 and (self._recent_theme_success(
                     str(goal["text"])) >= 2
-                     or self._recent_theme_attempts(
+                     or self._recent_allowed_attempts(
                          str(goal["text"])) >= 3)):
             self.project = {
                 "text": str(goal["text"]),
