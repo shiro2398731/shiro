@@ -1609,3 +1609,10 @@ ready_projects=0
 to_dict wrote project_gate but from_dict never read it; goal_selection_diag
 was not serialized at all. Both are now round-tripped and covered by a
 save/load test. Full 155/155.
+
+## Soak watcher (r294)
+
+tools/soak_watch.py appends health/audit JSON every interval to
+data/state/soak_watch.jsonl. A background run started at 17:45 for 255
+minutes (to 22:00) with 120 s interval. First tick ok=true; project
+empty, gate no_allowed_source.
