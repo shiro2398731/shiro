@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r285"
+P2_BUILD = "2026-12-11-r286"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -1596,6 +1596,8 @@ def main() -> int:
                           f"attempts={_goal.get('attempts')} "
                           f"action={_goal.get('action')}", flush=True)
                     _write_autobiography()
+                    if not dialogue_memory.project:
+                        dialogue_memory.ensure_project_from_recent()
                     _pkey = (
                         str((dialogue_memory.project or {}).get("text", "")),
                         len(dialogue_memory.project_history),

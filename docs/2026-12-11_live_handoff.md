@@ -1460,3 +1460,9 @@ Full 155/155.
 project_gate records why project creation last failed: active_project,
 no_recent, no_allowed_source, no_repeat, with blocked counts. Live after
 boot: gate no_allowed_source; project empty. Full 155/155.
+
+## Refresh project gate after settlement (r286)
+
+The project gate was only computed at boot. After every goal settle,
+ensure_project_from_recent runs again when no project exists, so
+project_gate and blocked counts stay current. Full 155/155.
