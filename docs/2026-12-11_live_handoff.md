@@ -1911,3 +1911,8 @@ P2 ok; active 记住约定 (memory); project empty; gate no_allowed_source; audi
 
 build r294; active 记住约定 (memory); project empty; gate no_allowed_source; total 1906; idle 23.2; errors 0.
 
+
+## Round-50 full suite
+
+Full suite 155/155 passed; P2 restarted; project empty; gate no_allowed_source.
+
