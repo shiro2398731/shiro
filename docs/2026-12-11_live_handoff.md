@@ -1473,3 +1473,9 @@ tools/project_audit.py checks status/memory consistency: project source
 must be input/concern/self, project text must not be preset, and gate
 created must have a project. Live audit ok=true, project empty, gate
 no_allowed_source. Audit tests 2/2; full 155/155.
+
+## P2 health check tool (r286)
+
+tools/p2_health.py reports status age, build, project, gate, active
+source and output errors; exits 1 when status is older than --max-age
+(default 90 s). Live ok=true, age 0.6 s. Health test 1/1; full 155/155.

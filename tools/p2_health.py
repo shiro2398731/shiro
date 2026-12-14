@@ -1,0 +1,49 @@
+"""Read-only P2 health check.
+
+Usage:
+    python tools/p2_health.py [--max-age 90]
+"""
+from __future__ import annotations
+
+import json
+import pathlib
+import sys
+import time
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+STATUS = ROOT / "data/state/dialogue_status.json"
+
+
+def check(age_s: float, max_age_s: float = 90.0) -> dict:
+    return {
+        "ok": age_s <= max_age_s,
+        "age_s": round(age_s, 1),
+        "max_age_s": max_age_s,
+        "reason": "" if age_s <= max_age_s else "status_stale",
+    }
+
+
+def main() -> int:
+    max_age = 90.0
+    if "--max-age" in sys.argv:
+        idx = sys.argv.index("--max-age")
+        max_age = float(sys.argv[idx + 1])
+    if not STATUS.exists():
+        print(json.dumps({"ok": False, "reason": "no_status"}))
+        return 1
+    status = json.loads(STATUS.read_text(encoding="utf-8"))
+    report = check(time.time() - STATUS.stat().st_mtime, max_age)
+    report.update({
+        "build": status.get("build"),
+        "project": (status.get("project") or {}).get("text", ""),
+        "gate": (status.get("project_gate") or {}).get("reason", ""),
+        "active": status.get("active_goal_text", ""),
+        "source": status.get("active_goal_source", ""),
+        "errors": status.get("output_errors"),
+    })
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0 if report["ok"] else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
