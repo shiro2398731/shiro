@@ -1719,3 +1719,9 @@ so an old file cannot be read as current evidence. Full 155/155.
 ticks=29 real=0 unknown=5 maintenance=14 audit=0 project_ticks=0
 sources={memory:15, empty:14}; stale=false. P2 health ok, active
 记住约定 (memory), project empty, gate no_allowed_source. Build r294.
+
+## Evening acceptance gate (r294)
+
+tools/evening_acceptance.py requires: P2 healthy, audit ok, no real
+health failures, no project ticks, soak fresh. Live all true. Tests 2/2;
+full 155/155.
