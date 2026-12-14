@@ -5,12 +5,14 @@ import collections
 import json
 import pathlib
 import sys
+import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PATH = ROOT / "data/state/soak_watch.jsonl"
 
 
-def summarize(rows: list[dict]) -> dict:
+def summarize(rows: list[dict], now: float | None = None) -> dict:
+    now = time.time() if now is None else now
     health_bad = [r for r in rows if not (r.get("health") or {}).get("ok")]
     health_real = [r for r in health_bad if r.get("maintenance") is False]
     health_unknown = [r for r in health_bad if "maintenance" not in r]
@@ -20,6 +22,8 @@ def summarize(rows: list[dict]) -> dict:
         str((r.get("health") or {}).get("source", "unknown")) for r in rows)
     idles = [float((r.get("health") or {}).get("goal_idle_s") or 0.0)
              for r in rows]
+    last_t = rows[-1].get("t") if rows else None
+    stale = bool(last_t is not None and now - float(last_t) > 300.0)
     return {
         "ticks": len(rows),
         "health_failures": len(health_bad),
@@ -31,7 +35,8 @@ def summarize(rows: list[dict]) -> dict:
         "sources": dict(sources),
         "max_goal_idle_s": max(idles) if idles else 0.0,
         "first_t": rows[0].get("t") if rows else None,
-        "last_t": rows[-1].get("t") if rows else None,
+        "last_t": last_t,
+        "stale": stale,
     }
 
 

@@ -19,8 +19,9 @@ def test_soak_summary_counts():
                             "source": "input", "goal_idle_s": 9},
          "maintenance": True, "audit": {"ok": False}},
     ]
-    s = summarize(rows)
+    s = summarize(rows, now=1000.0)
     assert s["ticks"] == 2
+    assert s["stale"] is True
     assert s["audit_failures"] == 1
     assert s["health_failures"] == 1
     assert s["health_failures_real"] == 0

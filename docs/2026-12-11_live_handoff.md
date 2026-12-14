@@ -1708,3 +1708,8 @@ selection pool=125 chosen=记住约定
 ticks=24 real_health_failures=0 unknown=5 maintenance=9 audit=0
 project_ticks=0 sources={memory:10, empty:14}. P2 health ok; project
 empty; gate no_allowed_source. Full suite remains 155/155 at r294.
+
+## Soak staleness flag (r294)
+
+soak_summary now marks stale=true when the last tick is older than 300 s,
+so an old file cannot be read as current evidence. Full 155/155.
