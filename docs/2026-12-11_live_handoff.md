@@ -1370,3 +1370,11 @@ A second P2 now writes data/state/p2.reload_request with its build and
 waits up to 20 s for the lock. The running P2 checks that file each loop;
 if the requested build differs, it saves dialogue/status and exits for
 handoff. Unit: build mismatch true/false. Full 152/152.
+
+## Meta-theme filter and project stats (r274)
+
+goal_phrase now rejects 我在把/我正在/我把/我刚/我放弃/我想把/我在做
+prefixes, so self-narrative cannot become a goal or project theme.
+tools/project_stats.py is read-only: 16 projects, 5 completed, 11
+abandoned, 31.2% completion, 8 distinct themes, 4 legacy meta themes.
+Dialogue tests 83/83; full 152/152.

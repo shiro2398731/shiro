@@ -905,6 +905,15 @@ def test_project_completes_on_net_progress():
     print("       project completes on net progress")
 
 
+def test_goal_phrase_rejects_self_narrative():
+    assert DialogueMemory.goal_phrase("我在把晚安呀做成") == ""
+    assert DialogueMemory.goal_phrase("我把晚安呀做完了") == ""
+    assert DialogueMemory.goal_phrase("我放弃了晚安呀") == ""
+    assert DialogueMemory.goal_phrase(
+        "我在把晚安呀做成 / 喝点水") == "喝点水"
+    print("       goal phrase rejects self-narrative")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -979,12 +988,14 @@ if __name__ == "__main__":
     test_goal_selection_excludes_last_project_when_possible()
     test_goal_selection_splits_long_memory()
     test_goal_selection_skips_invalid_fragments()
+    test_goal_phrase_rejects_self_narrative()
     test_add_topic_filters_and_dedupes()
     test_recall_goal_respects_last_project()
     test_active_project_controls_goal_theme()
     test_project_completes_after_two_minimum_successes()
     test_project_completes_on_net_progress()
+    test_goal_phrase_rejects_self_narrative()
     test_tiny_positive_reward_is_not_success()
     test_small_real_improvement_is_success()
     test_dialogue_memory_persists()
-    print("\n82/82 passed")
+    print("\n83/83 passed")

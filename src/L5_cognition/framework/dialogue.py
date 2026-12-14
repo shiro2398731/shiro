@@ -571,9 +571,14 @@ class DialogueMemory:
         return max(pool, key=lambda item: item[0])[1]
 
     @staticmethod
+    @staticmethod
     def goal_phrase(text: str, max_chars: int = 18) -> str:
         parts = [p.strip() for p in str(text or "").split(" / ") if p.strip()]
+        meta = ("我在把", "我正在", "我把", "我刚", "我放弃",
+                "我想把", "我在做")
         for phrase in reversed(parts):
+            if phrase.startswith(meta):
+                continue
             if (len(phrase) >= 3 and len(set(phrase)) >= 2
                     and not any(q in phrase for q in
                                 ("吗", "?", "？", "什么", "怎么", "哪"))):
