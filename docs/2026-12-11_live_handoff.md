@@ -1622,3 +1622,9 @@ empty, gate no_allowed_source.
 soak_watch.jsonl has 2 records about 2 minutes apart: health ok,
 project empty, audit ok, active empty, goal_idle 24.8 s then 15.4 s.
 This confirms the watcher writes and the process is not silently dead.
+
+## Soak summary tool (r294)
+
+tools/soak_summary.py aggregates soak_watch.jsonl: ticks, health/audit
+failures, project ticks, source counts, max goal idle. Live 2 ticks, 0
+failures, 0 project ticks. Summary test 1/1; full 155/155.
