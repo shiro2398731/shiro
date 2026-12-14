@@ -1678,3 +1678,27 @@ ticks=18 health_failures=8 real=0 unknown=5 maintenance_ticks=4
 audit_failures=0 project_ticks=0 sources={memory:5, empty:13}.
 P2 health ok, project empty, gate no_allowed_source.
 Full suite remains 155/155, build r294.
+
+## Steady-state memory sources 17:59:46
+
+```
+sources window: memory=32 input=0 concern=0 self=0 recall=0 unknown=0
+project empty; project_gate=no_allowed_source
+selection pool=125 chosen=记住约定
+```
+{
+  "ok": true,
+  "age_s": 1.3,
+  "max_age_s": 90.0,
+  "reason": "",
+  "build": "2026-12-11-r294",
+  "project": "",
+  "gate": "no_allowed_source",
+  "blocked": "",
+  "active": "记住约定",
+  "source": "memory",
+  "goal_total": 1902,
+  "goal_idle_s": 4.7,
+  "errors": 0
+}
+
