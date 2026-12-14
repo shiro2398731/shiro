@@ -24,6 +24,7 @@ def test_soak_summary_counts():
     assert s["audit_failures"] == 1
     assert s["health_failures"] == 1
     assert s["health_failures_real"] == 0
+    assert s["health_failures_unknown"] == 0
     assert s["maintenance_ticks"] == 1
     assert s["project_ticks"] == 1
     assert s["max_goal_idle_s"] == 9.0

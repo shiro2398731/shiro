@@ -1664,3 +1664,10 @@ soak_watch records maintenance=true while suite.lock exists; soak_summary
 reports health_failures and health_failures_real separately. The 17:46
 stale tick was suite maintenance, not a runtime failure. Summary test
 1/1; full 155/155.
+
+## Split real vs unknown soak failures (r294)
+
+Old soak rows lack the maintenance flag, so they were falsely counted as
+real failures. soak_summary now reports health_failures_real (maintenance
+false) and health_failures_unknown (missing flag) separately. Live:
+real=0, unknown=5. Full 155/155.
