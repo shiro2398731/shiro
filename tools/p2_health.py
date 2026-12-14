@@ -41,6 +41,7 @@ def main() -> int:
         "active": status.get("active_goal_text", ""),
         "source": status.get("active_goal_source", ""),
         "goal_total": status.get("goal_total"),
+        "goal_idle_s": status.get("goal_idle_s"),
         "errors": status.get("output_errors"),
     })
     print(json.dumps(report, ensure_ascii=False, indent=2))

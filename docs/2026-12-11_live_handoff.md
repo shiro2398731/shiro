@@ -1562,3 +1562,9 @@ work. Live selection pool remains valid. Full 155/155.
 window=32 sources={'recall': 24, 'memory': 8}
 allowed=0 memory=8 recall=24 unknown=0
 ready_projects=0
+
+## Goal idle counter (r293)
+
+status and p2_health report goal_idle_s, the seconds since the last
+successful goal start. This separates silence from a stalled process.
+Full 155/155.

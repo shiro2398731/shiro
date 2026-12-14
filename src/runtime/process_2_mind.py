@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r292"
+P2_BUILD = "2026-12-11-r293"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -515,6 +515,8 @@ def main() -> int:
                 "active_goal_source": str(
                     (dialogue_memory.active_goal or {}).get(
                         "source", "")),
+                "goal_idle_s": round(
+                    max(0.0, time.monotonic() - goal_idle["last"]), 1),
                 "active_goal_attempts": int(
                     (dialogue_memory.active_goal or {}).get("attempts", 0)),
                 "concern_goal_pending": concern_goal_pending["text"],
@@ -813,6 +815,7 @@ def main() -> int:
     goal_avoid = {"action": None}
     goal_rearm = {"t": 0.0}
     goal_next = {"t": 0.0}
+    goal_idle = {"last": time.monotonic()}
     concern_goal_pending = {"text": ""}
     input_goal_pending = {"text": ""}
     concern_goal_active = {"text": ""}
@@ -1567,6 +1570,7 @@ def main() -> int:
                             _goal_horizon(_goal_text),
                             source=_goal_source)
                         goal_next["t"] = time.monotonic()
+                        goal_idle["last"] = time.monotonic()
                         status["goal_replaced"] = _goal_text[:40]
                         status["goal_next_blocked"] = ""
                 else:
