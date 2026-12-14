@@ -290,6 +290,18 @@ class DialogueMemory:
                 count += 1
         return count
 
+    @staticmethod
+    def clean_project_theme(text: str) -> bool:
+        phrase = str(text or "").strip()
+        meta = ("我在把", "我正在", "我把", "我刚", "我放弃",
+                "我想把", "我在做")
+        return bool(
+            2 <= len(phrase) <= 18
+            and len(set(phrase)) >= 2
+            and not phrase.startswith(meta)
+            and not any(q in phrase for q in
+                        ("吗", "?", "？", "什么", "怎么", "哪")))
+
     def ensure_project_from_recent(self) -> bool:
         """Create a project from repeated pursuit, avoiding the last theme.
 
@@ -306,6 +318,8 @@ class DialogueMemory:
         chosen = ""
         for g in reversed(recent):
             text = str(g.get("text", ""))
+            if not self.clean_project_theme(text):
+                continue
             if (not chosen and self._recent_theme_attempts(text) >= 3
                     and not self._related_text(text, last_project)):
                 chosen = text

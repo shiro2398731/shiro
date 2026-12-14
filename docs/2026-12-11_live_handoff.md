@@ -1378,3 +1378,10 @@ prefixes, so self-narrative cannot become a goal or project theme.
 tools/project_stats.py is read-only: 16 projects, 5 completed, 11
 abandoned, 31.2% completion, 8 distinct themes, 4 legacy meta themes.
 Dialogue tests 83/83; full 152/152.
+
+## Project theme gate (r275)
+
+ensure_project_from_recent now uses clean_project_theme: two chars minimum,
+no question, and no self-narrative prefixes. goal_phrase remains three
+chars for goals. Tests cover meta rejection and two-char 晨跑.
+Dialogue 83/83; full 152/152.
