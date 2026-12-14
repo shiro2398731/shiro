@@ -845,11 +845,23 @@ def test_goal_selection_splits_long_memory():
 
 def test_add_topic_filters_and_dedupes():
     mem = DialogueMemory()
-    assert mem.add_topic("喝点水") is True
+    assert mem.add_topic("喝点水") is False
     assert mem.add_topic("喝点水") is False
     assert mem.add_topic("今天累吗") is False
-    assert any(r.get("text") == "喝点水" for r in mem.anchors)
-    print("       topic seeds filter and dedupe")
+    assert mem.preset_themes == ["喝点水"]
+    assert not any(r.get("text") == "喝点水" for r in mem.anchors)
+    print("       preset topics are blacklisted, not seeded")
+
+
+def test_preset_theme_cannot_seed_project():
+    mem = DialogueMemory()
+    mem.preset_themes = ["晚安呀"]
+    for _ in range(3):
+        mem.goal_history.append({
+            "text": "晚安呀", "success": False, "reward": -0.01})
+    assert mem.ensure_project_from_recent() is False
+    assert mem.project == {}
+    print("       preset theme cannot seed project")
 
 
 def test_goal_selection_skips_invalid_fragments():
@@ -1015,6 +1027,7 @@ if __name__ == "__main__":
     test_goal_selection_skips_invalid_fragments()
     test_goal_phrase_rejects_self_narrative()
     test_add_topic_filters_and_dedupes()
+    test_preset_theme_cannot_seed_project()
     test_recall_goal_respects_last_project()
     test_active_project_controls_goal_theme()
     test_project_completes_after_two_minimum_successes()
@@ -1022,7 +1035,8 @@ if __name__ == "__main__":
     test_goal_phrase_rejects_self_narrative()
     test_project_creation_rejects_meta_theme()
     test_project_records_stages()
+    test_preset_theme_cannot_seed_project()
     test_tiny_positive_reward_is_not_success()
     test_small_real_improvement_is_success()
     test_dialogue_memory_persists()
-    print("\n84/84 passed")
+    print("\n85/85 passed")

@@ -106,6 +106,7 @@ class DialogueMemory:
     project: dict = field(default_factory=dict)
     project_history: deque = field(default_factory=lambda: deque(maxlen=16))
     project_cooldown: int = 0
+    preset_themes: list = field(default_factory=list)
     action_prior: dict = field(default_factory=dict)
     respect_suite_lock: bool = False
     defer_consolidation: bool = False
@@ -320,6 +321,8 @@ class DialogueMemory:
             text = str(g.get("text", ""))
             if not self.clean_project_theme(text):
                 continue
+            if text in self.preset_themes:
+                continue
             if (not chosen and self._recent_theme_attempts(text) >= 3
                     and not self._related_text(text, last_project)):
                 chosen = text
@@ -517,10 +520,9 @@ class DialogueMemory:
         phrase = self.goal_phrase(str(text or ""))
         if not phrase:
             return False
-        if any(str(r.get("text", "")) == phrase for r in self.anchors):
-            return False
-        self.anchors.append({"role": "topic", "text": phrase})
-        return True
+        if phrase not in self.preset_themes:
+            self.preset_themes.append(phrase)
+        return False
 
     def select_goal_text(self, explore: float = 0.2) -> str:
         """Pick a salient anchor/trace, boosted by past goal success.
@@ -552,6 +554,8 @@ class DialogueMemory:
                 if _split:
                     text = self.goal_phrase(text)
                 if not text or text in recent:
+                    continue
+                if text in self.preset_themes:
                     continue
                 n, wins = outcomes.get(text, [0, 0])
                 rate = (wins / n) if n else 0.5
@@ -1040,6 +1044,13 @@ class DialogueMemory:
         obj.project_history = deque(
             (data.get("project_history") or [])[-16:], maxlen=16)
         obj.project_cooldown = int(data.get("project_cooldown") or 0)
+        obj.preset_themes = list(data.get("preset_themes") or [])
+        if (obj.project
+                and str(obj.project.get("text", "")) in obj.preset_themes):
+            obj.project = {}
+        if (obj.active_goal
+                and str(obj.active_goal.get("text", "")) in obj.preset_themes):
+            obj.active_goal = {}
         if (obj.active_goal and obj.project
                 and not obj._related_text(
                     str(obj.project.get("text", "")),

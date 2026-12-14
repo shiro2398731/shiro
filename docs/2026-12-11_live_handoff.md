@@ -1393,3 +1393,12 @@ project_stats.py reports stages_total, stage_success_rate, avg_stages,
 latest_stage. Live stats at deploy: 16 projects, 9 completed, 7 abandoned,
 56.2% completion, 6 distinct themes, 2 legacy meta themes.
 Dialogue 84/84; full 152/152.
+
+## Remove external topic seeding (r277)
+
+The heard.jsonl high-frequency topic seed path is removed. Existing
+role=topic anchors are recorded as preset_themes and cleared; preset
+themes cannot start a goal or seed a project. Live after restart:
+preset_themes empty (old anchors had been evicted), project is the old
+memory phrase 记住我们的约定, not a heard.jsonl seed. Dialogue 85/85;
+full 152/152.

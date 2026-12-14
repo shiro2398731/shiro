@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r276"
+P2_BUILD = "2026-12-11-r277"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -565,38 +565,23 @@ def main() -> int:
         return dialogue_memory.choose_goal_horizon(
             text, default=GOAL_HORIZON)
 
-    _topic_path = Path("data/experience/heard.jsonl")
-    _topics_added = 0
-    if _topic_path.exists():
-        try:
-            import collections
-            dialogue_memory.anchors = type(dialogue_memory.anchors)(
-                (r for r in dialogue_memory.anchors
-                 if str(r.get("role", "")) != "topic"),
-                maxlen=64)
-            _counts = collections.Counter()
-            for _line in _topic_path.read_text(
-                    encoding="utf-8").splitlines():
-                try:
-                    _row = json.loads(_line)
-                except ValueError:
-                    continue
-                _text = str(_row.get("text", "")).strip()
-                if _text:
-                    _counts[_text] += 1
-            for _text, _n in _counts.most_common(200):
-                if _topics_added >= 5:
-                    break
-                if any(_bad in _text for _bad in (
-                        "#", "probe", "回合", "测试", "龘", "㐀", "㐁",
-                        "㐂", "㵘", "䨻", "䶮", "唑", "噻", "量子海马")):
-                    continue
-                if dialogue_memory.add_topic(_text):
-                    _topics_added += 1
-        except OSError:
-            _topics_added = 0
-    if _topics_added:
-        print(f"[P2] topic seeds added: {_topics_added}", flush=True)
+    _old_topics = [
+        str(r.get("text", "")) for r in dialogue_memory.anchors
+        if str(r.get("role", "")) == "topic"]
+    _preset = set(dialogue_memory.preset_themes or []) | set(_old_topics)
+    dialogue_memory.anchors = type(dialogue_memory.anchors)(
+        (r for r in dialogue_memory.anchors
+         if str(r.get("role", "")) != "topic"),
+        maxlen=64)
+    dialogue_memory.preset_themes = sorted(
+        t for t in _preset if t)
+    _preset = set(dialogue_memory.preset_themes)
+    if (dialogue_memory.project
+            and str(dialogue_memory.project.get("text", "")) in _preset):
+        dialogue_memory.project = {}
+    if (dialogue_memory.active_goal
+            and str(dialogue_memory.active_goal.get("text", "")) in _preset):
+        dialogue_memory.active_goal = {}
 
     if dialogue_memory.ensure_project_from_recent():
         print(f"[P2] project from recent pursuit: "
