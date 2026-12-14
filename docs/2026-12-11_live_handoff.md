@@ -1853,3 +1853,8 @@ build r294; goal_total=1904; active empty; project empty; gate no_allowed_source
 
 Recent P2 logs have 0 Traceback/Exception/ERROR matches; latest manual starts exited on p2.lock because keeper already owns one P2. Status remains healthy.
 
+
+## Checkpoint 36
+
+ticks=36 real=0 project_ticks=0 stale=false; P2 ok, active 早点记住 (memory), project empty, gate no_allowed_source, errors=0.
+
