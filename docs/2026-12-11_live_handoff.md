@@ -1466,3 +1466,10 @@ boot: gate no_allowed_source; project empty. Full 155/155.
 The project gate was only computed at boot. After every goal settle,
 ensure_project_from_recent runs again when no project exists, so
 project_gate and blocked counts stay current. Full 155/155.
+
+## Project provenance audit tool (r286)
+
+tools/project_audit.py checks status/memory consistency: project source
+must be input/concern/self, project text must not be preset, and gate
+created must have a project. Live audit ok=true, project empty, gate
+no_allowed_source. Audit tests 2/2; full 155/155.
