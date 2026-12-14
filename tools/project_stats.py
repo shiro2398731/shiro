@@ -25,6 +25,8 @@ def compute(history: list[dict]) -> dict:
     stages = [s for r in history for s in (r.get("stages") or [])]
     stage_success = sum(1 for s in stages if s.get("success"))
     latest = stages[-1] if stages else {}
+    sources = collections.Counter(
+        str(r.get("source", "unknown")) for r in history)
     return {
         "total": total,
         "completed": completed,
@@ -43,6 +45,7 @@ def compute(history: list[dict]) -> dict:
         if stages else 0.0,
         "avg_stages": round(len(stages) / total, 2) if total else 0.0,
         "latest_stage": latest,
+        "source_counts": dict(sources),
     }
 
 
@@ -61,6 +64,7 @@ def main() -> int:
         print(f"stages={stats['stages_total']} "
               f"stage_success_rate={stats['stage_success_rate']:.1%} "
               f"latest_stage={stats['latest_stage'].get('text', '')}")
+        print(f"sources={stats['source_counts']}")
         for text, n in stats["top_themes"]:
             print(f"  {n}x {text}")
     return 0

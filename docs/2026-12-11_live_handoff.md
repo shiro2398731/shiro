@@ -1402,3 +1402,12 @@ themes cannot start a goal or seed a project. Live after restart:
 preset_themes empty (old anchors had been evicted), project is the old
 memory phrase 记住我们的约定, not a heard.jsonl seed. Dialogue 85/85;
 full 152/152.
+
+## Goal provenance and project gate (r278)
+
+start_goal records source: input/concern/self/memory/recall. Projects
+can only be created from input/concern/self goals, in both settle_goal
+and ensure_project_from_recent. Loaded projects without a source are
+cleared. Live: project empty, active goal 记住我们的约定 source=memory,
+so it cannot grow a project. Stats now include source_counts.
+Dialogue 85/85; full 152/152.

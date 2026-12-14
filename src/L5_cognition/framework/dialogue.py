@@ -253,13 +253,14 @@ class DialogueMemory:
         return float(row.get("mean", 0.0))
 
     def start_goal(self, text: str, before_tension: float,
-                   horizon: int = 5) -> dict:
+                   horizon: int = 5, source: str = "memory") -> dict:
         if self.active_goal:
             return self.active_goal
         goal = {"text": str(text or "")[:80],
                 "before": float(before_tension),
                 "horizon": int(horizon),
                 "attempts": 1,
+                "source": str(source or "memory"),
                 "created": datetime.now(timezone.utc).isoformat()}
         self.active_goal = goal
         self.goal_total = int(self.goal_total) + 1
@@ -319,6 +320,8 @@ class DialogueMemory:
         chosen = ""
         for g in reversed(recent):
             text = str(g.get("text", ""))
+            if g.get("source") not in ("input", "concern", "self"):
+                continue
             if not self.clean_project_theme(text):
                 continue
             if text in self.preset_themes:
@@ -326,11 +329,13 @@ class DialogueMemory:
             if (not chosen and self._recent_theme_attempts(text) >= 3
                     and not self._related_text(text, last_project)):
                 chosen = text
+                chosen_source = str(g.get("source", "memory"))
                 break
         if not chosen:
             return False
         self.project = {
             "text": chosen,
+            "source": chosen_source,
             "created": datetime.now(timezone.utc).isoformat(),
             "goals": 0,
             "successes": 0,
@@ -420,6 +425,8 @@ class DialogueMemory:
         _project_ended = self._note_project(goal)
         if (not self.project and not _project_ended
                 and int(self.project_cooldown) <= 0
+                and str(goal.get("source", "")) in (
+                    "input", "concern", "self")
                 and not (self.project_history and self._related_text(
                     str(self.project_history[-1].get("text", "")),
                     str(goal["text"])))
@@ -429,11 +436,13 @@ class DialogueMemory:
                          str(goal["text"])) >= 3)):
             self.project = {
                 "text": str(goal["text"]),
+                "source": str(goal.get("source", "memory")),
                 "created": datetime.now(timezone.utc).isoformat(),
                 "goals": 0,
                 "successes": 0,
                 "failures": 0,
                 "progress": 0.0,
+                "stages": [],
             }
         if not _project_ended and self.project_cooldown > 0:
             self.project_cooldown = int(self.project_cooldown) - 1
@@ -1045,6 +1054,8 @@ class DialogueMemory:
             (data.get("project_history") or [])[-16:], maxlen=16)
         obj.project_cooldown = int(data.get("project_cooldown") or 0)
         obj.preset_themes = list(data.get("preset_themes") or [])
+        if (obj.project and not obj.project.get("source")):
+            obj.project = {}
         if (obj.project
                 and str(obj.project.get("text", "")) in obj.preset_themes):
             obj.project = {}

@@ -654,7 +654,7 @@ def test_reinforce_uses_related_text_only():
 
 def _settle_goal(mem, text, success=True):
     mem.active_goal = {"text": text, "before": 10.0, "horizon": 5,
-                       "attempts": 1}
+                       "attempts": 1, "source": "input"}
     return mem.settle_goal(9.0 if success else 11.0, "hold")
 
 
@@ -684,7 +684,7 @@ def test_project_completes_after_two_weak_successes():
 
     def weak(text):
         mem.active_goal = {"text": text, "before": 10.0, "horizon": 5,
-                           "attempts": 1}
+                           "attempts": 1, "source": "input"}
         return mem.settle_goal(10.0 * (1.0 - 0.006), "hold")
 
     weak("晨跑")
@@ -710,9 +710,9 @@ def test_project_abandoned_after_three_failures():
 def test_project_seeded_from_recent_success():
     mem = DialogueMemory()
     mem.goal_history.extend([
-        {"text": "晨跑", "success": True},
-        {"text": "晨跑", "success": False},
-        {"text": "晨跑", "success": True},
+        {"text": "晨跑", "success": True, "source": "input"},
+        {"text": "晨跑", "success": False, "source": "input"},
+        {"text": "晨跑", "success": True, "source": "input"},
     ])
     assert mem.ensure_project_from_recent() is True
     assert mem.project.get("text") == "晨跑"
@@ -781,9 +781,9 @@ def test_project_cooldown_prevents_immediate_rebuild():
 def test_project_seeded_from_repeated_attempts():
     mem = DialogueMemory()
     mem.goal_history.extend([
-        {"text": "晨跑", "success": False},
-        {"text": "晨跑", "success": False},
-        {"text": "晨跑", "success": False},
+        {"text": "晨跑", "success": False, "source": "input"},
+        {"text": "晨跑", "success": False, "source": "input"},
+        {"text": "晨跑", "success": False, "source": "input"},
     ])
     assert mem.ensure_project_from_recent() is True
     assert mem.project.get("text") == "晨跑"
@@ -801,9 +801,9 @@ def test_project_created_after_repeated_failures():
 def test_project_creation_avoids_last_theme():
     mem = DialogueMemory()
     mem.goal_history.extend([
-        {"text": "晨跑", "success": False},
-        {"text": "晨跑", "success": False},
-        {"text": "晨跑", "success": False},
+        {"text": "晨跑", "success": False, "source": "input"},
+        {"text": "晨跑", "success": False, "source": "input"},
+        {"text": "晨跑", "success": False, "source": "input"},
     ])
     mem.project_history.append({"text": "晨跑", "status": "abandoned"})
     assert mem.ensure_project_from_recent() is False
@@ -813,12 +813,12 @@ def test_project_creation_avoids_last_theme():
 def test_project_creation_switches_theme():
     mem = DialogueMemory()
     mem.goal_history.extend([
-        {"text": "晨跑", "success": False},
-        {"text": "晨跑", "success": False},
-        {"text": "晨跑", "success": False},
-        {"text": "海边散步", "success": False},
-        {"text": "海边散步", "success": False},
-        {"text": "海边散步", "success": False},
+        {"text": "晨跑", "success": False, "source": "input"},
+        {"text": "晨跑", "success": False, "source": "input"},
+        {"text": "晨跑", "success": False, "source": "input"},
+        {"text": "海边散步", "success": False, "source": "input"},
+        {"text": "海边散步", "success": False, "source": "input"},
+        {"text": "海边散步", "success": False, "source": "input"},
     ])
     mem.project_history.append({"text": "晨跑", "status": "abandoned"})
     assert mem.ensure_project_from_recent() is True
@@ -858,7 +858,8 @@ def test_preset_theme_cannot_seed_project():
     mem.preset_themes = ["晚安呀"]
     for _ in range(3):
         mem.goal_history.append({
-            "text": "晚安呀", "success": False, "reward": -0.01})
+            "text": "晚安呀", "success": False, "reward": -0.01,
+            "source": "input"})
     assert mem.ensure_project_from_recent() is False
     assert mem.project == {}
     print("       preset theme cannot seed project")
@@ -892,7 +893,7 @@ def test_project_completes_after_two_minimum_successes():
 
     def weak(text):
         mem.active_goal = {"text": text, "before": 10.0, "horizon": 5,
-                           "attempts": 1}
+                           "attempts": 1, "source": "input"}
         return mem.settle_goal(10.0 * (1.0 - 0.0011), "hold")
 
     weak("晨跑")
@@ -949,6 +950,17 @@ def test_project_records_stages():
     assert set(stages[-1]) == {"text", "success", "reward", "t"}
     assert stages[-1]["text"] == "晨跑"
     print("       project records stages")
+
+
+def test_memory_goals_cannot_seed_project():
+    mem = DialogueMemory()
+    for _ in range(3):
+        mem.goal_history.append({
+            "text": "晨跑", "success": False, "reward": -0.01,
+            "source": "memory"})
+    assert mem.ensure_project_from_recent() is False
+    assert mem.project == {}
+    print("       memory goals cannot seed project")
 
 
 if __name__ == "__main__":
@@ -1036,6 +1048,7 @@ if __name__ == "__main__":
     test_project_creation_rejects_meta_theme()
     test_project_records_stages()
     test_preset_theme_cannot_seed_project()
+    test_memory_goals_cannot_seed_project()
     test_tiny_positive_reward_is_not_success()
     test_small_real_improvement_is_success()
     test_dialogue_memory_persists()

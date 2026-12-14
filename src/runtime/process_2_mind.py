@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r277"
+P2_BUILD = "2026-12-11-r278"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -1507,11 +1507,14 @@ def main() -> int:
                     and time.monotonic() - goal_next["t"] >= 30.0):
                 _concerns = cognitive.unresolved_concerns()
                 _goal_text = ""
+                _goal_source = "memory"
                 if dialogue_memory.project:
                     _goal_text = str(
                         dialogue_memory.project.get("text", ""))
+                    _goal_source = "self"
                 if concern_goal_pending["text"]:
                     _goal_text = concern_goal_pending["text"]
+                    _goal_source = "concern"
                     concern_goal_active["text"] = _goal_text
                     concern_goal_pending["text"] = ""
                 elif _concerns:
@@ -1521,15 +1524,18 @@ def main() -> int:
                     _goal_text = dialogue_memory.goal_phrase(
                         str(_top.get("expected")
                             or _top.get("actual") or ""))
+                    _goal_source = "concern"
                 if not _goal_text:
                     _goal_text = dialogue_memory.goal_phrase(
                         dialogue_memory.select_goal_text())
+                    _goal_source = "memory"
                 if _goal_text:
                         dialogue_memory.start_goal(
                             _goal_text,
                             float(stream.stream_state().get(
                                 "tension_now") or 0.0),
-                            _goal_horizon(_goal_text))
+                            _goal_horizon(_goal_text),
+                            source=_goal_source)
                         goal_next["t"] = time.monotonic()
                         status["goal_replaced"] = _goal_text[:40]
             if (outcome_probe["pending"] is False
@@ -1713,7 +1719,8 @@ def main() -> int:
                             dialogue_memory.start_goal(
                                 _goal_seed,
                                 float(before_state.get("tension_now") or 0.0),
-                                _goal_horizon(_goal_seed))
+                                _goal_horizon(_goal_seed),
+                                source="recall")
                         if goal_avoid["action"]:
                             stream._memory_avoid_action = goal_avoid["action"]
                             goal_avoid["action"] = None
