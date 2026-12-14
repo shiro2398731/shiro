@@ -12,9 +12,12 @@ from tools.project_stats import compute  # noqa: E402
 
 def test_stats_counts_and_meta_themes():
     rows = [
-        {"text": "喝点水", "status": "completed", "goals": 2},
-        {"text": "喝点水", "status": "abandoned", "goals": 3},
-        {"text": "我在把晚安呀做成", "status": "completed", "goals": 3},
+        {"text": "喝点水", "status": "completed", "goals": 2,
+         "stages": [{"text": "喝点水", "success": True, "reward": 0.01}]},
+        {"text": "喝点水", "status": "abandoned", "goals": 3,
+         "stages": [{"text": "喝点水", "success": False, "reward": -0.01}]},
+        {"text": "我在把晚安呀做成", "status": "completed", "goals": 3,
+         "stages": []},
     ]
     s = compute(rows)
     assert s["total"] == 3
@@ -23,6 +26,8 @@ def test_stats_counts_and_meta_themes():
     assert s["distinct_themes"] == 2
     assert s["meta_theme_count"] == 1
     assert s["completion_rate"] == 0.667
+    assert s["stages_total"] == 2
+    assert s["stage_success_rate"] == 0.5
     print("       project stats counts and meta themes")
 
 

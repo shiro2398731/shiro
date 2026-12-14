@@ -333,6 +333,7 @@ class DialogueMemory:
             "successes": 0,
             "failures": 0,
             "progress": 0.0,
+            "stages": [],
         }
         return True
 
@@ -352,6 +353,14 @@ class DialogueMemory:
         else:
             self.project["failures"] = int(
                 self.project.get("failures", 0)) + 1
+        stages = list(self.project.get("stages") or [])
+        stages.append({
+            "text": str(goal.get("text", "")),
+            "success": bool(goal.get("success", False)),
+            "reward": round(float(goal.get("reward", 0.0) or 0.0), 6),
+            "t": datetime.now(timezone.utc).isoformat(),
+        })
+        self.project["stages"] = stages[-12:]
         if (int(self.project.get("successes", 0)) >= 3
                 or (int(self.project.get("goals", 0)) >= 2
                     and float(self.project.get("progress", 0.0)) >= 0.002)):

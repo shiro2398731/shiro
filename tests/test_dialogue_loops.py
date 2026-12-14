@@ -925,6 +925,20 @@ def test_project_creation_rejects_meta_theme():
     print("       project creation rejects meta theme")
 
 
+def test_project_records_stages():
+    mem = DialogueMemory()
+    _settle_goal(mem, "晨跑")
+    _settle_goal(mem, "晨跑")
+    mem.active_goal = {"text": "晨跑", "before": 10.0, "horizon": 5,
+                       "attempts": 1}
+    mem.settle_goal(9.9999, "hold")
+    stages = mem.project.get("stages") or []
+    assert len(stages) >= 1
+    assert set(stages[-1]) == {"text", "success", "reward", "t"}
+    assert stages[-1]["text"] == "晨跑"
+    print("       project records stages")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -1007,7 +1021,8 @@ if __name__ == "__main__":
     test_project_completes_on_net_progress()
     test_goal_phrase_rejects_self_narrative()
     test_project_creation_rejects_meta_theme()
+    test_project_records_stages()
     test_tiny_positive_reward_is_not_success()
     test_small_real_improvement_is_success()
     test_dialogue_memory_persists()
-    print("\n83/83 passed")
+    print("\n84/84 passed")

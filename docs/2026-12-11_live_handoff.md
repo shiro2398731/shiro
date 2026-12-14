@@ -1385,3 +1385,11 @@ ensure_project_from_recent now uses clean_project_theme: two chars minimum,
 no question, and no self-narrative prefixes. goal_phrase remains three
 chars for goals. Tests cover meta rejection and two-char 晨跑.
 Dialogue 83/83; full 152/152.
+
+## Project stages (r276)
+
+Each project now records stages: text, success, reward, t (last 12).
+project_stats.py reports stages_total, stage_success_rate, avg_stages,
+latest_stage. Live stats at deploy: 16 projects, 9 completed, 7 abandoned,
+56.2% completion, 6 distinct themes, 2 legacy meta themes.
+Dialogue 84/84; full 152/152.
