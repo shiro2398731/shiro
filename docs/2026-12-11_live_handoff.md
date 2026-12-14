@@ -1485,3 +1485,8 @@ source and output errors; exits 1 when status is older than --max-age
 When no clean goal candidate exists, status now sets goal_next_blocked
 to no_clean_theme instead of leaving active empty with no explanation.
 Live: project empty; gate no_allowed_source. Full 155/155.
+
+## Goal-blocked status consistency (r288)
+
+goal_next_blocked is forced empty whenever an active goal exists, so a
+running goal cannot be misreported as no_clean_theme. Full 155/155.
