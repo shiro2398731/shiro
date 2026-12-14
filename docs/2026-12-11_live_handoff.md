@@ -1411,3 +1411,10 @@ and ensure_project_from_recent. Loaded projects without a source are
 cleared. Live: project empty, active goal 记住我们的约定 source=memory,
 so it cannot grow a project. Stats now include source_counts.
 Dialogue 85/85; full 152/152.
+
+## Goal source report (r278)
+
+tools/goal_sources.py reports last-50 goal provenance, allowed vs
+memory/recall/unknown counts, and themes ready for a project. Live: 32
+goals in window, 31 unknown legacy, 1 recall, 0 allowed, 0 ready; project
+stays empty by design. Provenance tests 1/1; full 152/152.
