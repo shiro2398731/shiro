@@ -1425,3 +1425,10 @@ recombine output is scrubbed: preset themes and self-narrative segments
 are removed before output. Legacy preset words are seeded into the
 blacklist explicitly. Projects remain sourced-only: live project empty,
 active goal memory. Full 152/152.
+
+## Suppress preset candidates at submit gate (r280)
+
+_submit_candidate now scrubs preset/self-narrative text before the output
+gate. Live logs show candidate suppressed: only preset/self-narrative
+text; project stays empty. This covers framework expression paths that
+bypass recombine. Full 152/152.
