@@ -1848,3 +1848,8 @@ build r294; goal_total=1904; active empty; project empty; gate no_allowed_source
   }
 }
 
+
+## Error scan 18:17:33
+
+Recent P2 logs have 0 Traceback/Exception/ERROR matches; latest manual starts exited on p2.lock because keeper already owns one P2. Status remains healthy.
+
