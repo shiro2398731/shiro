@@ -1447,3 +1447,10 @@ starts only when no project is active. Unattended B mode has no input and
 no concerns, so project stays empty by design. test_continuity_audit now
 allows a stale P2 heartbeat while suite.lock exists because run_suite
 intentionally stops P2. Full 155/155.
+
+## Source window in status (r284)
+
+dialogue_status.json now includes goal_sources_window with input/
+concern/self/memory/recall/unknown counts over the last 50 goals. Live
+window still has no allowed source, so project remains empty.
+Full 155/155.

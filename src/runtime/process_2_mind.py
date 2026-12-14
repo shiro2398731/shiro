@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r283"
+P2_BUILD = "2026-12-11-r284"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -518,6 +518,12 @@ def main() -> int:
                     (dialogue_memory.active_goal or {}).get("attempts", 0)),
                 "concern_goal_pending": concern_goal_pending["text"],
                 "input_goal_pending": input_goal_pending["text"],
+                "goal_sources_window": {
+                    _src: sum(
+                        1 for _g in list(dialogue_memory.goal_history)[-50:]
+                        if str(_g.get("source", "unknown")) == _src)
+                    for _src in ("input", "concern", "self",
+                                 "memory", "recall", "unknown")},
                 "continuity_note": (
                     json.loads(Path("data/state/continuity_current.json")
                                .read_text(encoding="utf-8"))
