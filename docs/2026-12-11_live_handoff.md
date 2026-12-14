@@ -1439,3 +1439,11 @@ settle_goal rebuilt active_goal on retry without source, which made
 retried goals look legacy and hid provenance. Retry now copies source;
 loaded active goals without source are cleared. status exposes
 active_goal_source. Full 152/152.
+
+## Input-origin goals and suite heartbeat fix (r283)
+
+A real user input phrase can now queue one goal with source=input; it
+starts only when no project is active. Unattended B mode has no input and
+no concerns, so project stays empty by design. test_continuity_audit now
+allows a stale P2 heartbeat while suite.lock exists because run_suite
+intentionally stops P2. Full 155/155.

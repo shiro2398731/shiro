@@ -36,6 +36,9 @@ def test_heartbeats_present() -> None:
     g = gather()
     ages = g["heartbeats_s"]
     assert "P1" in ages and "P2" in ages and "P3" in ages
+    if (ROOT / "data/state/suite.lock").exists():
+        print(f"       heartbeats={ages} (P2 stopped by suite)")
+        return
     assert ages["P2"] is not None and ages["P2"] < 120.0, ages
     print(f"       heartbeats={ages}")
 

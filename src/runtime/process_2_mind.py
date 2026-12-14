@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r282"
+P2_BUILD = "2026-12-11-r283"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -517,6 +517,7 @@ def main() -> int:
                 "active_goal_attempts": int(
                     (dialogue_memory.active_goal or {}).get("attempts", 0)),
                 "concern_goal_pending": concern_goal_pending["text"],
+                "input_goal_pending": input_goal_pending["text"],
                 "continuity_note": (
                     json.loads(Path("data/state/continuity_current.json")
                                .read_text(encoding="utf-8"))
@@ -801,6 +802,7 @@ def main() -> int:
     goal_rearm = {"t": 0.0}
     goal_next = {"t": 0.0}
     concern_goal_pending = {"text": ""}
+    input_goal_pending = {"text": ""}
     concern_goal_active = {"text": ""}
     project_milestone = {"key": ""}
 
@@ -1000,6 +1002,9 @@ def main() -> int:
             print(f"[P2] input truncated to {MAX_INPUT_CHARS} chars", flush=True)
         if text:
             if not probe:
+                _input_phrase = dialogue_memory.goal_phrase(text)
+                if _input_phrase:
+                    input_goal_pending["text"] = _input_phrase
                 cognitive.observe_text(text)
                 _novel_concerns = cognitive.unresolved_concerns()
                 if _novel_concerns:
@@ -1517,6 +1522,10 @@ def main() -> int:
                 _concerns = cognitive.unresolved_concerns()
                 _goal_text = ""
                 _goal_source = "memory"
+                if input_goal_pending["text"] and not dialogue_memory.project:
+                    _goal_text = input_goal_pending["text"]
+                    _goal_source = "input"
+                    input_goal_pending["text"] = ""
                 if dialogue_memory.project:
                     _goal_text = str(
                         dialogue_memory.project.get("text", ""))
