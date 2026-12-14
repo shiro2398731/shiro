@@ -1454,3 +1454,9 @@ dialogue_status.json now includes goal_sources_window with input/
 concern/self/memory/recall/unknown counts over the last 50 goals. Live
 window still has no allowed source, so project remains empty.
 Full 155/155.
+
+## Project gate rejection in status (r285)
+
+project_gate records why project creation last failed: active_project,
+no_recent, no_allowed_source, no_repeat, with blocked counts. Live after
+boot: gate no_allowed_source; project empty. Full 155/155.

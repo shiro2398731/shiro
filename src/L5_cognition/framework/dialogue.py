@@ -106,6 +106,7 @@ class DialogueMemory:
     project: dict = field(default_factory=dict)
     project_history: deque = field(default_factory=lambda: deque(maxlen=16))
     project_cooldown: int = 0
+    project_gate: dict = field(default_factory=dict)
     preset_themes: list = field(default_factory=list)
     action_prior: dict = field(default_factory=dict)
     respect_suite_lock: bool = False
@@ -310,29 +311,51 @@ class DialogueMemory:
         Successes are not required: a project is something she keeps doing.
         """
         if self.project:
+            self.project_gate = {"reason": "active_project"}
             return False
         recent = list(self.goal_history)[-20:]
         if not recent:
+            self.project_gate = {"reason": "no_recent"}
             return False
         last_project = ""
         if self.project_history:
             last_project = str(self.project_history[-1].get("text", ""))
         chosen = ""
+        blocked = {"source": 0, "meta": 0, "preset": 0,
+                   "repeat": 0, "last": 0}
         for g in reversed(recent):
             text = str(g.get("text", ""))
             if g.get("source") not in ("input", "concern", "self"):
+                blocked["source"] += 1
                 continue
             if not self.clean_project_theme(text):
+                blocked["meta"] += 1
                 continue
             if text in self.preset_themes:
+                blocked["preset"] += 1
                 continue
-            if (not chosen and self._recent_theme_attempts(text) >= 3
-                    and not self._related_text(text, last_project)):
-                chosen = text
-                chosen_source = str(g.get("source", "memory"))
-                break
+            if self._recent_theme_attempts(text) < 3:
+                blocked["repeat"] += 1
+                continue
+            if self._related_text(text, last_project):
+                blocked["last"] += 1
+                continue
+            chosen = text
+            chosen_source = str(g.get("source", "memory"))
+            break
         if not chosen:
+            self.project_gate = {
+                "reason": ("no_allowed_source"
+                           if blocked["source"] == len(recent)
+                           else "no_repeat"),
+                "blocked": blocked,
+            }
             return False
+        self.project_gate = {
+            "reason": "created",
+            "text": chosen,
+            "source": chosen_source,
+        }
         self.project = {
             "text": chosen,
             "source": chosen_source,
