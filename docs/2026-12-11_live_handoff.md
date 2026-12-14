@@ -1702,3 +1702,9 @@ selection pool=125 chosen=记住约定
   "errors": 0
 }
 
+
+## Soak checkpoint 24 ticks
+
+ticks=24 real_health_failures=0 unknown=5 maintenance=9 audit=0
+project_ticks=0 sources={memory:10, empty:14}. P2 health ok; project
+empty; gate no_allowed_source. Full suite remains 155/155 at r294.
