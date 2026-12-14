@@ -1868,3 +1868,36 @@ window input=0 concern=0 self=0 memory=32 recall=0 unknown=0; active 早点记�
 
 ticks=36 stale=false real=0 project_ticks=0; source window all memory.
 
+
+## Live-first checkpoint
+
+soak watcher stopped emitting ticks; treating live health/audit as primary.
+
+{
+  "ok": true,
+  "age_s": 1.3,
+  "max_age_s": 90.0,
+  "reason": "",
+  "build": "2026-12-11-r294",
+  "project": "",
+  "gate": "no_allowed_source",
+  "blocked": "",
+  "active": "记住约定",
+  "source": "memory",
+  "goal_total": 1906,
+  "goal_idle_s": 8.9,
+  "errors": 0
+}
+
+{
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "project": "",
+  "project_source": "",
+  "gate_reason": "no_allowed_source",
+  "active_source": "memory",
+  "goal_blocked": "",
+  "goal_selection": "记住约定"
+}
+
