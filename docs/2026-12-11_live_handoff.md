@@ -1800,3 +1800,8 @@ All five acceptance checks true; soak ticks=35, real=0, project_ticks=0.
   "errors": 0
 }
 
+
+## 36-tick checkpoint
+
+build r294; goal_total=1904; active empty; project empty; gate no_allowed_source; soak ticks=36 real=0 project_ticks=0 stale=false.
+
