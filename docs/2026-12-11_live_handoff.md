@@ -1496,3 +1496,9 @@ running goal cannot be misreported as no_clean_theme. Full 155/155.
 p2_health.py now reports goal_next_blocked and goal_total alongside
 gate/active/source, so an empty active goal is distinguishable from a
 stalled process. Full 155/155.
+
+## Persist preset blacklist (r289)
+
+preset_themes and project_gate were missing from to_dict, so the preset
+blacklist vanished after every save. They are now serialized and loaded.
+Live after restart: preset_themes non-empty. Full 155/155.

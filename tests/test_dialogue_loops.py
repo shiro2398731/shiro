@@ -991,6 +991,19 @@ def test_project_gate_reports_rejection():
     print("       project gate reports rejection")
 
 
+def test_preset_themes_persist():
+    import tempfile
+    from pathlib import Path
+    mem = DialogueMemory()
+    mem.preset_themes = ["晚安呀", "早点睡"]
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "dialogue.json"
+        mem.save(path)
+        loaded = DialogueMemory.load(path)
+    assert loaded.preset_themes == ["晚安呀", "早点睡"]
+    print("       preset themes persist")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -1080,6 +1093,7 @@ if __name__ == "__main__":
     test_scrub_presets_from_output()
     test_retry_preserves_goal_source()
     test_project_gate_reports_rejection()
+    test_preset_themes_persist()
     test_tiny_positive_reward_is_not_success()
     test_small_real_improvement_is_success()
     test_dialogue_memory_persists()

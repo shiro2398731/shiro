@@ -1045,6 +1045,8 @@ class DialogueMemory:
                 "project": dict(self.project),
                 "project_history": list(self.project_history),
                 "project_cooldown": int(self.project_cooldown),
+                "project_gate": dict(self.project_gate),
+                "preset_themes": list(self.preset_themes),
                 "action_prior": dict(self.action_prior)}
 
     @classmethod
