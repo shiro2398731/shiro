@@ -27,6 +27,12 @@ def audit(status: dict, memory: dict) -> dict:
             errors.append("project text is a preset theme")
     if gate.get("reason") == "created" and not project:
         errors.append("gate says created but project is empty")
+    selection = dict(status.get("goal_selection") or {})
+    blocked = str(status.get("goal_next_blocked", ""))
+    if blocked == "no_clean_theme" and selection.get("chosen"):
+        errors.append("no_clean_theme but a candidate was chosen")
+    if active and blocked:
+        errors.append("active goal with non-empty blocked reason")
     if not active:
         warnings.append("no active goal")
     elif not active_source:
@@ -39,6 +45,8 @@ def audit(status: dict, memory: dict) -> dict:
         "project_source": project.get("source", ""),
         "gate_reason": gate.get("reason", ""),
         "active_source": active_source,
+        "goal_blocked": blocked,
+        "goal_selection": selection.get("chosen", ""),
     }
 
 

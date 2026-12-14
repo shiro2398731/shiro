@@ -1517,3 +1517,9 @@ select_goal_text previously accepted a non-split raw anchor without
 validation; 妈妈在吗 was chosen then goal_phrase rejected it, yielding
 no_clean_theme forever. Main pool now applies goal_phrase for split
 texts and clean_project_theme otherwise. Full 155/155.
+
+## Audit goal-state consistency (r291)
+
+project_audit now flags no_clean_theme with a chosen candidate and an
+active goal with a non-empty blocked reason. Live audit ok=true, active
+source memory, selection 记住约定. Audit tests 3/3; full 155/155.

@@ -30,7 +30,21 @@ def test_audit_accepts_input_project():
     print("       audit accepts input project")
 
 
+def test_audit_flags_contradictory_goal_state():
+    r = audit(
+        {"project": {}, "project_gate": {},
+         "active_goal_text": "晨跑", "active_goal_source": "recall",
+         "goal_next_blocked": "no_clean_theme",
+         "goal_selection": {"chosen": "晨跑"}},
+        {"preset_themes": []})
+    assert r["ok"] is False
+    assert any("no_clean_theme" in e for e in r["errors"])
+    assert any("active goal" in e for e in r["errors"])
+    print("       audit flags contradictory goal state")
+
+
 if __name__ == "__main__":
     test_audit_flags_unsourced_project()
     test_audit_accepts_input_project()
-    print("\n2/2 passed")
+    test_audit_flags_contradictory_goal_state()
+    print("\n3/3 passed")
