@@ -1479,3 +1479,9 @@ no_allowed_source. Audit tests 2/2; full 155/155.
 tools/p2_health.py reports status age, build, project, gate, active
 source and output errors; exits 1 when status is older than --max-age
 (default 90 s). Live ok=true, age 0.6 s. Health test 1/1; full 155/155.
+
+## Explain empty goal selection (r287)
+
+When no clean goal candidate exists, status now sets goal_next_blocked
+to no_clean_theme instead of leaving active empty with no explanation.
+Live: project empty; gate no_allowed_source. Full 155/155.

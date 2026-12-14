@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r286"
+P2_BUILD = "2026-12-11-r287"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -519,6 +519,7 @@ def main() -> int:
                     (dialogue_memory.active_goal or {}).get("attempts", 0)),
                 "concern_goal_pending": concern_goal_pending["text"],
                 "input_goal_pending": input_goal_pending["text"],
+                "goal_next_blocked": status.get("goal_next_blocked", ""),
                 "goal_sources_window": {
                     _src: sum(
                         1 for _g in list(dialogue_memory.goal_history)[-50:]
@@ -1563,6 +1564,9 @@ def main() -> int:
                             source=_goal_source)
                         goal_next["t"] = time.monotonic()
                         status["goal_replaced"] = _goal_text[:40]
+                        status["goal_next_blocked"] = ""
+                else:
+                    status["goal_next_blocked"] = "no_clean_theme"
             if (outcome_probe["pending"] is False
                     and dialogue_memory.active_goal
                     and time.monotonic() - goal_rearm["t"] >= 2.0):
