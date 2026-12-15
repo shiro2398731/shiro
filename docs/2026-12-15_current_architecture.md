@@ -32,7 +32,7 @@ L5 框架模块：`contracts`（算子契约）、`scheduler`（调度）、`exe
 | P1 `process_1_fast.py` | L0 快层、预测/惊讶 | `tcp://*:5561` |
 | P2 `process_2_mind.py` | L4/L5、对话记忆、目标、项目、自主性 | `tcp://*:5562` |
 | P3 `process_3_life.py` | L3 记忆、L7 生命周期 | `tcp://*:5563` |
-| P4 `process_4_voice.py` | L6 表达与输出门 | 无 PUB 端口，心跳存活 |
+| P4 `process_4_voice.py` | L6 表达与输出门 | `tcp://*:5560` |
 
 `tools/keeper.py` 按心跳看护四个进程。P2 是单实例：`data/state/p2.lock` 由真实解释器持有；
 第二个 P2 等待 20 秒后退出。新 build 写入 `data/state/p2.reload_request`，旧 P2 保存状态后退出交接。

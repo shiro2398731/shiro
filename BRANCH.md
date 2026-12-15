@@ -23,7 +23,7 @@ data/                  运行时状态（gitignore）
 P1 快层      5561
 P2 心智      5562
 P3 生命      5563
-P4 表达      心跳
+P4 表达      5560
 ```
 
 `tools/keeper.py` 看护。P2 单实例锁 `data/state/p2.lock`；新 build 通过

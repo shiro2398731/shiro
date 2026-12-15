@@ -19,3 +19,9 @@
 
 其余 `docs/YYYY-MM-DD_*.md` 是工作日期记录，不是当前接口或状态说明。
 当前实现以本索引中的文档和 `data/state/` 为准。
+
+## 契约
+
+- CONTRACTS/00_overview.md：通信拓扑、topic、端口、事件时序
+- CONTRACTS/L5_L6.md：表达契约
+- CONTRACTS/L0_L1.md / L1_L2.md / L2_L4.md / L3_L5.md / L4_L5.md / L6_OUTPUT.md / L7_BROADCAST.md / L8_EVENTS.md`n

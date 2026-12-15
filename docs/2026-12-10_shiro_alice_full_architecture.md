@@ -30,7 +30,7 @@ L5 框架模块：`contracts`、`scheduler`、`executor`、`composition`、`para
 | P1 | `process_1_fast.py` | L0 | 5561 |
 | P2 | `process_2_mind.py` | L4/L5、对话、目标、项目、自主性 | 5562 |
 | P3 | `process_3_life.py` | L3/L7 | 5563 |
-| P4 | `process_4_voice.py` | L6 输出 | 心跳 |
+| P4 | `process_4_voice.py` | L6 输出 | 5560 |
 
 `tools/keeper.py` 看护四进程。P2 单实例锁 `data/state/p2.lock`；
 新 build 写 `data/state/p2.reload_request`，旧 P2 保存后退出交接。
