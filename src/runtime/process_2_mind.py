@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r298"
+P2_BUILD = "2026-12-11-r299"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -833,7 +833,9 @@ def main() -> int:
     concern_goal_pending = {"text": ""}
     input_goal_pending = {"text": ""}
     concern_goal_active = {"text": ""}
-    project_milestone = {"key": ""}
+    project_milestone = {"key": (
+        str((dialogue_memory.project or {}).get("text", "")),
+        len(dialogue_memory.project_history))}
 
     def on_surprise(topic, obj):
         state["surprise"] = obj.s_t

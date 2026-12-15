@@ -2186,3 +2186,9 @@ goals too; one input phrase could inherit memory attempts and make a
 project. It now uses _recent_allowed_attempts (input/concern/self only).
 Tests cover 2 memory + 1 input => no project; 3 input => project. Full
 suite passed.
+
+## Real input project and event repair (r299)
+
+One genuine input phrase 好好睡觉 created a project with source=input, 3 input attempts, 3 stages, and final status abandoned. Boot baseline
+now prevents repeated abandoned events; missing final event for 好好睡觉
+was backfilled. Full suite passed.
