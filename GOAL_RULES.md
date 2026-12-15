@@ -46,7 +46,15 @@ stop_condition  什么结果算完成/阻塞
 - 全量测试是里程碑，不是每轮打卡；
 - live P2 的重启/全量测试必须走 `keeper.hold`。
 
-## 6. 汇报纪律
+## 6. 账本
+
+```powershell
+.\.venv\Scripts\python.exe tools\goal_cost.py --limit 10
+```
+
+输出 goal 轮次合计、会话总量、cacheRead 和 TOP 轮次。每轮超 5M 的轮次必须写明。
+
+## 7. 汇报纪律
 
 每轮最多写：
 
