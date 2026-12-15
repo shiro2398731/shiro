@@ -25,3 +25,11 @@
 - CONTRACTS/00_overview.md：通信拓扑、topic、端口、事件时序
 - CONTRACTS/L5_L6.md：表达契约
 - CONTRACTS/L0_L1.md / L1_L2.md / L2_L4.md / L3_L5.md / L4_L5.md / L6_OUTPUT.md / L7_BROADCAST.md / L8_EVENTS.md`n
+
+## 文档检查
+
+`powershell.\.venv\Scripts\python.exe tools\docs_audit.py
+`
+
+当前文档/契约出现旧版、迁移、修复史等词会失败；日期记录不参与。
+

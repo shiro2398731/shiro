@@ -62,3 +62,7 @@ project_gate = no_allowed_source
 - 没有合法来源时允许项目为空；
 - live 结论只来自 `data/state/` 与日志；
 - 全量测试用 `tools/run_suite.py`。
+
+# 文档检查
+.\.venv\Scripts\python.exe tools\docs_audit.py
+

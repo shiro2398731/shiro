@@ -80,7 +80,7 @@ CognitiveEvent(payload={record, inputs, context?})
   produces、前后置谓词；
 - `strict_contracts=True` 默认；前置/后置失败抛 `ContractViolation`；
 - `structure/time_position` 写入输出；显式 destination 必须等于 produces；
-- `workspace` 是迁移通配，不覆盖 language/long_term/meta；
+- `workspace` 是转移通配，不覆盖 language/long_term/meta；
 - target 只在 `gate.select` / `consolidate.retrieve` 接受 handle；
   其他算子传非通配 target 抛 `OperatorError`。
 
@@ -133,7 +133,7 @@ evidence_scope
 数字不同不是矛盾：149 是测试文件数，不是用例数；154 是框架专项用例数。
 
 `test_no_senescence` 曾在一轮全量中 timeout，单跑 5/5；本次全量未复现。
-仍按“间歇性全量超时、未定性”记录，不写成已修复。
+仍按“间歇性全量超时、未定性”记录，不计为已修复。
 
 
 - 契约测试：contracts/executor/runtime/scheduler
@@ -149,7 +149,7 @@ evidence_scope
 4. 六类事件源完备性未论证；InternalClock 已有框架实现，但 P2 live 尚未接。
 5. 调度只有单次裁决，缺抢占/配额/取消/超时/饥饿。
 6. 元层边界、LLM 回流可检查断言未契约化。
-7. 旧 MentalAction 只是迁移层；任务用 Composition。
+7. `OperatorExecutor` 只接受 `OperatorRecord`；任务用 Composition。
 8. P2 live output path is connected and verified: `candidate → framework
    OUTPUT language → ExitRequest → P4`. Old-cycle candidate production is not
    required for the path; candidate source is memory/learner/cycle.
