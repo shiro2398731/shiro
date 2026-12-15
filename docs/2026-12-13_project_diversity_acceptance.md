@@ -3,7 +3,7 @@
 ## 当前验收
 
 ```text
-build = r299
+build = r301
 P2 = healthy
 project = {}
 gate = no_allowed_source
@@ -16,10 +16,10 @@ gate = no_allowed_source
 完成 9
 放弃 7
 完成率 56.2%
-主题 5
-阶段 46
-阶段成功率 30.4%
-来源 unknown 15 / input 1
+主题 6
+阶段 45
+阶段成功率 31.1%
+来源 unknown 14 / input 2
 ```
 
 ## 已实现
@@ -43,10 +43,10 @@ stages = 3
 status = abandoned
 ```
 
-它由真实 input 创建，未完成。
+`好好睡觉` 未完成；`向目标前进` 完成。
 
 ## 边界
 
-- 非预设项目完成样本为 0；
+- 非预设项目完成样本为 1；
 - 当前项目空是因为来源窗口全是 memory；
 - 历史 15 条项目 source=unknown。

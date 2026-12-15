@@ -3,7 +3,7 @@
 ## 当前状态
 
 ```text
-build = r299
+build = r301
 P2 = healthy
 project = {}
 gate = no_allowed_source
@@ -40,9 +40,9 @@ autobiography = started + abandoned
 ```text
 项目总数 16
 completed 9 / abandoned 7 / 56.2%
-主题 5 / 自述污染 0
-阶段 46 / 阶段成功率 30.4%
-来源 unknown 15 / input 1
+主题 6 / 自述污染 0
+阶段 45 / 阶段成功率 31.1%
+来源 unknown 14 / input 2
 ```
 
 ## 审计
@@ -55,6 +55,6 @@ completed 9 / abandoned 7 / 56.2%
 ## 边界
 
 - 没有合法来源时项目为空；
-- `好好睡觉` 未完成；
+- `好好睡觉` 未完成，`向目标前进` 完成；
 - 历史 15 条项目 source=unknown；
 - 主观体验/意识未证明。

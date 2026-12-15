@@ -25,7 +25,7 @@ status 年龄 / build / active / source / project / gate / blocked / goal_total 
 ## 当前
 
 ```text
-build = r299
+build = r301
 P2 = healthy
 project = {}
 gate = no_allowed_source

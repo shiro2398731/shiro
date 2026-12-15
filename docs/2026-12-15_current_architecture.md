@@ -116,7 +116,7 @@ L5 框架模块：`contracts`（算子契约）、`scheduler`（调度）、`exe
 当前（2026-12-15）：
 
 ```text
-build = r299
+build = r301
 P2 = healthy
 active = 早点记住 (source=memory)
 project = {}
@@ -128,18 +128,18 @@ goal_total = 2715
 项目历史 16 条：
 
 ```text
-completed = 9
-abandoned = 7
-completion_rate = 56.2%
+completed = 10
+abandoned = 6
+completion_rate = 62.5%
 distinct_themes = 5
 meta_theme_count = 0
 stages_total = 46
-stage_success_rate = 30.4%
-source_counts = {unknown: 15, input: 1}
+stage_success_rate = 31.1%
+source_counts = {unknown: 14, input: 2}
 ```
 
 其中 `好好睡觉` 是第一条 `source=input` 项目：3 次 input 尝试建立，3 个阶段，最终 abandoned。
-它没有完成；项目完成的样本仍来自未标记来源的 9 条记录。
+`好好睡觉` 未完成；`向目标前进` 已完成，项目完成样本首次来自真实来源。
 
 ## 10. 工具
 

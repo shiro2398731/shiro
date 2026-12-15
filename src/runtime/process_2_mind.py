@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r299"
+P2_BUILD = "2026-12-11-r301"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -616,6 +616,9 @@ def main() -> int:
             and str(dialogue_memory.active_goal.get("text", "")) in _preset):
         dialogue_memory.active_goal = {}
 
+    project_milestone = {"key": (
+        str((dialogue_memory.project or {}).get("text", "")),
+        len(dialogue_memory.project_history))}
     if dialogue_memory.ensure_project_from_recent():
         print(f"[P2] project from recent pursuit: "
               f"{dialogue_memory.project.get('text')!r}", flush=True)
@@ -833,9 +836,6 @@ def main() -> int:
     concern_goal_pending = {"text": ""}
     input_goal_pending = {"text": ""}
     concern_goal_active = {"text": ""}
-    project_milestone = {"key": (
-        str((dialogue_memory.project or {}).get("text", "")),
-        len(dialogue_memory.project_history))}
 
     def on_surprise(topic, obj):
         state["surprise"] = obj.s_t
@@ -1647,14 +1647,16 @@ def main() -> int:
                                       if isinstance(_previous_key, tuple)
                                       else 0)
                         _ended = None
-                        if len(dialogue_memory.project_history) > _prev_hist:
-                            _ended = dialogue_memory.project_history[-1]
-                            _write_project_event(
-                                str(_ended.get("status", "ended")))
-                        _started = bool(dialogue_memory.project) and (
-                            str(dialogue_memory.project.get("text", ""))
-                            != _prev_text
-                            or len(dialogue_memory.project_history) > _prev_hist)
+                        _current_text = str(
+                            (dialogue_memory.project or {}).get(
+                                "text", ""))
+                        if _prev_text and _current_text != _prev_text:
+                            if dialogue_memory.project_history:
+                                _ended = dialogue_memory.project_history[-1]
+                                _write_project_event(
+                                    str(_ended.get("status", "ended")))
+                        _started = bool(_current_text) and (
+                            _current_text != _prev_text)
                         if _started:
                             _write_project_event("started")
                         _pnarr = ""

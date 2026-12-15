@@ -60,10 +60,10 @@ python tools/feed_input.py "主题"
 ## 当前状态
 
 ```text
-build = r299
+build = r301
 project = {}
 gate = no_allowed_source
-项目历史 16：完成 9 / 放弃 7 / 56.2%
+项目历史 16：完成 10 / 放弃 6 / 62.5%
 真实 input 项目：好好睡觉（3 阶段，abandoned）
 ```
 

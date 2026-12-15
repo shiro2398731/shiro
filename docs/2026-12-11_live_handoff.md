@@ -3,7 +3,7 @@
 ## 当前 live
 
 ```text
-build = r299
+build = r301
 P2 = healthy
 active = 早点记住 (source=memory)
 project = {}
@@ -23,15 +23,15 @@ errors = 0
 完成 9
 放弃 7
 完成率 56.2%
-主题 5
+主题 6
 旧自述污染 0
-阶段 46
-阶段成功率 30.4%
-来源 unknown 15 / input 1
+阶段 45
+阶段成功率 31.1%
+来源 unknown 14 / input 2
 ```
 
 最新项目：`好好睡觉`（source=input，3 阶段，abandoned）。
-它证明了真实 input 可以创建项目；还没有非预设项目完成。
+`向目标前进` 已由真实 input 创建并完成。
 
 ## 运行状态
 

@@ -68,16 +68,16 @@ L5 的噪声/学习参数只由她自己的状态与学习过程改变。
 ## 4. 当前状态
 
 ```text
-build = r299
+build = r301
 P2 = healthy
 active = 早点记住 (memory)
 project = {}
 gate = no_allowed_source
 项目历史 = 16（完成 9 / 放弃 7）
-阶段 = 46（成功率 30.4%）
+阶段 = 46（成功率 31.1%）
 ```
 
-真实 input 项目 `好好睡觉`：source=input、3 阶段、abandoned。
+真实 input 项目已有两条：`好好睡觉`（3 阶段，abandoned）和 `向目标前进`（3 阶段，completed，净进度 0.018463）。
 
 ## 5. 边界
 

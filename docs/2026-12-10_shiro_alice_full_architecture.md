@@ -70,15 +70,15 @@ action_prior / memory_outcomes / continuity
 ## 状态
 
 ```text
-build = r299
+build = r301
 P2 = healthy
 active = 早点记住 (memory)
 project = {}
 gate = no_allowed_source
-项目历史 16：完成 9 / 放弃 7 / 56.2%
-主题 5，旧自述污染 0
-阶段 46，成功率 30.4%
-来源 unknown 15 / input 1
+项目历史 16：完成 10 / 放弃 6 / 62.5%
+主题 6，旧自述污染 0
+阶段 45，成功率 31.1%
+来源 unknown 14 / input 2
 ```
 
 真实 input 项目：`好好睡觉`，3 阶段，abandoned。

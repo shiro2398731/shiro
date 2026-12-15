@@ -1051,6 +1051,16 @@ def test_memory_attempts_do_not_count_toward_input_project():
     print("       memory attempts do not count toward input project")
 
 
+def test_success_ending_goal_still_creates_project():
+    mem = DialogueMemory()
+    mem.goal_history.append({
+        "text": "向目标前进", "success": False, "source": "input"})
+    mem.goal_history.append({
+        "text": "向目标前进", "success": True, "source": "input"})
+    assert mem.ensure_project_from_recent() is True
+    print("       one fail + one allowed success creates project")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -1144,6 +1154,7 @@ if __name__ == "__main__":
     test_project_gate_reports_rejection()
     test_preset_themes_persist()
     test_memory_attempts_do_not_count_toward_input_project()
+    test_success_ending_goal_still_creates_project()
     test_gate_and_selection_persist()
     test_tiny_positive_reward_is_not_success()
     test_small_real_improvement_is_success()

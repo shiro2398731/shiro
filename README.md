@@ -36,15 +36,15 @@
 ## 当前状态
 
 ```text
-build = r299
+build = r301
 P2 = healthy
 project = {}
 active = 早点记住 (source=memory)
 project_gate = no_allowed_source
 ```
 
-项目历史 16 条：完成 9、放弃 7、完成率 56.2%、阶段 46、阶段成功率 30.4%。
-其中 1 条来源为 input：`好好睡觉`，3 个阶段，最终 abandoned。
+项目历史 16 条：完成 9、放弃 7、完成率 56.2%、阶段 45、阶段成功率 31.1%。
+其中 2 条来源为 input：`好好睡觉`（3 阶段，abandoned）和 `向目标前进`（3 阶段，completed，净进度 0.018463）。
 
 ## 文档
 

@@ -1,4 +1,4 @@
-"""Append missing final event for the latest project history row.
+"""Append missing project events for the latest project history row.
 
 Read-only for project_history; appends only to autobiography.jsonl.
 """
@@ -13,22 +13,34 @@ MEMORY = ROOT / "data/state/dialogue_memory.json"
 AUTO = ROOT / "data/state/autobiography.jsonl"
 
 
-def missing_final(history: list[dict], rows: list[dict]) -> dict | None:
+def _has(rows: list[dict], event: str, last: dict) -> bool:
+    return any(
+        r.get("type") == "project"
+        and r.get("event") == event
+        and r.get("text") == str(last.get("text", ""))
+        and r.get("created") == str(last.get("created", ""))
+        for r in rows)
+
+
+def missing_events(history: list[dict], rows: list[dict]) -> list[dict]:
     if not history:
-        return None
+        return []
     last = history[-1]
+    out = []
+    if not _has(rows, "started", last):
+        out.append({
+            "type": "project", "event": "started",
+            "text": str(last.get("text", "")),
+            "created": str(last.get("created", "")),
+            "goals": 0, "successes": 0, "failures": 0,
+            "progress": 0.0,
+        })
     status = str(last.get("status", "ended"))
-    text = str(last.get("text", ""))
-    created = str(last.get("created", ""))
-    for row in rows:
-        if (row.get("type") == "project"
-                and row.get("event") == status
-                and row.get("text") == text
-                and row.get("created") == created):
-            return None
-    out = dict(last)
-    out["type"] = "project"
-    out["event"] = status
+    if not _has(rows, status, last):
+        final = dict(last)
+        final["type"] = "project"
+        final["event"] = status
+        out.append(final)
     return out
 
 
@@ -36,13 +48,16 @@ def main() -> int:
     memory = json.loads(MEMORY.read_text(encoding="utf-8"))
     rows = [json.loads(x) for x in AUTO.read_text(
         encoding="utf-8").splitlines() if x.strip()] if AUTO.exists() else []
-    event = missing_final(list(memory.get("project_history", [])), rows)
-    if event is None:
-        print("no missing final event")
+    events = missing_events(
+        list(memory.get("project_history", [])), rows)
+    if not events:
+        print("no missing project events")
         return 0
     with AUTO.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(event, ensure_ascii=False) + "\n")
-    print(f"appended {event.get('status')} for {event.get('text')!r}")
+        for event in events:
+            fh.write(json.dumps(event, ensure_ascii=False) + "\n")
+    print(f"appended {len(events)} event(s) for "
+          f"{events[0].get('text')!r}")
     return 0
 
 

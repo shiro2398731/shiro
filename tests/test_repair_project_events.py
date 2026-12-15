@@ -7,21 +7,20 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from tools.repair_project_events import missing_final  # noqa: E402
+from tools.repair_project_events import missing_events  # noqa: E402
 
 
-def test_missing_final_event():
-    history = [{"text": "好好睡觉", "created": "c1",
-                "status": "abandoned"}]
-    rows = [{"type": "project", "event": "started",
-             "text": "好好睡觉", "created": "c1"}]
-    event = missing_final(history, rows)
-    assert event and event["event"] == "abandoned"
-    rows.append(event)
-    assert missing_final(history, rows) is None
-    print("       missing final project event")
+def test_missing_started_and_final_events():
+    history = [{"text": "向目标前进", "created": "c1",
+                "status": "completed"}]
+    rows = []
+    events = missing_events(history, rows)
+    assert [e["event"] for e in events] == ["started", "completed"]
+    rows.extend(events)
+    assert missing_events(history, rows) == []
+    print("       missing started and final project events")
 
 
 if __name__ == "__main__":
-    test_missing_final_event()
+    test_missing_started_and_final_events()
     print("\n1/1 passed")

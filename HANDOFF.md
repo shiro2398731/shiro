@@ -3,7 +3,7 @@
 ## 现状
 
 ```text
-build = r299
+build = r301
 P2 = healthy
 active = 早点记住 (source=memory)
 project = {}
@@ -13,10 +13,10 @@ errors = 0
 ```
 
 ```text
-项目历史 16：完成 9 / 放弃 7 / 56.2%
-主题 5，旧自述污染 0
-阶段 46，阶段成功率 30.4%
-来源：unknown 15 / input 1
+项目历史 16：完成 10 / 放弃 6 / 62.5%
+主题 6，旧自述污染 0
+阶段 45，阶段成功率 31.1%
+来源：unknown 14 / input 2
 ```
 
 最近 50 个目标来源全部是 memory。项目为空是规则生效，不是漏建。
@@ -31,7 +31,7 @@ stages = 3
 status = abandoned
 ```
 
-自传有 `started` 与 `abandoned` 两条事件。它没有完成。
+`向目标前进`：3 阶段，completed；自传 started + completed。
 
 ## 主要文件
 
@@ -55,7 +55,7 @@ status = abandoned
 
 ## 已知状态
 
-- 全量测试通过；P2 build r299；
+- 全量测试通过；P2 build r301；
 - `autobiography.jsonl` 中 `早点睡` 有重复 abandoned 事件，当前代码已按事件键去重；
 - keeper 管理的 P2 持锁时，手动 P2 会等待 20 秒后退出；
 - soak watcher 会随运行环境停止，live health/audit 是主证据；
