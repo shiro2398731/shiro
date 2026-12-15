@@ -72,6 +72,12 @@ def audit() -> dict:
         for word in BANNED:
             if word in text:
                 errors.append(f"{path.relative_to(ROOT)}: contains {word!r}")
+    index = (DOCS / "README.md").read_text(encoding="utf-8")
+    for name in CURRENT_DOCS + DESIGN_DOCS:
+        if name == "README.md":
+            continue
+        if name not in index:
+            errors.append(f"docs/README.md does not index {name}")
     overview = (CONTRACTS / "00_overview.md").read_text(encoding="utf-8")
     for token in ("5560", "5561", "5562", "5563", "P4", "5564"):
         if token not in overview:
