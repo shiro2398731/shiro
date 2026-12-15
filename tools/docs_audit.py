@@ -14,6 +14,7 @@ CONTRACTS = ROOT / "CONTRACTS"
 ROOT_DOCS = [
     "README.md", "ARCHITECTURE.md", "NEXT.md", "HANDOFF.md",
     "PRINCIPLES.md", "BRANCH.md", "ATTACHMENT_目标与当前问题.md",
+    "GOAL_RULES.md",
 ]
 
 DESIGN_DOCS = [

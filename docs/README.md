@@ -14,7 +14,7 @@
 - `docs/2026-12-13_project_diversity_acceptance.md`：项目验收
 - `docs/2026-12-13_p2_stability_acceptance.md`：P2 稳定性
 - 根目录 `README.md` / `ARCHITECTURE.md` / `NEXT.md` / `HANDOFF.md` /
-  `PRINCIPLES.md` / `BRANCH.md` / `ATTACHMENT_目标与当前问题.md`
+  `PRINCIPLES.md` / `BRANCH.md` / `ATTACHMENT_目标与当前问题.md` / `GOAL_RULES.md`
 
 ## 技术设计
 

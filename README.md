@@ -52,6 +52,7 @@ project_gate = no_allowed_source
 - [完整架构](docs/2026-12-10_shiro_alice_full_architecture.md)
 - [实时交接](docs/2026-12-11_live_handoff.md)
 - [进度目标](NEXT.md)
+- [GOAL 硬规则](GOAL_RULES.md)
 - [判据与禁止项](PRINCIPLES.md)
 - [当前交接](HANDOFF.md)
 
