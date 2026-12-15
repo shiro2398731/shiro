@@ -1,26 +1,44 @@
-# P2 稳定性验收（2026-12-13）
+# P2 稳定性验收
 
-## 1. 锁等待与 build 接管
+## 单实例与交接
 
-- 第二实例获取锁失败时，每 0.5s 重试，最多 20s。
-- 同时写 `data/state/p2.reload_request`，带新 build。
-- 旧实例每轮检查请求；build 不同则保存 dialogue/status，退出。
-- live 验证：旧 r272 日志 `reload requested by newer build; exiting for handoff`；新 r273 获取锁，status build=r273，request 文件已删除。
-- 单元：reload build mismatch 1/1。
+- `data/state/p2.lock` 由真实解释器持有；第二个 P2 重试 20 秒后退出；
+- 新 build 写 `data/state/p2.reload_request`；
+- 旧 P2 发现 build 变化后保存 dialogue/status 并退出；
+- 新 P2 接手，删除请求。
 
-## 2. 跨重启连续
+## 看护
 
-- 项目 started/completed/abandoned 事件已在 autobiography.jsonl。
-- completed 与 started 可在同一结算同时写入。
-- 自述：我在把…做成 / 我把…做完了 / 我放弃了…。
+`tools/keeper.py` 按心跳看护 P1/P2/P3/P4。
+全量测试使用 `data/state/suite.lock` 与 `keeper.hold`，测试期间暂停看护。
 
-## 3. 完成率与主题样本
+## 健康检查
 
-- 主题：晚安呀、妈妈抱抱、早点睡。
-- live 完成：妈妈抱抱 goals=3 successes=2 failures=1 progress≈0.00948。
-- 成功门槛 0.1%；项目至少 2 个目标，净进度 >=0.002 完成。
+`tools/p2_health.py` 报告：
 
-## 4. 测试
+```text
+status 年龄 / build / active / source / project / gate / blocked / goal_total / errors
+```
 
-- 全量 152/152。
-- 最新 build r273。
+`tools/project_audit.py` 检查项目来源、预设项目、gate 状态与目标状态矛盾。
+
+## 当前
+
+```text
+build = r299
+P2 = healthy
+project = {}
+gate = no_allowed_source
+errors = 0
+```
+
+## 验证
+
+- 全量套件 `python tools/run_suite.py` 通过；
+- 健康与审计工具可独立运行；
+- P2 重启后状态与项目历史保留。
+
+## 已知运行注意
+
+- keeper 持有 P2 时，手动 P2 会等待锁后退出；
+- soak watcher 在部分环境会停止写 tick；live health/audit 是主证据。

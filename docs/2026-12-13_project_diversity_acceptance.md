@@ -1,36 +1,52 @@
-# 项目多样化 / 完成率 / 项目自传 验收（2026-12-13）
+# 项目系统验收
 
-## 1. 主题多样化
+## 当前验收
 
-- 生活主题种子从 `data/experience/heard.jsonl` 按频率抽取，并过滤测试词、生僻字、问句。
-- 召回不再绕过上一项目主题；目标选择排除上一项目主题。
-- live 项目文本出现：晚安呀、妈妈抱抱；不再全是记住我们的约定。
-- 单测覆盖排除、换主题、片段化、主题种子过滤。
+```text
+build = r299
+P2 = healthy
+project = {}
+gate = no_allowed_source
+```
 
-## 2. 成功判据 / 完成率
+项目历史：
 
-- 单次成功门槛：0.1% 相对改善（拒绝 1e-4 噪声）。
-- 项目至少 2 个目标，累计净进度 >= 0.002 → completed；3 次失败 → abandoned。
-- live 完成：妈妈抱抱 goals=3 successes=2 failures=1 progress=0.00948。
-- 全量最近 152/152。
+```text
+总数 16
+完成 9
+放弃 7
+完成率 56.2%
+主题 5
+阶段 46
+阶段成功率 30.4%
+来源 unknown 15 / input 1
+```
 
-## 3. 项目事件进自传 / 自述
+## 已实现
 
-- `autobiography.jsonl` 的 `type=project` 事件：
-  - started（初始 0 快照）
-  - abandoned（最终数据）
-  - completed（妈妈抱抱，0.00948）
-- 自述：我在把…做成 / 我把…做完了 / 我放弃了…；live utterance 已验证。
-- 同一结算里“旧项目完成 + 新项目创建”会同时写 completed 和 started。
+- 目标来源：input / concern / self / memory / recall；
+- 只有 input / concern / self 可建项目；
+- 项目创建：3 次允许来源尝试、主题清洗、预设拦截、上项目规避；
+- 阶段：最近 12 条；
+- 完成：3 次成功或 2 目标且净进度 ≥ 0.002；
+- 放弃：3 次失败；
+- 自传：started / completed / abandoned；
+- 输入桥：`tools/feed_input.py`；
+- 统计与审计工具。
 
-## 4. 运行
+## 真实 input 样本
 
-- 最新 build r269。
-- P2 曾有 supervisor + child 双实例持锁，已运维清理；尚未代码化防重复。
-- 全量最近 152/152。
+```text
+text = 好好睡觉
+source = input
+stages = 3
+status = abandoned
+```
 
-## 未证明
+它由真实 input 创建，未完成。
 
-- 主观体验 / 意识未证明。
-- 项目内容仍是短生活短语，不是自主设定的长期目标。
-- 完成率统计只基于少量 live 项目。
+## 边界
+
+- 非预设项目完成样本为 0；
+- 当前项目空是因为来源窗口全是 memory；
+- 历史 15 条项目 source=unknown。

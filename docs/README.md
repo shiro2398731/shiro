@@ -1,0 +1,21 @@
+# 当前文档索引
+
+## 当前生效
+
+- `docs/2026-12-15_current_architecture.md`：完整架构与实现
+- `docs/2026-12-10_shiro_alice_full_architecture.md`：全系统实现
+- `docs/2026-12-11_live_handoff.md`：当前运行交接
+- `docs/2026-12-14_no_preset_project_design.md`：无预设项目系统
+- `docs/2026-12-14_no_preset_evidence.md`：证据与统计
+- `docs/2026-12-12_status.md`：当前状态
+- `docs/2026-12-12_unproven_items_status.md`：已证/未证
+- `docs/2026-12-12_acceptance_evidence.md`：验收证据
+- `docs/2026-12-13_project_diversity_acceptance.md`：项目验收
+- `docs/2026-12-13_p2_stability_acceptance.md`：P2 稳定性
+- 根目录 `README.md` / `ARCHITECTURE.md` / `NEXT.md` / `HANDOFF.md` /
+  `PRINCIPLES.md` / `BRANCH.md` / `ATTACHMENT_目标与当前问题.md`
+
+## 日期记录
+
+其余 `docs/YYYY-MM-DD_*.md` 是工作日期记录，不是当前接口或状态说明。
+当前实现以本索引中的文档和 `data/state/` 为准。

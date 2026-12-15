@@ -1,85 +1,60 @@
-# 无预设项目系统 · 今晚证据摘要
+# 无预设项目系统证据
 
-日期：2026-12-14
-最新 build：r294
-
-## 1. 来源门禁
-
-- 目标来源：input / concern / self / memory / recall。
-- 只有 input / concern / self 可以创建项目。
-- 两个创建入口同时检查：`settle_goal()` 与 `ensure_project_from_recent()`。
-- 加载时无 source 的旧 active/project 会被清掉。
-- 重试目标保留 source（修复了重建 active 时丢 source 的 bug）。
-
-live 状态：
+## 当前状态
 
 ```text
-goal_sources_window = {
-  input: 0, concern: 0, self: 0, memory: 32, recall: 0, unknown: 0
-}
+build = r299
+P2 = healthy
 project = {}
-project_gate = no_allowed_source
+gate = no_allowed_source
+最近 50 个目标来源 = memory 32
 ```
 
-## 2. 预设词
+## 来源门禁
 
-- 外部 `heard.jsonl` 主题种子路径已删除。
-- 旧种子词进入 `preset_themes` 黑名单并持久化：
-  喝点水 / 妈妈抱抱 / 早点睡 / 晚上好 / 晚安呀。
-- 候选、项目、输出都过剥离：
-  - `goal_phrase` 拒绝自述句；
-  - `clean_project_theme` 做项目主题校验；
-  - `scrub_presets` 清输出；
-  - `_submit_candidate` 在输出前再拦一次。
-- live 日志出现过 `candidate suppressed: only preset/self-narrative text`。
+- `input/concern/self` 可创建项目；`memory/recall` 不可；
+- 两个入口同时检查；
+- 无来源项目/active 在加载时清理；
+- 重试保留 source；
+- 项目尝试次数只数允许来源。
 
-## 3. 项目统计
+## 预设拦截
 
-历史 16 个项目：
+- `preset_themes` 持久化；
+- 目标候选、项目主题、输出候选三处过滤；
+- 实际日志出现过 `candidate suppressed: only preset/self-narrative text`。
+
+## 真实 input
 
 ```text
-completed = 9
-abandoned = 7
-completion_rate = 56.2%
-distinct_themes = 4
-meta_theme_count = 0
-stages_total = 46
-stage_success_rate = 30.4%
-source_counts = {unknown: 16}
+theme = 好好睡觉
+source = input
+attempts = 3
+stages = 3
+status = abandoned
+autobiography = started + abandoned
 ```
 
-旧项目的 source 是 unknown，因为来源字段是后来加的；不改写历史。
-
-## 4. 审计与健康
-
-- `tools/project_audit.py`：检查项目 source、预设项目、gate=created 但项目空、active 与 blocked 矛盾。live ok=true。
-- `tools/p2_health.py`：status 年龄、build、active/source、project、gate、blocked、goal_idle。live ok=true。
-- `tools/soak_summary.py`：区分 real failure 与 maintenance。
-- `tools/evening_acceptance.py`：P2 healthy、audit ok、real failures=0、project_ticks=0、soak fresh。
-
-最近验收：
+## 统计
 
 ```text
-ok = true
-p2_healthy = true
-audit_ok = true
-no_real_health_failures = true
-no_project_ticks = true
-soak_fresh = true
+项目总数 16
+completed 9 / abandoned 7 / 56.2%
+主题 5 / 自述污染 0
+阶段 46 / 阶段成功率 30.4%
+来源 unknown 15 / input 1
 ```
 
-## 5. 测试
+## 审计
 
-```text
-全量套件 = 155/155
-```
+- `project_audit.py`：项目 source、预设项目、gate 与项目空/非空、active/blocked 矛盾；
+- `p2_health.py`：状态年龄、build、active/source、project、gate、blocked；
+- `goal_sources.py`：目标来源窗口与可建项目主题；
+- `evening_acceptance.py`：健康、审计、真实故障、项目误建、soak 新鲜。
 
-覆盖：来源门禁、预设黑名单持久化、自述句拒绝、项目阶段、gate/selection 持久化、审计、健康、soak、晚间报告。
+## 边界
 
-## 6. 未证明 / 限制
-
+- 没有合法来源时项目为空；
+- `好好睡觉` 未完成；
+- 历史 15 条项目 source=unknown；
 - 主观体验/意识未证明。
-- 没有 input/concern/self 时项目长期为空，这是设计而非故障。
-- 旧项目 source 为 unknown，统计单列。
-- soak watcher 曾停摆，live health/audit 是主证据。
-- 项目内容仍是短生活短语，不是自主设定的长期目标。
