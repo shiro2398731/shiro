@@ -31,5 +31,5 @@
 `powershell.\.venv\Scripts\python.exe tools\docs_audit.py
 `
 
-当前文档/契约出现旧版、迁移、修复史等词会失败；日期记录不参与。
+当前文档/契约出现版本对照、搬运叙述、修复流水等词会失败；日期记录不参与。
 
