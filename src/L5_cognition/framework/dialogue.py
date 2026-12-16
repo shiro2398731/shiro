@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
+from src.L5_cognition.lexicon import canonicalize
 from src.L6_expression.learned import LanguageLearner, tokens
 
 PROBE_MARKER = "#probe#"
@@ -377,6 +378,8 @@ class DialogueMemory:
             return False
         if DialogueMemory._negated(x) != DialogueMemory._negated(y):
             return False
+        x = canonicalize(x)
+        y = canonicalize(y)
         if x == y:
             return True
         sx, sy = set(x), set(y)

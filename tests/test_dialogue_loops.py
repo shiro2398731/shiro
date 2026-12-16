@@ -1131,6 +1131,16 @@ def test_negation_polarity_is_not_relation():
     print("       negation polarity blocks false relation")
 
 
+def test_general_synonyms_and_heldout_paraphrases():
+    rel = DialogueMemory._related_text
+    assert rel("收拾桌面", "整理桌子") is True
+    assert rel("拿一下雨伞", "带上雨伞") is True
+    assert rel("打扫房间", "清理房间") is True
+    assert rel("带上钱包", "拿钱包") is True
+    assert rel("今天出门", "今天不出门") is False
+    print("       lexical paraphrase and held-out pairs")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -1230,6 +1240,7 @@ if __name__ == "__main__":
     test_goal_updates_error_prior()
     test_need_closure_can_seed_project_without_reward_success()
     test_negation_polarity_is_not_relation()
+    test_general_synonyms_and_heldout_paraphrases()
     test_gate_and_selection_persist()
     test_tiny_positive_reward_is_not_success()
     test_small_real_improvement_is_success()
