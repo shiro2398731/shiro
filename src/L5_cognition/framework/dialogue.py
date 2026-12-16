@@ -284,6 +284,8 @@ class DialogueMemory:
     def _need_noise_tolerance(self, window: int = 20) -> float:
         vals = []
         for g in list(self.goal_history)[-int(window):]:
+            if g.get("need_scale") != "median":
+                continue
             d = g.get("need_delta")
             if d is not None:
                 vals.append(abs(float(d)))
@@ -293,13 +295,16 @@ class DialogueMemory:
         return float(vals[len(vals) // 2]) * 0.5
 
     def start_goal(self, text: str, before_tension: float,
-                   horizon: int = 5, source: str = "memory") -> dict:
+                   horizon: int = 5, source: str = "memory",
+                   need_before: float | None = None) -> dict:
         if self.active_goal:
             return self.active_goal
         goal = {"text": str(text or "")[:80],
                 "before": float(before_tension),
-                "need_before": float(before_tension),
+                "need_before": float(
+                    before_tension if need_before is None else need_before),
                 "need_tolerance": self._need_noise_tolerance(),
+                "need_scale": "median",
                 "horizon": int(horizon),
                 "attempts": 1,
                 "source": str(source or "memory"),
@@ -434,10 +439,26 @@ class DialogueMemory:
                 count += 1
         return count
 
+    def _goal_need_resolved(self, goal: dict) -> bool:
+        value = goal.get("need_resolved")
+        return bool(goal.get("success")) if value is None else bool(value)
+
+    def _recent_allowed_closures(self, text: str,
+                                 window: int = 20) -> int:
+        count = 0
+        for g in list(self.goal_history)[-int(window):]:
+            if str(g.get("source", "")) not in (
+                    "input", "concern", "self"):
+                continue
+            if (self._goal_need_resolved(g)
+                    and self._related_text(str(g.get("text", "")), text)):
+                count += 1
+        return count
+
     def _project_has_evidence(self, text: str) -> bool:
         attempts = self._recent_allowed_attempts(text)
         return attempts >= 3 or (
-            attempts >= 2 and self._recent_allowed_success(text) >= 1)
+            attempts >= 2 and self._recent_allowed_closures(text) >= 1)
 
     def _note_project(self, goal: dict) -> bool:
         if not self.project:
@@ -494,7 +515,8 @@ class DialogueMemory:
             return True
         return False
 
-    def settle_goal(self, after_tension: float, action: str) -> dict:
+    def settle_goal(self, after_tension: float, action: str,
+                    need_after: float | None = None) -> dict:
         goal = dict(self.active_goal or {})
         if not goal:
             return {}
@@ -502,13 +524,15 @@ class DialogueMemory:
         reward = ((before - float(after_tension))
                   / max(1.0, abs(before)))
         goal["reward"] = max(-1.0, min(1.0, reward))
-        goal["need_before"] = float(before)
-        goal["need_after"] = float(after_tension)
-        goal["need_delta"] = float(before) - float(after_tension)
+        _need_after = float(after_tension if need_after is None else need_after)
+        _need_before = float(goal.get("need_before", before))
+        goal["need_before"] = _need_before
+        goal["need_after"] = _need_after
+        goal["need_delta"] = _need_before - _need_after
         goal["prediction_error"] = float(after_tension) - float(before)
         _tol = float(goal.get("need_tolerance") or 0.0)
         goal["need_resolved"] = (
-            float(before) - float(after_tension)) > _tol
+            _need_before - _need_after) > _tol
         goal["success"] = goal["reward"] >= 0.001
         goal["action"] = str(action)
         arow = self.action_prior.setdefault(
@@ -545,7 +569,7 @@ class DialogueMemory:
                 and not (self.project_history and self._related_text(
                     str(self.project_history[-1].get("text", "")),
                     str(goal["text"])))
-                and (self._recent_allowed_success(
+                and (self._recent_allowed_closures(
                     str(goal["text"])) >= 2
                      or self._project_has_evidence(
                          str(goal["text"])))):
@@ -569,8 +593,9 @@ class DialogueMemory:
             self.active_goal = {
                 "text": goal["text"],
                 "before": float(after_tension),
-                "need_before": float(after_tension),
+                "need_before": _need_after,
                 "need_tolerance": goal.get("need_tolerance", 0.0),
+                "need_scale": goal.get("need_scale", "median"),
                 "horizon": int(goal.get("horizon", 5)),
                 "attempts": int(goal.get("attempts", 1)) + 1,
                 "source": goal.get("source", "memory"),

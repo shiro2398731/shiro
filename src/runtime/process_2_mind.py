@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r309"
+P2_BUILD = "2026-12-11-r312"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -1606,7 +1606,9 @@ def main() -> int:
                             float(stream.stream_state().get(
                                 "tension_now") or 0.0),
                             _goal_horizon(_goal_text),
-                            source=_goal_source)
+                            source=_goal_source,
+                            need_before=float(
+                                stream.stream_state().get("need_now") or 0.0))
                         goal_next["t"] = time.monotonic()
                         goal_idle["last"] = time.monotonic()
                         status["goal_replaced"] = _goal_text[:40]
@@ -1642,7 +1644,9 @@ def main() -> int:
                         stream.stream_state().get("action", ""),
                         prediction_error=_prediction_error)
                     _goal = dialogue_memory.settle_goal(
-                        _after_t, stream.stream_state().get("action", ""))
+                        _after_t, stream.stream_state().get("action", ""),
+                        need_after=float(
+                            stream.stream_state().get("need_now") or 0.0))
                     status["last_goal"] = _goal
                     print(f"[P2] goal settle: success={_goal.get('success')} "
                           f"attempts={_goal.get('attempts')} "
@@ -1802,7 +1806,9 @@ def main() -> int:
                                 _goal_seed,
                                 float(before_state.get("tension_now") or 0.0),
                                 _goal_horizon(_goal_seed),
-                                source="recall")
+                                source="recall",
+                                need_before=float(
+                                    before_state.get("need_now") or 0.0))
                         if goal_avoid["action"]:
                             stream._memory_avoid_action = goal_avoid["action"]
                             goal_avoid["action"] = None

@@ -1578,6 +1578,8 @@ class Stream:
             "action": ACTION_NAMES.get(self._action, "hold"),
             "leave_share": round(self.leave_share, 4),
             "tension_now": round(float(self._tension_now), 5),
+            "need_now": round(float(
+                self.drive.summary().get("median", self._tension_now)), 5),
             "exploration_gain": round(self.exploration_gain, 4),
             "rehearsal_accuracy": round(self.rehearsal_accuracy, 4),
             "rehearsals": int(self.rehearsal_total),

@@ -1077,9 +1077,12 @@ def test_goal_records_drive_fields():
 def test_need_closure_ignores_noise():
     mem = DialogueMemory()
     mem.goal_history.extend([
-        {"text": "a", "need_delta": 0.01, "source": "input"},
-        {"text": "b", "need_delta": 0.02, "source": "input"},
-        {"text": "c", "need_delta": 0.03, "source": "input"},
+        {"text": "a", "need_delta": 0.01, "source": "input",
+         "need_scale": "median"},
+        {"text": "b", "need_delta": 0.02, "source": "input",
+         "need_scale": "median"},
+        {"text": "c", "need_delta": 0.03, "source": "input",
+         "need_scale": "median"},
     ])
     mem.active_goal = {"text": "噪声", "before": 10.0, "horizon": 5,
                        "attempts": 1, "source": "self",
@@ -1105,6 +1108,19 @@ def test_goal_updates_error_prior():
     assert mem.best_error_action(min_n=3)[0] == "leave"
     assert mem.action_prior_value("leave") == 1.0
     print("       action prior tracks prediction error")
+
+
+def test_need_closure_can_seed_project_without_reward_success():
+    mem = DialogueMemory()
+    mem.goal_history.append({
+        "text": "进程和线程", "success": False, "need_resolved": False,
+        "source": "self"})
+    mem.goal_history.append({
+        "text": "进程和线程", "success": False, "need_resolved": True,
+        "source": "self"})
+    assert mem.ensure_project_from_recent() is True
+    assert mem.project.get("text") == "进程和线程"
+    print("       need closure alone can seed project")
 
 
 if __name__ == "__main__":
@@ -1204,6 +1220,7 @@ if __name__ == "__main__":
     test_goal_records_drive_fields()
     test_need_closure_ignores_noise()
     test_goal_updates_error_prior()
+    test_need_closure_can_seed_project_without_reward_success()
     test_gate_and_selection_persist()
     test_tiny_positive_reward_is_not_success()
     test_small_real_improvement_is_success()
