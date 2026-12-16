@@ -1094,6 +1094,19 @@ def test_need_closure_ignores_noise():
     print("       need closure ignores tiny noise")
 
 
+def test_goal_updates_error_prior():
+    mem = DialogueMemory()
+    for i in range(3):
+        mem.start_goal("目标", before_tension=10.0, horizon=1)
+        mem.settle_goal(after_tension=9.0, action="leave")
+    for i in range(3):
+        mem.start_goal("目标", before_tension=10.0, horizon=1)
+        mem.settle_goal(after_tension=11.0, action="hold")
+    assert mem.best_error_action(min_n=3)[0] == "leave"
+    assert mem.action_prior_value("leave") == 1.0
+    print("       action prior tracks prediction error")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -1190,6 +1203,7 @@ if __name__ == "__main__":
     test_success_ending_goal_still_creates_project()
     test_goal_records_drive_fields()
     test_need_closure_ignores_noise()
+    test_goal_updates_error_prior()
     test_gate_and_selection_persist()
     test_tiny_positive_reward_is_not_success()
     test_small_real_improvement_is_success()

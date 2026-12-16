@@ -489,6 +489,9 @@ class DialogueMemory:
         arow["n"] = int(arow.get("n", 0)) + 1
         arow["success"] = float(arow.get("success", 0.0)) + (
             1.0 if goal["success"] else 0.0)
+        arow["error_sum"] = float(arow.get("error_sum", 0.0)) + float(
+            goal.get("prediction_error", 0.0) or 0.0)
+        arow["mean_error"] = arow["error_sum"] / max(1, arow["n"])
         self.goal_history.append(goal)
         if goal["success"]:
             _prev = str(self.goal_streak.get("text", ""))
@@ -560,6 +563,14 @@ class DialogueMemory:
             if int(row.get("n", 0)) >= min_n:
                 items.append((str(a), float(row["success"]) / int(row["n"])))
         return max(items, key=lambda kv: kv[1]) if items else None
+
+    def best_error_action(self, min_n: int = 3) -> tuple[str, float] | None:
+        items = []
+        for a, row in self.action_prior.items():
+            if (int(row.get("n", 0)) >= min_n
+                    and "mean_error" in row):
+                items.append((str(a), float(row["mean_error"])))
+        return min(items, key=lambda kv: kv[1]) if items else None
 
     def self_narrative(self) -> str:
         """A stable, state-derived self line, not a random recombination."""
