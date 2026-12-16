@@ -140,6 +140,30 @@ class DialogueMemory:
                 return True
         return False
 
+    def resolve_reference(self, text: str) -> str:
+        value = str(text or "")
+        agent = theme = ""
+        match = re.search(
+            r"([\u4e00-\u9fa5A-Za-z]{1,8}?)(?:把|将)"
+            r"([^，。！？]{1,8}?)(?:放|拿|丢|给|关|开|收|整理)", value)
+        if not match:
+            match = re.search(
+                r"([\u4e00-\u9fa5A-Za-z]{1,8}?)"
+                r"(?:看见|看到|有|拿着|带回|买了|吃了)"
+                r"([^，。！？]{1,8})", value)
+        if match:
+            agent, theme = match.group(1).strip(), match.group(2).strip()
+            self.semantic_memory["agent"] = agent
+            self.semantic_memory["theme"] = theme
+        else:
+            agent = str(self.semantic_memory.get("agent", ""))
+            theme = str(self.semantic_memory.get("theme", ""))
+        if agent:
+            value = value.replace("她", agent).replace("他", agent)
+        if theme:
+            value = value.replace("它", theme)
+        return value
+
     def _consolidate_evicted(self, row: dict) -> None:
         """Extractive consolidation, not summarization: keep the highest
         salience members of each 8-row eviction batch."""

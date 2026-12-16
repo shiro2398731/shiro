@@ -52,6 +52,12 @@ def run() -> dict:
                 and expected in mem.semantic_memory.get(
                     "last_statement", "")):
             correction_ok += 1
+    coreference_ok = 0
+    for statement, pronoun, expected in CORE_FERENCE:
+        mem = DialogueMemory()
+        resolved = mem.resolve_reference(statement)
+        if expected in resolved and pronoun not in resolved:
+            coreference_ok += 1
     result = {
         "llm_used": False,
         "same_total": len(SAME),
@@ -59,13 +65,13 @@ def run() -> dict:
         "different_total": len(DIFFERENT),
         "different_pass": diff_ok,
         "coreference_total": len(CORE_FERENCE),
-        "coreference_pass": 0,
+        "coreference_pass": coreference_ok,
         "correction_total": len(CORRECTION),
         "correction_pass": correction_ok,
         "total": len(SAME) + len(DIFFERENT)
         + len(CORE_FERENCE) + len(CORRECTION),
-        "pass": same_ok + diff_ok + correction_ok,
-        "note": "coreference has no runtime mechanism yet",
+        "pass": same_ok + diff_ok + coreference_ok + correction_ok,
+        "note": "role-slot coreference baseline; no semantic parser",
     }
     return result
 
