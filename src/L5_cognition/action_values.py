@@ -36,6 +36,10 @@ class ActionValues:
             return
         self.value[a] += self.alpha * s * (float(reward) - self.value[a])
 
+    def observe_error(self, action: int, prediction_error: float,
+                      scale: float = 1.0) -> None:
+        self.observe(action, -float(prediction_error), scale=scale)
+
     def to_dict(self) -> dict:
         return {"value": {str(k): float(v) for k, v in self.value.items()},
                 "count": {str(k): int(v) for k, v in self.count.items()}}

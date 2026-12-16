@@ -202,7 +202,8 @@ class DialogueMemory:
         return count
 
     def record_memory_outcome(self, text: str, reward: float,
-                              action: str = "") -> None:
+                              action: str = "",
+                              prediction_error: float | None = None) -> None:
         """Learn what a recalled memory was followed by."""
         key = str(text or "")[:80]
         if not key:
@@ -213,11 +214,19 @@ class DialogueMemory:
         row["mean"] = float(row.get("mean", 0.0)) + (
             float(reward) - float(row.get("mean", 0.0))) / row["n"]
         row["last_action"] = str(action)
+        if prediction_error is not None:
+            row["error_sum"] = float(row.get("error_sum", 0.0)) + float(
+                prediction_error)
+            row["mean_error"] = row["error_sum"] / row["n"]
         by_action = row.setdefault("by_action", {})
         arow = by_action.setdefault(str(action), {"n": 0, "mean": 0.0})
         arow["n"] = int(arow.get("n", 0)) + 1
         arow["mean"] = float(arow.get("mean", 0.0)) + (
             float(reward) - float(arow.get("mean", 0.0))) / arow["n"]
+        if prediction_error is not None:
+            arow["error_sum"] = float(arow.get("error_sum", 0.0)) + float(
+                prediction_error)
+            arow["mean_error"] = arow["error_sum"] / arow["n"]
 
     def memory_action_value(self, text: str, action: str) -> float | None:
         row = self.memory_outcomes.get(str(text or "")[:80])
@@ -227,6 +236,24 @@ class DialogueMemory:
         if not arow or int(arow.get("n", 0)) <= 0:
             return None
         return float(arow.get("mean", 0.0))
+
+    def memory_error_value(self, text: str, action: str) -> float | None:
+        row = self.memory_outcomes.get(str(text or "")[:80])
+        if not row:
+            return None
+        arow = (row.get("by_action") or {}).get(str(action))
+        if not arow or int(arow.get("n", 0)) <= 0 or "mean_error" not in arow:
+            return None
+        return float(arow["mean_error"])
+
+    def best_memory_error_action(self, text: str) -> tuple[str, float] | None:
+        row = self.memory_outcomes.get(str(text or "")[:80])
+        if not row:
+            return None
+        items = [(str(a), float(v["mean_error"]))
+                 for a, v in (row.get("by_action") or {}).items()
+                 if int(v.get("n", 0)) > 0 and "mean_error" in v]
+        return min(items, key=lambda kv: kv[1]) if items else None
 
     def best_memory_action(self, text: str) -> tuple[str, float] | None:
         row = self.memory_outcomes.get(str(text or "")[:80])

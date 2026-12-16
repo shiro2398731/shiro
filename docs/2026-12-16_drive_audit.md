@@ -104,3 +104,10 @@ need_resolved
 ## 8. 学习层（已切换）
 
 `action_prior` 保留 `success` 兼容字段，并新增 `error_sum` / `mean_error`；P2 行动偏置改用 `best_error_action`，选择平均预测误差最低且为负的动作，不再看 success 率。
+
+## 9. 学习层全部切换
+
+- `CognitiveCycle` 改用 `values.observe_error(action, prediction_error)`；
+- `memory_outcomes` 新增 `error_sum` / `mean_error`；
+- P2 回忆行动值改读 `memory_error_value` / `best_memory_error_action`，并把误差取负后交给 stream；
+- `reward` / `success` 仍写入，供旧数据与兼容字段读取。

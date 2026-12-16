@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r307"
+P2_BUILD = "2026-12-11-r308"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -1636,9 +1636,11 @@ def main() -> int:
                     _reward = ((_before_t - _after_t)
                                / max(1.0, abs(_before_t)))
                     _reward = max(-1.0, min(1.0, _reward))
+                    _prediction_error = _after_t - _before_t
                     dialogue_memory.record_memory_outcome(
                         outcome_probe["text"], _reward,
-                        stream.stream_state().get("action", ""))
+                        stream.stream_state().get("action", ""),
+                        prediction_error=_prediction_error)
                     _goal = dialogue_memory.settle_goal(
                         _after_t, stream.stream_state().get("action", ""))
                     status["last_goal"] = _goal
@@ -1721,18 +1723,19 @@ def main() -> int:
                         _mem_text)
                     if _expected is not None:
                         stream._memory_expected = float(_expected)
-                    _best = dialogue_memory.best_memory_action(_mem_text)
-                    if _best and _best[1] > 0:
+                    _best = dialogue_memory.best_memory_error_action(
+                        _mem_text)
+                    if _best and _best[1] < 0:
                         stream._memory_preferred_action = _best[0]
                     _prior = dialogue_memory.best_error_action(min_n=3)
                     if _prior and _prior[1] < 0:
                         stream._memory_prior_action = _prior[0]
-                    _vals = {name: dialogue_memory.memory_action_value(
+                    _vals = {name: dialogue_memory.memory_error_value(
                                  _mem_text, name)
                              for name in ("hold", "leave", "recall")}
                     if any(v is not None for v in _vals.values()):
                         stream._memory_action_values = {
-                            k: float(v) for k, v in _vals.items()
+                            k: -float(v) for k, v in _vals.items()
                             if v is not None}
                         stream._memory_action_steps = max(
                             1, _goal_horizon(text))

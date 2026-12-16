@@ -546,9 +546,10 @@ class CognitiveCycle:
         after = self._uncertainty()
         concern_after = sum(float(r.get("tension", 0.0))
                             for r in self.unresolved_concerns())
-        reward = ((before - after) + (concern_before - concern_after)
-                  - self.action_cost)
-        self.values.observe(int(action), float(reward))
+        prediction_error = ((after - before)
+                            + (concern_after - concern_before)
+                            + self.action_cost)
+        self.values.observe_error(int(action), float(prediction_error))
         self.last_action = MentalAction(int(action))
         self._update_self_model()
         return {
