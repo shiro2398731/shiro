@@ -948,7 +948,7 @@ def test_project_records_stages():
     mem.settle_goal(9.9999, "hold")
     stages = mem.project.get("stages") or []
     assert len(stages) >= 1
-    assert set(stages[-1]) == {"text", "success", "reward", "t"}
+    assert {"text", "success", "reward", "t"}.issubset(stages[-1])
     assert stages[-1]["text"] == "晨跑"
     print("       project records stages")
 

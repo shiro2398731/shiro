@@ -367,6 +367,8 @@ class DialogueMemory:
             "goals": 0,
             "successes": 0,
             "failures": 0,
+            "closures": 0,
+            "unresolved": 0,
             "progress": 0.0,
             "stages": [],
         }
@@ -415,16 +417,27 @@ class DialogueMemory:
             self.project["failures"] = int(
                 self.project.get("failures", 0)) + 1
         stages = list(self.project.get("stages") or [])
+        _need_resolved = goal.get("need_resolved")
+        if _need_resolved is None:
+            _need_resolved = bool(goal.get("success", False))
         stages.append({
             "text": str(goal.get("text", "")),
             "success": bool(goal.get("success", False)),
             "reward": round(float(goal.get("reward", 0.0) or 0.0), 6),
+            "need_before": goal.get("need_before"),
+            "need_after": goal.get("need_after"),
+            "need_delta": goal.get("need_delta"),
+            "prediction_error": goal.get("prediction_error"),
+            "need_resolved": bool(_need_resolved),
             "t": datetime.now(timezone.utc).isoformat(),
         })
         self.project["stages"] = stages[-12:]
-        if (int(self.project.get("successes", 0)) >= 3
-                or (int(self.project.get("goals", 0)) >= 2
-                    and float(self.project.get("progress", 0.0)) >= 0.002)):
+        closures = sum(1 for s in self.project["stages"]
+                       if s.get("need_resolved"))
+        unresolved = len(self.project["stages"]) - closures
+        self.project["closures"] = closures
+        self.project["unresolved"] = unresolved
+        if closures >= 2:
             done = dict(self.project)
             done["status"] = "completed"
             done["ended"] = datetime.now(timezone.utc).isoformat()
@@ -432,7 +445,7 @@ class DialogueMemory:
             self.project = {}
             self.project_cooldown = 2
             return True
-        if int(self.project.get("failures", 0)) >= 3:
+        if unresolved >= 3:
             done = dict(self.project)
             done["status"] = "abandoned"
             done["ended"] = datetime.now(timezone.utc).isoformat()
@@ -499,6 +512,8 @@ class DialogueMemory:
                 "goals": 0,
                 "successes": 0,
                 "failures": 0,
+                "closures": 0,
+                "unresolved": 0,
                 "progress": 0.0,
                 "stages": [],
             }

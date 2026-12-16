@@ -97,4 +97,4 @@ prediction_error
 need_resolved
 ```
 
-旧的 `reward` / `success` 继续保留，项目完成逻辑暂未切换；下一步再切换 closure 与项目结束判定。
+旧的 `reward` / `success` 继续保留用于读取和兼容。项目阶段开始写 `need_resolved`；项目完成改用 `closures >= 2`，放弃改用 `unresolved >= 3`，`progress` 只作展示，不再决定完成。旧阶段没有 `need_resolved` 时回退 `success`；历史项目不重算。
