@@ -147,11 +147,13 @@ class DialogueMemory:
         agent = theme = ""
         match = re.search(
             r"([\u4e00-\u9fa5A-Za-z]{1,8}?)(?:把|将)"
-            r"([^，。！？]{1,8}?)(?:放|拿|丢|给|关|开|收|整理)", value)
+            r"([^，。！？]{1,8}?)"
+            r"(?:放|拿|丢|给|关|开|收|整理|端|搬|送|递|摆|移|推|拉|抱|举)", value)
         if not match:
             match = re.search(
                 r"([\u4e00-\u9fa5A-Za-z]{1,8}?)"
-                r"(?:看见|看到|有|拿着|带回|买了|吃了)"
+                r"(?:看见|看到|有|拿着|带回|买了|吃了|"
+                r"拿起|翻开|打开|放下|合上|盖上)"
                 r"([^，。！？]{1,8})", value)
         if match:
             agent, theme = match.group(1).strip(), match.group(2).strip()
