@@ -314,10 +314,17 @@ class DialogueMemory:
         return goal
 
     @staticmethod
+    def _negated(text: str) -> bool:
+        return any(ch in str(text or "")
+                   for ch in ("不", "别", "未", "没", "无", "勿", "莫"))
+
+    @staticmethod
     def _related_text(a: str, b: str) -> bool:
         x = str(a or "")
         y = str(b or "")
         if not x or not y:
+            return False
+        if DialogueMemory._negated(x) != DialogueMemory._negated(y):
             return False
         if x == y:
             return True
