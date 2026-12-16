@@ -4,6 +4,7 @@ from __future__ import annotations
 import copy
 import json
 import random
+import re
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -110,8 +111,34 @@ class DialogueMemory:
     goal_selection_diag: dict = field(default_factory=dict)
     preset_themes: list = field(default_factory=list)
     action_prior: dict = field(default_factory=dict)
+    semantic_memory: dict = field(default_factory=dict)
     respect_suite_lock: bool = False
     defer_consolidation: bool = False
+
+    def observe_statement(self, text: str) -> None:
+        value = str(text or "").strip()
+        if value:
+            self.semantic_memory["last_statement"] = value
+
+    def apply_correction(self, text: str) -> bool:
+        value = str(text or "").strip()
+        last = str(self.semantic_memory.get("last_statement", ""))
+        match = re.search(
+            r"不是(.+?)[，,]\s*(?:是|而是)?(.+?)[。.!！]*$", value)
+        if match:
+            old, new = match.group(1).strip(), match.group(2).strip()
+            if old and old in last:
+                self.semantic_memory["last_statement"] = last.replace(
+                    old, new, 1)
+            elif new:
+                self.semantic_memory["last_statement"] = new
+            return True
+        if value.startswith("不对") or value.startswith("不是"):
+            parts = re.split(r"[，,]", value, maxsplit=1)
+            if len(parts) == 2 and parts[1].strip():
+                self.semantic_memory["last_statement"] = parts[1].strip()
+                return True
+        return False
 
     def _consolidate_evicted(self, row: dict) -> None:
         """Extractive consolidation, not summarization: keep the highest
@@ -1207,7 +1234,8 @@ class DialogueMemory:
                 "project_gate": dict(self.project_gate),
                 "goal_selection_diag": dict(self.goal_selection_diag),
                 "preset_themes": list(self.preset_themes),
-                "action_prior": dict(self.action_prior)}
+                "action_prior": dict(self.action_prior),
+                "semantic_memory": dict(self.semantic_memory)}
 
     @classmethod
     def from_dict(cls, data: dict) -> "DialogueMemory":
@@ -1272,6 +1300,7 @@ class DialogueMemory:
                     str(obj.active_goal.get("text", "")))):
             obj.active_goal = {}
         obj.action_prior = dict(data.get("action_prior") or {})
+        obj.semantic_memory = dict(data.get("semantic_memory") or {})
         return obj
 
     def copy(self) -> "DialogueMemory":

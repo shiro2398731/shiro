@@ -44,6 +44,14 @@ def run() -> dict:
     rel = DialogueMemory._related_text
     same_ok = sum(1 for a, b in SAME if rel(a, b))
     diff_ok = sum(1 for a, b in DIFFERENT if not rel(a, b))
+    correction_ok = 0
+    for statement, correction, expected in CORRECTION:
+        mem = DialogueMemory()
+        mem.observe_statement(statement)
+        if (mem.apply_correction(correction)
+                and expected in mem.semantic_memory.get(
+                    "last_statement", "")):
+            correction_ok += 1
     result = {
         "llm_used": False,
         "same_total": len(SAME),
@@ -53,11 +61,11 @@ def run() -> dict:
         "coreference_total": len(CORE_FERENCE),
         "coreference_pass": 0,
         "correction_total": len(CORRECTION),
-        "correction_pass": 0,
+        "correction_pass": correction_ok,
         "total": len(SAME) + len(DIFFERENT)
         + len(CORE_FERENCE) + len(CORRECTION),
-        "pass": same_ok + diff_ok,
-        "note": "coreference/correction have no runtime mechanism yet",
+        "pass": same_ok + diff_ok + correction_ok,
+        "note": "coreference has no runtime mechanism yet",
     }
     return result
 
