@@ -42,3 +42,16 @@ before     after      delta     tolerance  resolved
 - 项目创建证据改为 `need` 闭合，不再看 success 布尔。
 - `进程和线程`：source=self，4 个阶段，closures=1，unresolved=3，abandoned。
 - 这是第一条 self 项目里出现真实 need 闭合（+0.0111，噪声带已切为同尺度统计）。
+
+## 完成样本
+
+```text
+text = 理解Skill
+source = self
+goals = 3
+closures = 2
+unresolved = 1
+status = completed
+```
+
+自传有 `started` 与 `completed` 事件。第一条 source=self 项目完成。
