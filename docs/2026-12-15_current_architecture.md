@@ -128,14 +128,14 @@ goal_total = 2715
 项目历史 16 条：
 
 ```text
-completed = 10
-abandoned = 6
-completion_rate = 62.5%
+completed = 3
+abandoned = 13
+completion_rate = 18.8%
 distinct_themes = 5
 meta_theme_count = 0
 stages_total = 46
-stage_success_rate = 31.1%
-source_counts = {unknown: 14, input: 2}
+stage_success_rate = 10.2%
+source_counts = {unknown: 4, input: 3, self: 9}
 ```
 
 其中 `好好睡觉` 是第一条 `source=input` 项目：3 次 input 尝试建立，3 个阶段，最终 abandoned。

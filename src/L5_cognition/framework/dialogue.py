@@ -338,7 +338,9 @@ class DialogueMemory:
             if not self._project_has_evidence(text):
                 blocked["repeat"] += 1
                 continue
-            if self._related_text(text, last_project):
+            if self.project_history and any(
+                    self._related_text(text, str(p.get("text", "")))
+                    for p in list(self.project_history)[-16:]):
                 blocked["last"] += 1
                 continue
             chosen = text

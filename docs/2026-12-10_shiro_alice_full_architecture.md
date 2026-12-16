@@ -75,10 +75,10 @@ P2 = healthy
 active = 早点记住 (memory)
 project = {}
 gate = no_allowed_source
-项目历史 16：完成 10 / 放弃 6 / 62.5%
-主题 6，旧自述污染 0
-阶段 45，成功率 31.1%
-来源 unknown 14 / input 2
+项目历史 16：完成 3 / 放弃 13 / 18.8%
+主题 10，旧自述污染 0
+阶段 49，成功率 10.2%
+来源 unknown 4 / input 3 / self 9
 ```
 
 真实 input 项目：`好好睡觉`，3 阶段，abandoned。

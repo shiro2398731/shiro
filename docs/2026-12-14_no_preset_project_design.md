@@ -63,7 +63,7 @@ python tools/feed_input.py "主题"
 build = r301
 project = {}
 gate = no_allowed_source
-项目历史 16：完成 10 / 放弃 6 / 62.5%
+项目历史 16：完成 3 / 放弃 13 / 18.8%
 真实 input 项目：好好睡觉（3 阶段，abandoned）
 ```
 

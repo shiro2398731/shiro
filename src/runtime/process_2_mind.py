@@ -68,7 +68,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r301"
+P2_BUILD = "2026-12-11-r303"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -835,6 +835,7 @@ def main() -> int:
     goal_idle = {"last": time.monotonic()}
     concern_goal_pending = {"text": ""}
     input_goal_pending = {"text": ""}
+    self_goal_pending = {"text": ""}
     concern_goal_active = {"text": ""}
 
     def on_surprise(topic, obj):
@@ -1365,6 +1366,15 @@ def main() -> int:
                     status["input_bridge_last"] = _bridge_phrase
                     print(f"[P2] input bridge queued: {_bridge_phrase!r}",
                           flush=True)
+            _self_text = _read_input_bridge(
+                Path("data/state/self_from_notes.txt"))
+            if _self_text:
+                _self_phrase = dialogue_memory.goal_phrase(_self_text)
+                if _self_phrase:
+                    self_goal_pending["text"] = _self_phrase
+                    status["self_bridge_last"] = _self_phrase
+                    print(f"[P2] self note queued: {_self_phrase!r}",
+                          flush=True)
             if CONTINUOUS:
                 got = False
                 # 2026-11-17：她一直在走。不等事件，每步之后由她自己的状态决定停多久。
@@ -1574,6 +1584,10 @@ def main() -> int:
                     _goal_source = "concern"
                     concern_goal_active["text"] = _goal_text
                     concern_goal_pending["text"] = ""
+                elif self_goal_pending["text"]:
+                    _goal_text = self_goal_pending["text"]
+                    _goal_source = "self"
+                    self_goal_pending["text"] = ""
                 elif _concerns:
                     _top = max(
                         _concerns,

@@ -74,7 +74,7 @@ active = 早点记住 (memory)
 project = {}
 gate = no_allowed_source
 项目历史 = 16（完成 9 / 放弃 7）
-阶段 = 46（成功率 31.1%）
+阶段 = 46（成功率 10.2%）
 ```
 
 真实 input 项目已有两条：`好好睡觉`（3 阶段，abandoned）和 `向目标前进`（3 阶段，completed，净进度 0.018463）。

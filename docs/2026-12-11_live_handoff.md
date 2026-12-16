@@ -23,11 +23,11 @@ errors = 0
 完成 9
 放弃 7
 完成率 56.2%
-主题 6
+主题 10
 旧自述污染 0
-阶段 45
-阶段成功率 31.1%
-来源 unknown 14 / input 2
+阶段 49
+阶段成功率 10.2%
+来源 unknown 4 / input 3 / self 9
 ```
 
 最新项目：`好好睡觉`（source=input，3 阶段，abandoned）。

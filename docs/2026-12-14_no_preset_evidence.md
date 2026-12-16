@@ -40,9 +40,9 @@ autobiography = started + abandoned
 ```text
 项目总数 16
 completed 9 / abandoned 7 / 56.2%
-主题 6 / 自述污染 0
-阶段 45 / 阶段成功率 31.1%
-来源 unknown 14 / input 2
+主题 10 / 自述污染 0
+阶段 49 / 阶段成功率 10.2%
+来源 unknown 4 / input 3 / self 9
 ```
 
 ## 审计
