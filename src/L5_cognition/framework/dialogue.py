@@ -254,6 +254,17 @@ class DialogueMemory:
             return None
         return float(row.get("mean", 0.0))
 
+    def _need_noise_tolerance(self, window: int = 20) -> float:
+        vals = []
+        for g in list(self.goal_history)[-int(window):]:
+            d = g.get("need_delta")
+            if d is not None:
+                vals.append(abs(float(d)))
+        if not vals:
+            return 0.0
+        vals.sort()
+        return float(vals[len(vals) // 2])
+
     def start_goal(self, text: str, before_tension: float,
                    horizon: int = 5, source: str = "memory") -> dict:
         if self.active_goal:
@@ -261,6 +272,7 @@ class DialogueMemory:
         goal = {"text": str(text or "")[:80],
                 "before": float(before_tension),
                 "need_before": float(before_tension),
+                "need_tolerance": self._need_noise_tolerance(),
                 "horizon": int(horizon),
                 "attempts": 1,
                 "source": str(source or "memory"),
@@ -467,7 +479,9 @@ class DialogueMemory:
         goal["need_after"] = float(after_tension)
         goal["need_delta"] = float(before) - float(after_tension)
         goal["prediction_error"] = float(after_tension) - float(before)
-        goal["need_resolved"] = float(after_tension) < float(before)
+        _tol = float(goal.get("need_tolerance") or 0.0)
+        goal["need_resolved"] = (
+            float(before) - float(after_tension)) > _tol
         goal["success"] = goal["reward"] >= 0.001
         goal["action"] = str(action)
         arow = self.action_prior.setdefault(
@@ -526,6 +540,7 @@ class DialogueMemory:
                 "text": goal["text"],
                 "before": float(after_tension),
                 "need_before": float(after_tension),
+                "need_tolerance": goal.get("need_tolerance", 0.0),
                 "horizon": int(goal.get("horizon", 5)),
                 "attempts": int(goal.get("attempts", 1)) + 1,
                 "source": goal.get("source", "memory"),

@@ -1074,6 +1074,26 @@ def test_goal_records_drive_fields():
     print("       goal records need/learning/closure fields")
 
 
+def test_need_closure_ignores_noise():
+    mem = DialogueMemory()
+    mem.goal_history.extend([
+        {"text": "a", "need_delta": 0.01, "source": "input"},
+        {"text": "b", "need_delta": 0.02, "source": "input"},
+        {"text": "c", "need_delta": 0.03, "source": "input"},
+    ])
+    mem.active_goal = {"text": "噪声", "before": 10.0, "horizon": 5,
+                       "attempts": 1, "source": "self",
+                       "need_tolerance": mem._need_noise_tolerance()}
+    goal = mem.settle_goal(9.9999, "hold")
+    assert goal["need_resolved"] is False
+    mem.active_goal = {"text": "改善", "before": 10.0, "horizon": 5,
+                       "attempts": 1, "source": "self",
+                       "need_tolerance": mem._need_noise_tolerance()}
+    goal = mem.settle_goal(9.9, "hold")
+    assert goal["need_resolved"] is True
+    print("       need closure ignores tiny noise")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -1169,6 +1189,7 @@ if __name__ == "__main__":
     test_memory_attempts_do_not_count_toward_input_project()
     test_success_ending_goal_still_creates_project()
     test_goal_records_drive_fields()
+    test_need_closure_ignores_noise()
     test_gate_and_selection_persist()
     test_tiny_positive_reward_is_not_success()
     test_small_real_improvement_is_success()
