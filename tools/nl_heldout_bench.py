@@ -41,6 +41,13 @@ CORRECTION = [
 ]
 
 
+FOLLOWUP = [
+    ("妈妈把饼干放在桌上。", "刚才说的是什么？", "妈妈把饼干放在桌上"),
+    ("小灯看见雨伞。", "刚才谁看见什么？", "小灯"),
+    ("妈妈把饼干放在桌上。", "妈妈把什么放桌上？", "饼干"),
+]
+
+
 def run() -> dict:
     rel = DialogueMemory._related_text
     same = sum(1 for a, b in PARAPHRASE if rel(a, b))
@@ -59,8 +66,16 @@ def run() -> dict:
                 and expected in mem.semantic_memory.get(
                     "last_statement", "")):
             corr += 1
+    followup_ok = 0
+    for statement, question, expected in FOLLOWUP:
+        mem = DialogueMemory()
+        mem.observe_statement(statement)
+        mem.resolve_reference(statement)
+        answer = mem.answer_followup(question)
+        if expected in answer:
+            followup_ok += 1
     total = (len(PARAPHRASE) + len(NEGATION)
-             + len(COREFERENCE) + len(CORRECTION))
+             + len(COREFERENCE) + len(CORRECTION) + len(FOLLOWUP))
     return {
         "llm_used": False,
         "total": total,
@@ -69,13 +84,15 @@ def run() -> dict:
         "negation": [neg, len(NEGATION)],
         "coreference": [coref, len(COREFERENCE)],
         "correction": [corr, len(CORRECTION)],
+        "followup": [followup_ok, len(FOLLOWUP)],
     }
 
 
 def main() -> int:
     r = run()
     print(f"held-out: {r['pass']}/{r['total']}")
-    for key in ("paraphrase", "negation", "coreference", "correction"):
+    for key in ("paraphrase", "negation", "coreference",
+                "correction", "followup"):
         a, b = r[key]
         print(f"{key}: {a}/{b}")
     return 0

@@ -143,6 +143,7 @@ class DialogueMemory:
 
     def resolve_reference(self, text: str) -> str:
         value = str(text or "")
+        original = value
         agent = theme = ""
         match = re.search(
             r"([\u4e00-\u9fa5A-Za-z]{1,8}?)(?:把|将)"
@@ -156,6 +157,10 @@ class DialogueMemory:
             agent, theme = match.group(1).strip(), match.group(2).strip()
             self.semantic_memory["agent"] = agent
             self.semantic_memory["theme"] = theme
+            frames = list(self.semantic_memory.get("frames") or [])
+            frames.append({"text": original, "agent": agent,
+                           "theme": theme})
+            self.semantic_memory["frames"] = frames[-20:]
         else:
             agent = str(self.semantic_memory.get("agent", ""))
             theme = str(self.semantic_memory.get("theme", ""))
@@ -164,6 +169,23 @@ class DialogueMemory:
         if theme:
             value = value.replace("它", theme)
         return value
+
+    def answer_followup(self, query: str) -> str:
+        value = str(query or "")
+        frames = list(self.semantic_memory.get("frames") or [])
+        if any(word in value for word in
+               ("刚才", "上一句", "你说什么", "说的是什么")):
+            return str(self.semantic_memory.get("last_statement", ""))
+        if "谁" in value and frames:
+            return str(frames[-1].get("agent", ""))
+        if any(name in value for name in
+               (str(f.get("agent", "")) for f in frames)):
+            for frame in reversed(frames):
+                if str(frame.get("agent", "")) in value:
+                    return str(frame.get("theme", ""))
+        if "什么" in value and frames:
+            return str(frames[-1].get("theme", ""))
+        return ""
 
     def _consolidate_evicted(self, row: dict) -> None:
         """Extractive consolidation, not summarization: keep the highest
