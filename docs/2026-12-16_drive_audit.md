@@ -99,7 +99,7 @@ need_resolved
 
 旧的 `reward` / `success` 继续保留用于读取和兼容。项目阶段开始写 `need_resolved`；项目完成改用 `closures >= 2`，放弃改用 `unresolved >= 3`，`progress` 只作展示，不再决定完成。旧阶段没有 `need_resolved` 时回退 `success`；历史项目不重算。
 
-稳定闭合：`need_tolerance` 取最近 20 个目标 `need_delta` 绝对值的中位数；只有改善大于该噪声带才记 `need_resolved`。
+稳定闭合：`need_tolerance` 取最近 20 个目标 `need_delta` 绝对值的中位数的一半；只有改善大于该噪声带才记 `need_resolved`。
 
 ## 8. 学习层（已切换）
 

@@ -290,7 +290,7 @@ class DialogueMemory:
         if not vals:
             return 0.0
         vals.sort()
-        return float(vals[len(vals) // 2])
+        return float(vals[len(vals) // 2]) * 0.5
 
     def start_goal(self, text: str, before_tension: float,
                    horizon: int = 5, source: str = "memory") -> dict:
@@ -563,7 +563,7 @@ class DialogueMemory:
             }
         if not _project_ended and self.project_cooldown > 0:
             self.project_cooldown = int(self.project_cooldown) - 1
-        if goal["success"] or int(goal.get("attempts", 1)) >= 3:
+        if goal.get("need_resolved") or int(goal.get("attempts", 1)) >= 3:
             self.active_goal = {}
         else:
             self.active_goal = {
