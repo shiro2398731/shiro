@@ -1061,6 +1061,19 @@ def test_success_ending_goal_still_creates_project():
     print("       one fail + one allowed success creates project")
 
 
+def test_goal_records_drive_fields():
+    mem = DialogueMemory()
+    mem.active_goal = {"text": "需要改善", "before": 10.0, "horizon": 5,
+                       "attempts": 1, "source": "self"}
+    goal = mem.settle_goal(9.97, "hold")
+    assert goal["need_before"] == 10.0
+    assert goal["need_after"] == 9.97
+    assert abs(goal["need_delta"] - 0.03) < 1e-9
+    assert abs(goal["prediction_error"] + 0.03) < 1e-9
+    assert goal["need_resolved"] is True
+    print("       goal records need/learning/closure fields")
+
+
 if __name__ == "__main__":
     test_candidate_is_not_raw_input()
     test_memory_uses_previous_heard()
@@ -1155,6 +1168,7 @@ if __name__ == "__main__":
     test_preset_themes_persist()
     test_memory_attempts_do_not_count_toward_input_project()
     test_success_ending_goal_still_creates_project()
+    test_goal_records_drive_fields()
     test_gate_and_selection_persist()
     test_tiny_positive_reward_is_not_success()
     test_small_real_improvement_is_success()

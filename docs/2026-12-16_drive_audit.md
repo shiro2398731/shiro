@@ -86,3 +86,15 @@ project.progress / project.successes / project.failures
 2. `settle_goal` 分开三件事：预测误差、需要闭合、项目阶段；
 3. 项目完成改由 closure 计数/需要恢复决定；
 4. 用历史项目做只读回放，验证旧数据不崩。
+
+## 7. 兼容层（已实现）
+
+`start_goal` / `settle_goal` 现在同时写入：
+
+```
+need_before / need_after / need_delta
+prediction_error
+need_resolved
+```
+
+旧的 `reward` / `success` 继续保留，项目完成逻辑暂未切换；下一步再切换 closure 与项目结束判定。

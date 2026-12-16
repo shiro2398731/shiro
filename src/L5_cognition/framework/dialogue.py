@@ -260,6 +260,7 @@ class DialogueMemory:
             return self.active_goal
         goal = {"text": str(text or "")[:80],
                 "before": float(before_tension),
+                "need_before": float(before_tension),
                 "horizon": int(horizon),
                 "attempts": 1,
                 "source": str(source or "memory"),
@@ -449,6 +450,11 @@ class DialogueMemory:
         reward = ((before - float(after_tension))
                   / max(1.0, abs(before)))
         goal["reward"] = max(-1.0, min(1.0, reward))
+        goal["need_before"] = float(before)
+        goal["need_after"] = float(after_tension)
+        goal["need_delta"] = float(before) - float(after_tension)
+        goal["prediction_error"] = float(after_tension) - float(before)
+        goal["need_resolved"] = float(after_tension) < float(before)
         goal["success"] = goal["reward"] >= 0.001
         goal["action"] = str(action)
         arow = self.action_prior.setdefault(
@@ -504,6 +510,7 @@ class DialogueMemory:
             self.active_goal = {
                 "text": goal["text"],
                 "before": float(after_tension),
+                "need_before": float(after_tension),
                 "horizon": int(goal.get("horizon", 5)),
                 "attempts": int(goal.get("attempts", 1)) + 1,
                 "source": goal.get("source", "memory"),
