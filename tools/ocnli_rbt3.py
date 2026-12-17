@@ -6,6 +6,7 @@ training only.
 """
 from __future__ import annotations
 
+import os
 import pathlib
 import sys
 import time
@@ -22,6 +23,9 @@ from tools.ocnli_train import (  # noqa: E402
 )
 
 MODEL_DIR = ROOT / "data/eval/rbt3_nli"
+MODEL_NAME = os.environ.get("NLI_MODEL", "hfl/rbt3")
+TRAIN_LIMIT = int(os.environ.get("NLI_TRAIN_LIMIT", "12000"))
+EPOCHS = int(os.environ.get("NLI_EPOCHS", "2"))
 
 
 class DS(Dataset):
@@ -42,16 +46,18 @@ class DS(Dataset):
 
 def main():
     torch.set_num_threads(4)
-    train_rows = [r for r in load_jsonl(TRAIN, 12000)
+    train_rows = [r for r in load_jsonl(TRAIN, TRAIN_LIMIT)
                   if r.get("label") in LABEL2ID]
-    tok = AutoTokenizer.from_pretrained("hfl/rbt3")
+    print(f"model={MODEL_NAME} train={len(train_rows)} epochs={EPOCHS}",
+          flush=True)
+    tok = AutoTokenizer.from_pretrained(MODEL_NAME)
     model = AutoModelForSequenceClassification.from_pretrained(
-        "hfl/rbt3", num_labels=3)
+        MODEL_NAME, num_labels=3)
     ds = DS(train_rows, tok)
     dl = DataLoader(ds, batch_size=32, shuffle=True)
     opt = torch.optim.AdamW(model.parameters(), lr=3e-5)
     model.train()
-    for ep in range(2):
+    for ep in range(EPOCHS):
         t0 = time.time()
         for step, (batch, y) in enumerate(dl):
             opt.zero_grad()
