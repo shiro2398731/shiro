@@ -14,6 +14,8 @@ import zlib
 import numpy as np
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from src.L5_cognition import external_lexicon as lex  # noqa: E402
 TRAIN = ROOT / "data/eval/ocnli_train.json"
 DEV = ROOT / "data/eval/ocnli_dev.json"
 MODEL = ROOT / "data/eval/nli_linear.npz"
@@ -33,9 +35,69 @@ def grams(s: str) -> set[str]:
     return {s[i:i + 2] for i in range(len(s) - 1)} | set(s)
 
 
+def _ngrams(text: str) -> set[str]:
+    s = norm(text)
+    out = set()
+    for n in (2, 3, 4):
+        out.update(s[i:i + n] for i in range(len(s) - n + 1))
+    return out
+
+
+_TERM_GROUPS: dict[str, set[int]] | None = None
+_HYPER: dict[str, set[str]] | None = None
+_ANT: dict[str, set[str]] | None = None
+
+
+def _semantic_tables():
+    global _TERM_GROUPS, _HYPER, _ANT
+    if _TERM_GROUPS is None:
+        _TERM_GROUPS = {}
+        for gid, group in enumerate(lex.load_groups()):
+            multi = [w for w in group if len(w) >= 2]
+            single = [w for w in group if len(w) == 1
+                      and any(w in m for m in multi)]
+            for w in multi + single:
+                _TERM_GROUPS.setdefault(w, set()).add(gid)
+        _HYPER = {}
+        for child, parent in lex.hypernyms():
+            _HYPER.setdefault(child, set()).add(parent)
+        _ANT = {}
+        for a, b in lex.antonyms():
+            _ANT.setdefault(a, set()).add(b)
+            _ANT.setdefault(b, set()).add(a)
+    return _TERM_GROUPS, _HYPER, _ANT
+
+
+def _semantic_keys(s1: str, s2: str) -> set[str]:
+    tg, hy, ant = _semantic_tables()
+    t1, t2 = _ngrams(s1), _ngrams(s2)
+    g1, g2 = set(), set()
+    for t in t1:
+        g1.update(tg.get(t, ()))
+    for t in t2:
+        g2.update(tg.get(t, ()))
+    keys = {
+        "syn_cover_s2:" + str(int(10 * len(g1 & g2) / max(1, len(g2)))),
+        "syn_cross:" + str(bool(g1 & g2)),
+    }
+    hyper_hit = 0
+    for t in t1:
+        for parent in hy.get(t, ()):
+            if parent in s2:
+                hyper_hit += 1
+    keys.add("hyper_s1_to_s2:" + str(min(5, hyper_hit)))
+    ant_hit = 0
+    for t in t1:
+        if any(x in s2 for x in ant.get(t, ())):
+            ant_hit += 1
+    keys.add("ant_cross:" + str(min(5, ant_hit)))
+    return keys
+
+
 def features(s1: str, s2: str) -> list[int]:
     g1, g2 = grams(s1), grams(s2)
     keys = set()
+    keys.update(_semantic_keys(s1, s2))
     for t in g1:
         keys.add("a:" + t)
     for t in g2:
