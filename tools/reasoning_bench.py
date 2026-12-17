@@ -30,6 +30,16 @@ def run() -> dict:
     e = ReasoningEngine()
     e.tell("不是不喜欢。")
     cases.append(("double_negation", e.entails("喜欢")))
+    e = ReasoningEngine()
+    e.tell("水是热的。")
+    e.tell("水是冷的。")
+    cases.append(("antonym_contradiction", bool(e.contradictions)))
+    e = ReasoningEngine()
+    e.tell("早餐在午餐之前。午餐在晚餐之前。")
+    cases.append(("time_transitive", e.entails("早餐在晚餐之前")))
+    e = ReasoningEngine()
+    e.tell("小明是学生。学生是人。")
+    cases.append(("explanation", len(e.explain("小明是人")) >= 3))
     passed = sum(1 for _, ok in cases if ok)
     return {"total": len(cases), "pass": passed, "cases": cases}
 

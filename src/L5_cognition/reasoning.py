@@ -1,13 +1,16 @@
-"""Small symbolic reasoning layer for the non-LLM baseline.
+"""Narrow symbolic reasoning for the non-LLM baseline.
 
-It is deliberately narrow: is-a transitivity, conditional forward chaining,
-contraposition, explicit contradiction, and negation parity. It is not a
-general natural-language reasoner.
+Covers is-a transitivity, universal rules, conditionals (forward and
+contrapositive), explicit negation/contradiction, double negation, temporal
+before/after transitivity, and short explanation chains. Not a general NL
+reasoner.
 """
 from __future__ import annotations
 
 import re
 from collections import defaultdict
+
+from src.L5_cognition import external_lexicon
 
 
 def _clean(text: str) -> str:
@@ -32,27 +35,60 @@ def _polarity(text: str) -> tuple[str, bool]:
     return value, neg
 
 
+def _parse_time(text: str):
+    m = re.match(r"^(.+?)(?:在|比)(.+?)(?:之前|以前|早)$", text)
+    if m:
+        return m.group(1).strip(), m.group(2).strip(), "before"
+    m = re.match(r"^(.+?)(?:在|比)(.+?)(?:之后|以后|晚)$", text)
+    if m:
+        return m.group(2).strip(), m.group(1).strip(), "before"
+    return None
+
+
+_ANTONYM_CACHE = None
+
+
+def _antonyms() -> set[tuple[str, str]]:
+    global _ANTONYM_CACHE
+    if _ANTONYM_CACHE is None:
+        pairs = set()
+        for a, b in external_lexicon.antonyms():
+            pairs.add((a, b))
+            pairs.add((b, a))
+        _ANTONYM_CACHE = pairs
+    return _ANTONYM_CACHE
+
+
+def _is_antonym(a: str, b: str) -> bool:
+    a0 = str(a).rstrip("的")
+    b0 = str(b).rstrip("的")
+    return (a0, b0) in _antonyms()
+
+
 class ReasoningEngine:
     def __init__(self) -> None:
-        self.is_a_facts: set[tuple[str, str]] = set()
+        self.is_a_facts: set[tuple] = set()
         self.is_a_rules: set[tuple[str, str]] = set()
         self.events: set[tuple[str, bool]] = set()
         self.rules: list[tuple[str, bool, str, bool]] = []
+        self.before: set[tuple[str, str]] = set()
         self.contradictions: list[str] = []
 
     def tell(self, text: str) -> None:
         for part in re.split(r"[。；;]", str(text or "")):
             part = _clean(part)
-            if not part:
-                continue
-            self._tell_one(part)
+            if part:
+                self._tell_one(part)
 
     def _tell_one(self, part: str) -> None:
+        temporal = _parse_time(part)
+        if temporal:
+            self.before.add((temporal[0], temporal[1]))
+            return
         m = re.match(r"^(?:如果|若)(.+?)(?:[，,]|那么|就|则)(.+)$", part)
         if m:
-            left = m.group(1)
             right = re.sub(r"^(?:那么|就|则)\s*", "", m.group(2))
-            left, ln = _polarity(left)
+            left, ln = _polarity(m.group(1))
             right, rn = _polarity(right)
             if left and right:
                 self.rules.append((left, ln, right, rn))
@@ -81,35 +117,73 @@ class ReasoningEngine:
             self.events.add((atom, neg))
 
     def _add_is_a(self, a: str, b: str, positive: bool) -> None:
-        key = (a, b)
-        opposite = ("not", a, b)
         if not positive:
-            if key in self.is_a_facts:
+            if (a, b) in self.is_a_facts:
                 self.contradictions.append(f"{a} 是/不是 {b}")
-            else:
-                self.is_a_facts.add(("not", a, b))
-        else:
-            if ("not", a, b) in self.is_a_facts:
-                self.contradictions.append(f"{a} 是/不是 {b}")
-            self.is_a_facts.add(key)
+            self.is_a_facts.add(("not", a, b))
+            return
+        if ("not", a, b) in self.is_a_facts:
+            self.contradictions.append(f"{a} 是/不是 {b}")
+        for row in list(self.is_a_facts):
+            if row[0] != "not" and row[0] == a and _is_antonym(row[1], b):
+                self.contradictions.append(f"{a} 是 {row[1]} / {b}")
+        self.is_a_facts.add((a, b))
 
-    def _ancestors(self, a: str) -> set[str]:
+    def _edges(self) -> dict[str, set[str]]:
         edges = defaultdict(set)
-        for x, y in list(self.is_a_facts):
-            if x != "not":
-                edges[x].add(y)
+        for row in self.is_a_facts:
+            if row[0] != "not":
+                edges[row[0]].add(row[1])
         for x, y in self.is_a_rules:
             edges[x].add(y)
-        seen, out = set(), set()
-        stack = [a]
+        return edges
+
+    def _is_a_path(self, a: str, b: str) -> list[tuple[str, str]]:
+        edges = self._edges()
+        queue = [[(a, nxt)] for nxt in edges.get(a, ())]
+        seen = {a}
+        while queue:
+            path = queue.pop(0)
+            last = path[-1][1]
+            if last == b:
+                return path
+            if last in seen:
+                continue
+            seen.add(last)
+            for nxt in edges.get(last, ()):
+                if nxt not in seen:
+                    queue.append(path + [(last, nxt)])
+        return []
+
+    def _ancestors(self, a: str) -> set[str]:
+        edges = self._edges()
+        seen, stack = set(), [a]
         while stack:
             cur = stack.pop()
             for nxt in edges.get(cur, ()):
                 if nxt not in seen:
                     seen.add(nxt)
-                    out.add(nxt)
                     stack.append(nxt)
-        return out
+        return seen
+
+    def _time_path(self, a: str, b: str) -> list[tuple[str, str]]:
+        edges = defaultdict(set)
+        for x, y in self.before:
+            edges[x].add(y)
+        queue = [[(a, nxt)] for nxt in edges.get(a, ())]
+        seen = {a}
+        while queue:
+            path = queue.pop(0)
+            last = path[-1][1]
+            if last == b:
+                return path
+            if last in seen:
+                continue
+            seen.add(last)
+            for nxt in edges.get(last, ()):
+                if nxt not in seen:
+                    queue.append(path + [(last, nxt)])
+        return []
 
     def entails(self, text: str, _seen: set | None = None) -> bool:
         atom, neg = _polarity(text)
@@ -119,9 +193,11 @@ class ReasoningEngine:
         if atom in seen:
             return False
         seen.add(atom)
+        temporal = _parse_time(atom)
+        if temporal:
+            return bool(self._time_path(temporal[0], temporal[1]))
         if "是" in atom and not atom.startswith(("不", "没")):
-            parts = atom.split("是", 1)
-            a, b = _clean(parts[0]), _clean(parts[1])
+            a, b = [x.strip() for x in atom.split("是", 1)]
             if a and b:
                 if neg:
                     return ("not", a, b) in self.is_a_facts
@@ -129,7 +205,6 @@ class ReasoningEngine:
                     return True
         if (atom, neg) in self.events:
             return True
-        # forward chaining
         for cond, cneg, concl, rneg in self.rules:
             if concl == atom and rneg == neg:
                 if self.entails(cond if not cneg else "不" + cond, seen):
@@ -137,7 +212,6 @@ class ReasoningEngine:
             if self.entails(cond if not cneg else "不" + cond, seen):
                 if self.entails(concl if not rneg else "不" + concl, seen):
                     return True
-        # contrapositive: not conclusion implies not condition
         for cond, cneg, concl, rneg in self.rules:
             opposite = (not rneg)
             if self.entails(concl if not opposite else "不" + concl, seen):
@@ -146,4 +220,32 @@ class ReasoningEngine:
         return False
 
     def explain(self, text: str) -> list[str]:
+        atom, neg = _polarity(text)
+        out: list[str] = []
+        temporal = _parse_time(atom)
+        if temporal:
+            path = self._time_path(temporal[0], temporal[1])
+            if path:
+                out.append(f"已知：{temporal[0]}在{temporal[1]}之前")
+                for x, y in path:
+                    out.append(f"{x}在{y}之前")
+                out.append(f"所以：{text}")
+                return out
+        if "是" in atom and not atom.startswith(("不", "没")) and not neg:
+            a, b = [x.strip() for x in atom.split("是", 1)]
+            path = self._is_a_path(a, b)
+            if path:
+                for x, y in path:
+                    out.append(f"{x}是{y}")
+                out.append(f"所以：{a}是{b}")
+                return out
+        for cond, cneg, concl, rneg in self.rules:
+            if concl == atom and not neg:
+                if self.entails(cond if not cneg else "不" + cond):
+                    out.append(f"规则：如果{cond}那么{concl}")
+                    out.append(f"事实：{cond if not cneg else '不' + cond}")
+                    out.append(f"所以：{atom}")
+                    return out
+        if (atom, neg) in self.events:
+            return [f"已知事实：{text}"]
         return []
