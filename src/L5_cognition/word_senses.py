@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import collections
 import pathlib
+import re
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 COW = ROOT / "data/lexicon/cmn/cow/wn-data-cmn.tab"
@@ -46,13 +47,21 @@ def _lcs_len(a: str, b: str) -> int:
 def resolve(word: str, context: str) -> tuple[str | None, float, list[str]]:
     word = str(word or "")
     context = str(context or "")
+    # A numeral immediately before the target is a strong clue for a
+    # numeral/measure-word sense (e.g. 一打 = a dozen).
+    numeral_context = bool(re.search(
+        r"[一二三四五六七八九十百千万亿两]" + re.escape(word), context))
     best_synset = None
     best_score = 0.0
     best_lemmas: list[str] = []
     best_specificity = 0
+    best_numeral = False
+    num_re = re.compile(r"^[一二三四五六七八九十百千万亿两]+$")
     # Do not let the target word itself vote for its own sense.
     match_context = context.replace(word, "") if word else context
     for synset in _BY_WORD.get(word, ()):
+        is_numeral_sense = any(
+            num_re.match(x or "") for x in _BY_SYNSET.get(synset, ()))
         others = []
         score = 0
         for x in _BY_SYNSET.get(synset, ()):
@@ -63,11 +72,15 @@ def resolve(word: str, context: str) -> tuple[str | None, float, list[str]]:
                 others.append(x)
                 score = max(score, overlap)
         synset_lemmas = _BY_SYNSET.get(synset, ())
-        if score > best_score or (
-                score == best_score and score > 0
-                and len(synset_lemmas) < best_specificity):
+        numeral_match = numeral_context and is_numeral_sense
+        if (numeral_match and not best_numeral) or (
+                numeral_match == best_numeral and (
+                    score > best_score or (
+                        score == best_score and score > 0
+                        and len(synset_lemmas) < best_specificity))):
             best_synset, best_score, best_lemmas = synset, float(score), others
             best_specificity = len(synset_lemmas)
+            best_numeral = bool(numeral_match)
     return best_synset, best_score, best_lemmas
 
 

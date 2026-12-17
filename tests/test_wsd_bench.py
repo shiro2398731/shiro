@@ -13,8 +13,8 @@ from tools.wsd_bench import run  # noqa: E402
 def test_wsd_heldout3():
     r = run()
     assert r["total"] == 8
-    assert r["pass"] == 7, r
-    print("       COW context WSD held-out3 (known measure-word gap)")
+    assert r["pass"] == 8, r
+    print("       COW context WSD held-out3")
 
 
 if __name__ == "__main__":
