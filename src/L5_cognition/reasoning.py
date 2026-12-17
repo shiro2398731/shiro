@@ -88,6 +88,22 @@ class ReasoningEngine:
         if temporal:
             self.before.add((temporal[0], temporal[1]))
             return
+        m = re.match(
+            r"^因为(.+?)(?:[，,]\s*(?:所以|因此)?|(?:所以|因此|就))(.+)$",
+            part)
+        if m:
+            left, ln = _polarity(m.group(1))
+            right, rn = _polarity(m.group(2))
+            if left and right:
+                self.rules.append((left, ln, right, rn))
+            return
+        m = re.match(r"^(.+?)(?:导致|引起|造成)(.+)$", part)
+        if m:
+            left, ln = _polarity(m.group(1))
+            right, rn = _polarity(m.group(2))
+            if left and right:
+                self.rules.append((left, ln, right, rn))
+            return
         m = re.match(r"^(?:如果|若)(.+?)(?:[，,]|那么|就|则)(.+)$", part)
         if m:
             right = re.sub(r"^(?:那么|就|则)\s*", "", m.group(2))
