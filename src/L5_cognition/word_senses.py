@@ -49,6 +49,7 @@ def resolve(word: str, context: str) -> tuple[str | None, float, list[str]]:
     best_synset = None
     best_score = 0.0
     best_lemmas: list[str] = []
+    best_specificity = 0
     # Do not let the target word itself vote for its own sense.
     match_context = context.replace(word, "") if word else context
     for synset in _BY_WORD.get(word, ()):
@@ -60,9 +61,13 @@ def resolve(word: str, context: str) -> tuple[str | None, float, list[str]]:
             overlap = _lcs_len(match_context, x)
             if overlap > 0:
                 others.append(x)
-                score += overlap
-        if score > best_score:
+                score = max(score, overlap)
+        synset_lemmas = _BY_SYNSET.get(synset, ())
+        if score > best_score or (
+                score == best_score and score > 0
+                and len(synset_lemmas) < best_specificity):
             best_synset, best_score, best_lemmas = synset, float(score), others
+            best_specificity = len(synset_lemmas)
     return best_synset, best_score, best_lemmas
 
 
