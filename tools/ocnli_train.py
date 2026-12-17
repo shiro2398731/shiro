@@ -19,7 +19,7 @@ DEV = ROOT / "data/eval/ocnli_dev.json"
 MODEL = ROOT / "data/eval/nli_linear.npz"
 LABELS = ("entailment", "neutral", "contradiction")
 LABEL2ID = {x: i for i, x in enumerate(LABELS)}
-DIM = 8192
+DIM = 32768
 NEG = set("不没未别无勿莫")
 
 
@@ -68,7 +68,7 @@ def load_jsonl(path: pathlib.Path, limit: int | None = None):
     return rows
 
 
-def train(epochs: int = 4, lr: float = 0.08):
+def train(epochs: int = 6, lr: float = 0.08):
     rows = load_jsonl(TRAIN)
     rng = np.random.default_rng(42)
     W = np.zeros((3, DIM), dtype=np.float32)
@@ -105,7 +105,13 @@ def main():
         print("no model")
         return
     data = np.load(MODEL)
-    rows = load_jsonl(DEV, 100)
+    rows = load_jsonl(DEV, 1100)
+    dev = rows[100:1100]
+    preds = [predict(r, data["W"], data["b"]) for r in dev]
+    valid = [(r, p) for r, p in zip(dev, preds) if r.get("label") in LABEL2ID]
+    correct = sum(1 for r, p in valid if r["label"] == p)
+    print(f"dev101-1100: {correct}/{len(valid)} = {correct/len(valid):.1%}")
+    rows = rows[:100]
     preds = [predict(r, data["W"], data["b"]) for r in rows]
     valid = [(r, p) for r, p in zip(rows, preds) if r.get("label") in LABEL2ID]
     correct = sum(1 for r, p in valid if r["label"] == p)
