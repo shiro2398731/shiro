@@ -79,7 +79,7 @@ def run() -> dict:
     return {
         "llm_used": False,
         "total": total,
-        "pass": same + neg + coref + corr,
+        "pass": same + neg + coref + corr + followup_ok,
         "paraphrase": [same, len(PARAPHRASE)],
         "negation": [neg, len(NEGATION)],
         "coreference": [coref, len(COREFERENCE)],

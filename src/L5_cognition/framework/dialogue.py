@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from src.L5_cognition.lexicon import canonicalize
+from src.L5_cognition import external_lexicon
 from src.L6_expression.learned import LanguageLearner, tokens
 
 PROBE_MARKER = "#probe#"
@@ -405,6 +406,8 @@ class DialogueMemory:
         x = canonicalize(x)
         y = canonicalize(y)
         if x == y:
+            return True
+        if external_lexicon.related(x, y):
             return True
         sx, sy = set(x), set(y)
         return len(sx & sy) / max(1, len(sx | sy)) >= 0.5
