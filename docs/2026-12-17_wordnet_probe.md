@@ -33,3 +33,11 @@ negative words 1510
 hypernym pairs 0
 reasoning 10/10
 ```
+
+## 后续：已生成上下位表
+
+用 PWN `data.noun` 的 `@/@i` hypernym 指针 + COW `wn-data-cmn.tab` 的 synset→lemma，生成 `data/lexicon/dict_hypernym.txt`：**63,630 对**。
+
+验证：`ReasoningEngine().entails("苹果是水果") == True`；`狗是动物` 仍 false（COW 无对应中文 lemma，未硬补）。
+
+来源：Princeton WordNet（NLTK data 包）+ Chinese Open WordNet；仅本地评估。

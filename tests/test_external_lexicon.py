@@ -15,6 +15,7 @@ def test_external_related_and_stats():
     stats = ext.stats()
     assert stats["synonym_groups"] >= 1000
     assert stats["antonym_pairs"] >= 500
+    assert stats["hypernym_pairs"] >= 1000
     assert ext.related("拾掇房间", "整理屋子") is True
     assert ext.related("修理东西", "整修东西") is True
     assert ext.related("擦一擦窗", "抹窗") is True

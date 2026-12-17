@@ -73,6 +73,9 @@ class ReasoningEngine:
         self.rules: list[tuple[str, bool, str, bool]] = []
         self.before: set[tuple[str, str]] = set()
         self.contradictions: list[str] = []
+        self.hypernym_edges: dict[str, set[str]] = defaultdict(set)
+        for child, parent in external_lexicon.hypernyms():
+            self.hypernym_edges[child].add(parent)
 
     def tell(self, text: str) -> None:
         for part in re.split(r"[。；;]", str(text or "")):
@@ -136,6 +139,8 @@ class ReasoningEngine:
                 edges[row[0]].add(row[1])
         for x, y in self.is_a_rules:
             edges[x].add(y)
+        for x, ys in self.hypernym_edges.items():
+            edges[x].update(ys)
         return edges
 
     def _is_a_path(self, a: str, b: str) -> list[tuple[str, str]]:

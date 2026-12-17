@@ -44,6 +44,8 @@ def run() -> dict:
     e.tell("如果下雨，那么地面湿。地面不湿。")
     cases.append(("explain_contrapositive",
                   len(e.explain("没下雨")) >= 3))
+    e = ReasoningEngine()
+    cases.append(("external_hypernym", e.entails("苹果是水果")))
     passed = sum(1 for _, ok in cases if ok)
     return {"total": len(cases), "pass": passed, "cases": cases}
 
