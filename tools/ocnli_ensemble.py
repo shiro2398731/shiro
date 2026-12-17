@@ -1,8 +1,11 @@
 """Equal-probability ensemble of two pretrained Chinese NLI encoders."""
 from __future__ import annotations
 
+import os
 import pathlib
 import sys
+
+MAXLEN = int(os.environ.get("NLI_MAXLEN", "128"))
 
 import torch
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
@@ -32,7 +35,7 @@ def main():
             for tok, model in pairs:
                 batch = tok([r["sentence1"] for r in chunk],
                             [r["sentence2"] for r in chunk], padding=True,
-                            truncation=True, max_length=128, return_tensors="pt")
+                            truncation=True, max_length=MAXLEN, return_tensors="pt")
                 with torch.no_grad():
                     p = torch.softmax(model(**batch).logits, dim=1)
                 probs = p if probs is None else probs + p
