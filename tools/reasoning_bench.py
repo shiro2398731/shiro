@@ -1,0 +1,46 @@
+"""Reasoning baseline (non-LLM symbolic engine)."""
+from __future__ import annotations
+
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from src.L5_cognition.reasoning import ReasoningEngine  # noqa: E402
+
+
+def run() -> dict:
+    cases = []
+    e = ReasoningEngine()
+    e.tell("小明是学生。学生是人。人是动物。")
+    cases.append(("transitive", e.entails("小明是动物")))
+    e = ReasoningEngine()
+    e.tell("所有鸟都是动物。麻雀是鸟。")
+    cases.append(("universal", e.entails("麻雀是动物")))
+    e = ReasoningEngine()
+    e.tell("如果下雨，那么地面湿。下雨。")
+    cases.append(("modus_ponens", e.entails("地面湿")))
+    e = ReasoningEngine()
+    e.tell("如果下雨，那么地面湿。地面不湿。")
+    cases.append(("contrapositive", e.entails("没下雨")))
+    e = ReasoningEngine()
+    e.tell("小明是人。小明不是人。")
+    cases.append(("contradiction", bool(e.contradictions)))
+    e = ReasoningEngine()
+    e.tell("不是不喜欢。")
+    cases.append(("double_negation", e.entails("喜欢")))
+    passed = sum(1 for _, ok in cases if ok)
+    return {"total": len(cases), "pass": passed, "cases": cases}
+
+
+def main() -> int:
+    r = run()
+    print(f"reasoning: {r['pass']}/{r['total']}")
+    for name, ok in r["cases"]:
+        print(f"{name}: {'PASS' if ok else 'FAIL'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

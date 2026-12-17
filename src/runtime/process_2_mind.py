@@ -47,6 +47,7 @@ from src.common.types import (StreamState, StateVector, SurpriseSignal,
                               TextSignalEvent, safe_from_json)
 from src.L5_cognition.stream import Stream
 from src.L5_cognition.cognitive_cycle import CognitiveCycle
+from src.L5_cognition.reasoning import ReasoningEngine
 from src.L5_cognition.framework.events import CognitiveEvent, EventSource
 from src.L5_cognition.framework.salience import salience
 from src.L5_cognition.framework.volition import Volition
@@ -68,7 +69,7 @@ from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
 
-P2_BUILD = "2026-12-11-r319"
+P2_BUILD = "2026-12-11-r320"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
 GOAL_HORIZON_OVERRIDE = "SHIRO_GOAL_HORIZON" in _os.environ
 def _load_or_create_session() -> str:
@@ -405,6 +406,7 @@ def main() -> int:
     else:
         print(f"[P2] cognitive: restored step={cognitive.step_count} "
               f"tokens={len(cognitive.language.unigram)}")
+    reasoning_engine = ReasoningEngine()
     shadow = CognitiveRuntime()
     shadow_adapter = LegacyAdapter()
     output_bridge = FrameworkOutputBridge()
@@ -1037,6 +1039,7 @@ def main() -> int:
                 if not dialogue_memory.apply_correction(text):
                     dialogue_memory.observe_statement(text)
                 dialogue_memory.resolve_reference(text)
+                reasoning_engine.tell(text)
                 _input_phrase = dialogue_memory.goal_phrase(text)
                 if _input_phrase:
                     input_goal_pending["text"] = _input_phrase
