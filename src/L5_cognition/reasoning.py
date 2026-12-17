@@ -73,15 +73,29 @@ class ReasoningEngine:
         self.rules: list[tuple[str, bool, str, bool]] = []
         self.before: set[tuple[str, str]] = set()
         self.contradictions: list[str] = []
+        self.event_conf: dict[tuple[str, bool], float] = {}
+        self.rule_conf: dict[tuple, float] = {}
+        self.is_a_conf: dict[tuple, float] = {}
         self.hypernym_edges: dict[str, set[str]] = defaultdict(set)
         for child, parent in external_lexicon.hypernyms():
             self.hypernym_edges[child].add(parent)
 
-    def tell(self, text: str) -> None:
+    def tell(self, text: str, confidence: float = 1.0) -> None:
+        conf = max(0.0, min(1.0, float(confidence)))
         for part in re.split(r"[。；;]", str(text or "")):
             part = _clean(part)
-            if part:
-                self._tell_one(part)
+            if not part:
+                continue
+            before_e = set(self.events)
+            before_i = set(self.is_a_facts)
+            before_r = len(self.rules)
+            self._tell_one(part)
+            for x in self.events - before_e:
+                self.event_conf[x] = conf
+            for x in self.is_a_facts - before_i:
+                self.is_a_conf[x] = conf
+            for rule in self.rules[before_r:]:
+                self.rule_conf[rule] = conf
 
     def _tell_one(self, part: str) -> None:
         temporal = _parse_time(part)
@@ -239,6 +253,38 @@ class ReasoningEngine:
                 if cond == atom and cneg != neg:
                     return True
         return False
+
+    def confidence(self, text: str) -> float:
+        atom, neg = _polarity(text)
+        if not atom:
+            return 0.0
+        if not any(neg != n for n in (False, True)
+                   if self.entails(text)):
+            return 0.0
+        if (atom, neg) in self.event_conf:
+            return float(self.event_conf[(atom, neg)])
+        best = 0.0
+        if "是" in atom and not atom.startswith(("不", "没")):
+            a, b = [x.strip() for x in atom.split("是", 1)]
+            path = self._is_a_path(a, b)
+            if path:
+                conf = 1.0
+                for x, y in path:
+                    conf *= float(self.is_a_conf.get((x, y), 0.9))
+                best = max(best, conf)
+        for rule in self.rules:
+            cond, cneg, concl, rneg = rule
+            rc = float(self.rule_conf.get(rule, 1.0))
+            if concl == atom and rneg == neg and self.entails(
+                    cond if not cneg else "不" + cond):
+                best = max(best, self.confidence(
+                    cond if not cneg else "不" + cond) * rc)
+            if cond == atom and cneg != neg:
+                fact = ("不" + concl) if not rneg else concl
+                if self.entails(fact):
+                    best = max(best, self.confidence(fact) * rc)
+        return min(1.0, best) if self.entails(text) else (
+            1.0 if self.entails(text) else 0.0)
 
     def explain(self, text: str) -> list[str]:
         atom, neg = _polarity(text)
