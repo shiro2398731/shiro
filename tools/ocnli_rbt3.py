@@ -39,9 +39,16 @@ class DS(Dataset):
     def __getitem__(self, i):
         r = self.rows[i]
         x = self.tok(r["sentence1"], r["sentence2"], truncation=True,
-                     padding="max_length", max_length=64,
-                     return_tensors="pt")
-        return {k: v[0] for k, v in x.items()}, LABEL2ID[r["label"]]
+                     max_length=64, return_tensors=None)
+        return {k: torch.tensor(v) for k, v in x.items()}, LABEL2ID[r["label"]]
+
+
+def collate(tok):
+    def fn(batch):
+        xs, ys = zip(*batch)
+        out = tok.pad(list(xs), padding=True, return_tensors="pt")
+        return out, torch.tensor(ys)
+    return fn
 
 
 def main():
@@ -54,7 +61,7 @@ def main():
     model = AutoModelForSequenceClassification.from_pretrained(
         MODEL_NAME, num_labels=3)
     ds = DS(train_rows, tok)
-    dl = DataLoader(ds, batch_size=32, shuffle=True)
+    dl = DataLoader(ds, batch_size=32, shuffle=True, collate_fn=collate(tok))
     opt = torch.optim.AdamW(model.parameters(), lr=3e-5)
     model.train()
     for ep in range(EPOCHS):
@@ -76,7 +83,8 @@ def main():
                          ("frozen100", load_jsonl(DEV, 100))):
         valid = [r for r in subset if r.get("label") in LABEL2ID]
         ds = DS(valid, tok)
-        dl = DataLoader(ds, batch_size=32, shuffle=False)
+        dl = DataLoader(ds, batch_size=32, shuffle=False,
+                        collate_fn=collate(tok))
         correct = 0
         with torch.no_grad():
             for batch, y in dl:
