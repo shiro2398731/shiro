@@ -104,7 +104,16 @@ def test_a_structural_change_does_not_change_her_label() -> None:
         if int(a.uid) != label and i < row_before:
             victim = a
             break
-    assert victim is not None, "no region in front of hers to remove"
+    # The live archive can have her in the first row; then there is no
+    # "in front" victim. Still test that removing another region keeps her
+    # label stable (row unchanged rather than moving up).
+    remove_before = victim is not None
+    if victim is None:
+        for i, a in enumerate(space.attractors()):
+            if int(a.uid) != label and i > row_before:
+                victim = a
+                break
+    assert victim is not None, "no other region to remove"
     victim.amp = 1e-12
     space.recover()
 
@@ -113,12 +122,16 @@ def test_a_structural_change_does_not_change_her_label() -> None:
         st.detector.current_attractor, label)
     assert label in space.alive_uids()
     row_after = space.uid_row()[label]
-    assert row_after < row_before, (row_before, row_after)
+    if remove_before:
+        assert row_after < row_before, (row_before, row_after)
+    else:
+        assert row_after == row_before, (row_before, row_after)
 
     st.landscape.set_noise_amplitude(0.02)
     st.step()
     assert int(st.detector.current_attractor) in space.alive_uids()
-    print(f"       removed a region in front: label {label} kept, row "
+    where = "front" if remove_before else "behind"
+    print(f"       removed a region in {where}: label {label} kept, row "
           f"{row_before} -> {row_after}")
 
 
