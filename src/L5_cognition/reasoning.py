@@ -246,6 +246,18 @@ class ReasoningEngine:
                     out.append(f"事实：{cond if not cneg else '不' + cond}")
                     out.append(f"所以：{atom}")
                     return out
+        # contraposition: not conclusion -> not condition
+        for cond, cneg, concl, rneg in self.rules:
+            if cond == atom and neg != cneg:
+                fact = ("不" + concl) if not rneg else concl
+                if self.entails(fact):
+                    out.append(f"规则：如果{cond}那么{concl}")
+                    out.append(f"事实：{fact}")
+                    out.append(f"所以：{text}")
+                    return out
+        if any(str(atom) in item for item in self.contradictions):
+            return [f"矛盾：{item}" for item in self.contradictions
+                    if str(atom) in item]
         if (atom, neg) in self.events:
             return [f"已知事实：{text}"]
         return []

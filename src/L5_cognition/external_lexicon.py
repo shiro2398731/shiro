@@ -53,6 +53,16 @@ def load_negative_words() -> set[str]:
     return words
 
 
+def load_hypernyms() -> list[tuple[str, str]]:
+    pairs = []
+    for line in _read_lines("dict_hypernym.txt"):
+        if "\t" in line:
+            child, parent = line.split("\t", 1)
+            if child.strip() and parent.strip():
+                pairs.append((child.strip(), parent.strip()))
+    return pairs
+
+
 _CACHE: dict | None = None
 
 
@@ -63,6 +73,7 @@ def _cache() -> dict:
             "groups": load_groups(),
             "antonyms": load_antonyms(),
             "negative": load_negative_words(),
+            "hypernyms": load_hypernyms(),
         }
     return _CACHE
 
@@ -100,10 +111,15 @@ def negative_words() -> set[str]:
     return set(_cache()["negative"])
 
 
+def hypernyms() -> list[tuple[str, str]]:
+    return list(_cache()["hypernyms"])
+
+
 def stats() -> dict:
     data = _cache()
     return {
         "synonym_groups": len(data["groups"]),
         "antonym_pairs": len(data["antonyms"]),
         "negative_words": len(data["negative"]),
+        "hypernym_pairs": len(data["hypernyms"]),
     }

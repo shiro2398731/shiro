@@ -40,6 +40,10 @@ def run() -> dict:
     e = ReasoningEngine()
     e.tell("小明是学生。学生是人。")
     cases.append(("explanation", len(e.explain("小明是人")) >= 3))
+    e = ReasoningEngine()
+    e.tell("如果下雨，那么地面湿。地面不湿。")
+    cases.append(("explain_contrapositive",
+                  len(e.explain("没下雨")) >= 3))
     passed = sum(1 for _, ok in cases if ok)
     return {"total": len(cases), "pass": passed, "cases": cases}
 
