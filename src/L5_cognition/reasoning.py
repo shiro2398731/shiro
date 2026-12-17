@@ -98,6 +98,18 @@ class ReasoningEngine:
                 self.rule_conf[rule] = conf
 
     def _tell_one(self, part: str) -> None:
+        m = re.match(r"^(.+?)在(.+?)之后(.+?)之前$", part)
+        if m:
+            subject, before, after = (x.strip() for x in m.groups())
+            self.before.add((before, subject))
+            self.before.add((subject, after))
+            return
+        m = re.match(r"^(.+?)在(.+?)(?:和|与)(.+?)之间$", part)
+        if m:
+            subject, left, right = (x.strip() for x in m.groups())
+            self.before.add((left, subject))
+            self.before.add((subject, right))
+            return
         temporal = _parse_time(part)
         if temporal:
             self.before.add((temporal[0], temporal[1]))
@@ -224,7 +236,7 @@ class ReasoningEngine:
         atom, neg = _polarity(text)
         if not atom:
             return False
-        seen = set() if _seen is None else _seen
+        seen = set() if _seen is None else set(_seen)
         if atom in seen:
             return False
         seen.add(atom)

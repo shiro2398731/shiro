@@ -49,6 +49,12 @@ def run() -> dict:
     e = ReasoningEngine()
     e.tell("因为下雨，所以地面湿。下雨。")
     cases.append(("causal_rule", e.entails("地面湿")))
+    e = ReasoningEngine()
+    e.tell("午餐在早餐和晚餐之间。")
+    cases.append(("time_interval", e.entails("午餐在晚餐之前")))
+    e = ReasoningEngine()
+    e.tell("如果下雨，那么地面湿。如果地面湿，那么路滑。下雨。")
+    cases.append(("condition_chain", e.entails("路滑")))
     passed = sum(1 for _, ok in cases if ok)
     return {"total": len(cases), "pass": passed, "cases": cases}
 
