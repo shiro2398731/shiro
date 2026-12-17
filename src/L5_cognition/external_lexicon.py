@@ -13,6 +13,11 @@ import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LEXICON_DIR = ROOT / "data" / "lexicon"
+VERSION = "chinese_dictionary@master + PWN3.0 + COW(2014)"
+SOURCES = {
+    "synonyms": "https://github.com/guotong1988/chinese_dictionary",
+    "hypernyms": "https://github.com/nltk/nltk_data wordnet + COW cmn.zip",
+}
 
 
 def _read_lines(name: str) -> list[str]:
@@ -83,24 +88,29 @@ def _present_terms(text: str, terms) -> set[str]:
     return {t for t in terms if t and t in value}
 
 
-def related(a: str, b: str) -> bool:
-    """True when two phrases share an external synonym group."""
+def evidence(a: str, b: str):
+    """Return (group, score) for the most specific shared sense group."""
     data = _cache()
-    if not data["groups"]:
-        return False
+    best = None
+    best_score = -1
     for group in data["groups"]:
-        # Multi-character terms are safe. A single-character term is allowed
-        # only when the same group lexicalizes it in a longer word (擦/擦拭,
-        # 抹/抹掉); isolated polysemous characters (安/抱) are not links.
         multi = [w for w in group if len(w) >= 2]
         single = [w for w in group if len(w) == 1
                   and any(w in m for m in multi)]
         words = multi + single
         left = _present_terms(a, words)
         right = _present_terms(b, words)
-        if (left - right) and (right - left):
-            return True
-    return False
+        lo, ro = left - right, right - left
+        if not (lo and ro):
+            continue
+        score = max(len(x) for x in lo) + max(len(x) for x in ro)
+        if score > best_score:
+            best, best_score = group, score
+    return (best, best_score) if best is not None else None
+
+
+def related(a: str, b: str) -> bool:
+    return evidence(a, b) is not None
 
 
 def antonyms() -> list[tuple[str, str]]:
@@ -122,4 +132,6 @@ def stats() -> dict:
         "antonym_pairs": len(data["antonyms"]),
         "negative_words": len(data["negative"]),
         "hypernym_pairs": len(data["hypernyms"]),
+        "version": VERSION,
+        "sources": SOURCES,
     }
