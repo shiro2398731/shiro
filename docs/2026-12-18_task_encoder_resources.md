@@ -8,3 +8,5 @@
 结论：WSC/CHID 仍缺适配的非生成式编码器权重/更多训练数据；内部当前最好 WSC 62%、CHID 22%。未降目标。
 
 - 复核 WSC 仓库 `trained/ea_1-cosine_softmax/`：只有 `matric.tsv`（指标），没有模型权重；releases 为空。没有现成 WSC 编码器权重。
+
+- CLUE 官方只提供基线与通用预训练模型，无 WSC/CHID 任务微调权重；ChID 仓库也只提供代码/训练流程。
