@@ -44,6 +44,7 @@ def main():
     tok = AutoTokenizer.from_pretrained(NAME)
     model = AutoModelForMaskedLM.from_pretrained(NAME)
     sd = torch.load(ROOT / 'data/eval/chid_mlm_ft/model_fp16.pt', map_location='cpu')
+    sd = {k: (torch.nan_to_num(v.float(), nan=0.0, posinf=0.0, neginf=0.0) if torch.is_tensor(v) and torch.is_floating_point(v) else v) for k, v in sd.items()}
     model.load_state_dict(sd, strict=False)
     model.float().eval()
     defs = json.load((CHID / "idiomDict.json").open(encoding="utf-8"))
