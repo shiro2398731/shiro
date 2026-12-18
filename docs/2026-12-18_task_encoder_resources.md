@@ -10,3 +10,5 @@
 - 复核 WSC 仓库 `trained/ea_1-cosine_softmax/`：只有 `matric.tsv`（指标），没有模型权重；releases 为空。没有现成 WSC 编码器权重。
 
 - CLUE 官方只提供基线与通用预训练模型，无 WSC/CHID 任务微调权重；ChID 仓库也只提供代码/训练流程。
+
+- 2026-12-18 晚：尝试加载 `hfl/chinese-roberta-wwm-ext` 作为 WSC backbone，hf-mirror 连接失败、本地无缓存；未训练。
