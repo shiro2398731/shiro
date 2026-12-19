@@ -634,3 +634,12 @@ def punctuation_names(text: str) -> list[str]:
         if ch in PUNCT_NAMES and PUNCT_NAMES[ch] not in seen:
             seen.append(PUNCT_NAMES[ch])
     return seen
+
+
+def syntax_marker(text: str) -> str | None:
+    t = str(text)
+    for marker, name in (("把", "ba_construction"), ("被", "bei_construction"),
+                         ("是", "shi_construction"), ("有", "you_construction")):
+        if marker in t:
+            return name
+    return None

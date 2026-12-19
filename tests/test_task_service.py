@@ -72,6 +72,8 @@ def test_service():
     assert r["ok"] and r["slots"]["dates"] == ["2026-12-20"] and r["slots"]["amounts"] == ["35元"]
     r = predict("zh_dialogue_intent_rules", "谢谢你帮我")
     assert r["ok"] and r["intent"] == "thanks"
+    r = predict("zh_syntax_marker_rules", "我把书放在桌上。")
+    assert r["ok"] and r["construction"] == "ba_construction"
     r = predict("zh_discourse_marker_rules", "因为下雨，所以他没来。")
     assert r["ok"] and r["relation"] == "cause"
     r = predict("zh_sequence_sort_rules", "最后总结|首先计划|然后执行")

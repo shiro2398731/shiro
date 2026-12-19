@@ -239,6 +239,10 @@ CATALOG = [
      "frozen": "100条含标点文本", "source": "内部词表", "head": "常见中文标点名称识别",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/punctuation_coverage.py"},
+    {"id": "zh_syntax_marker_rules", "family": "syntax_marker_surface", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句四类句式", "source": "内部规则", "head": "把/被/是/有 表层结构标记",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/syntax_marker_coverage.py"},
 ]
 
 
