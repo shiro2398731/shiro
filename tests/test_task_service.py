@@ -62,6 +62,8 @@ def test_service():
     assert r["ok"] and r["initials"] == "mbxc"
     r = predict("zh_pinyin_rules", "名不虚传")
     assert r["ok"] and len(r["pinyin"]) == 4
+    r = predict("zh_punctuation_rules", "你好，世界！")
+    assert r["ok"] and r["punctuation"] == ["逗号", "感叹号"]
     r = predict("zh_text_normalization_rules", "　ＡＢＣ　１２３　")
     assert r["ok"] and r["normalized"] == "ABC 123"
     r = predict("zh_contact_extraction_rules", "邮箱user1@example.com，手机13800000001。")

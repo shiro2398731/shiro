@@ -56,6 +56,9 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
     if task_id == "zh_contact_extraction_rules":
         from src.L5_cognition.zh_rules import extract_contacts
         return {"ok": True, "task": task_id, "contacts": extract_contacts(text)}
+    if task_id == "zh_punctuation_rules":
+        from src.L5_cognition.zh_rules import punctuation_names
+        return {"ok": True, "task": task_id, "punctuation": punctuation_names(text)}
     if task_id == "zh_text_normalization_rules":
         from src.L5_cognition.zh_rules import normalize_text
         return {"ok": True, "task": task_id, "normalized": normalize_text(text)}

@@ -619,3 +619,18 @@ def normalize_date_any(text: str) -> str | None:
         return datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3))).isoformat()
     except ValueError:
         return None
+
+
+PUNCT_NAMES = {
+    "，": "逗号", "。": "句号", "？": "问号", "！": "感叹号", "：": "冒号", "；": "分号",
+    "“": "左双引号", "”": "右双引号", "‘": "左单引号", "’": "右单引号",
+    "（": "左括号", "）": "右括号", "《": "左书名号", "》": "右书名号", "—": "破折号", "…": "省略号",
+}
+
+
+def punctuation_names(text: str) -> list[str]:
+    seen = []
+    for ch in str(text):
+        if ch in PUNCT_NAMES and PUNCT_NAMES[ch] not in seen:
+            seen.append(PUNCT_NAMES[ch])
+    return seen
