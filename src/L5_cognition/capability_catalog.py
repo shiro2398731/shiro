@@ -255,6 +255,10 @@ CATALOG = [
      "frozen": "100句反问/普通疑问", "source": "内部规则", "head": "难道/岂能/怎能/怎么会/何尝/何必 表层标记",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/rhetorical_coverage.py"},
+    {"id": "zh_modal_particle_rules", "family": "modal_particle_lexicon", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句带语气词", "source": "内部词表", "head": "吗/呢/吧/啊/呀/嘛/哦/啦/呐 表层识别",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/modal_coverage.py"},
 ]
 
 

@@ -682,3 +682,14 @@ def rhetorical_question(text: str) -> bool:
     if any(w in t for w in ("难道", "岂能", "怎能", "怎么会", "何尝", "何必")):
         return True
     return False
+
+
+MODAL_PARTICLES = ("吗", "呢", "吧", "啊", "呀", "嘛", "哦", "啦", "呐")
+
+
+def modal_particles(text: str) -> list[str]:
+    out = []
+    for ch in str(text):
+        if ch in MODAL_PARTICLES and ch not in out:
+            out.append(ch)
+    return out
