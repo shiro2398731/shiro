@@ -68,6 +68,12 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         from src.L5_cognition.zh_rules import measure_word
         m = measure_word(text)
         return {"ok": m is not None, "task": task_id, "measure_word": m}
+    if task_id == "zh_lexical_duplicate_rules":
+        from src.L5_cognition.zh_rules import char_jaccard
+        if text2 is None:
+            return {"ok": False, "reason": "need_text2_second_text"}
+        s = char_jaccard(text, text2)
+        return {"ok": True, "task": task_id, "similarity": round(s, 3), "duplicate": s >= 0.8}
     if task_id == "zh_unit_conversion_rules":
         from src.L5_cognition.zh_rules import convert_unit_cn
         v = convert_unit_cn(text)

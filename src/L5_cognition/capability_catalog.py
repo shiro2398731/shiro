@@ -155,6 +155,10 @@ CATALOG = [
      "frozen": "100题中文单位换算", "source": "内部规则", "head": "长度/质量/时间单位换算",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/unit_coverage.py"},
+    {"id": "zh_lexical_duplicate_rules", "family": "lexical_similarity", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100对重复/无关文本", "source": "内部规则", "head": "字符Jaccard重复阈值",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/text_similarity_coverage.py"},
 ]
 
 

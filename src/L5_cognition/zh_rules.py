@@ -352,3 +352,10 @@ def convert_unit_cn(text: str):
             except ValueError:
                 return None
     return None
+
+
+def char_jaccard(a: str, b: str) -> float:
+    sa = set(str(a)); sb = set(str(b))
+    if not sa or not sb:
+        return 0.0
+    return len(sa & sb) / len(sa | sb)
