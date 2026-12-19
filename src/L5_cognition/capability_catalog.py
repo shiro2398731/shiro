@@ -243,6 +243,10 @@ CATALOG = [
      "frozen": "100句四类句式", "source": "内部规则", "head": "把/被/是/有 表层结构标记",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/syntax_marker_coverage.py"},
+    {"id": "zh_int_to_cn_rules", "family": "number_reading_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100个0–9999整数", "source": "内部规则", "head": "整数→中文读法（千/百/十/零）",
+     "self_contained": True, "metric": "100/100(往返)", "target": "≥95%",
+     "status": "pass", "repro": "tools/int_to_cn_coverage.py"},
 ]
 
 

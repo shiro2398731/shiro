@@ -177,6 +177,13 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         except ValueError:
             d = None
         return {"ok": d is not None, "task": task_id, "date": d}
+    if task_id == "zh_int_to_cn_rules":
+        from src.L5_cognition.zh_rules import int_to_cn
+        try:
+            n = int(str(text).strip())
+            return {"ok": 0 <= n <= 9999, "task": task_id, "reading": int_to_cn(n)}
+        except ValueError:
+            return {"ok": False, "task": task_id, "reason": "bad_number"}
     if task_id == "zh_year_reading_rules":
         from src.L5_cognition.zh_rules import year_cn
         try:

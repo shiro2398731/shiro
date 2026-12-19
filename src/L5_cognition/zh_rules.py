@@ -643,3 +643,28 @@ def syntax_marker(text: str) -> str | None:
         if marker in t:
             return name
     return None
+
+
+def int_to_cn(n: int) -> str:
+    n = int(n)
+    if not (0 <= n <= 9999):
+        raise ValueError("out of range")
+    if n == 0:
+        return "零"
+    digits = "零一二三四五六七八九"
+    units = ["", "十", "百", "千"]
+    s = str(n)
+    out = []
+    zero = False
+    for i, ch in enumerate(s):
+        d = int(ch); pos = len(s) - i - 1
+        if d == 0:
+            zero = bool(out)
+            continue
+        if zero:
+            out.append("零"); zero = False
+        if d == 1 and pos == 1 and not out:
+            out.append("十")
+        else:
+            out.append(digits[d] + units[pos])
+    return "".join(out)
