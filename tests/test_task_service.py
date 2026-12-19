@@ -24,6 +24,8 @@ def test_service():
     assert r["ok"] and r["days"] == 3
     r = predict("zh_comparative_chain_rules", "小明比小红高，小红比小刚高，谁最高？")
     assert r["ok"] and r["tallest"] == "小明"
+    r = predict("zh_discourse_marker_rules", "因为下雨，所以他没来。")
+    assert r["ok"] and r["relation"] == "cause"
     r = predict("zh_sentence_type_rules", "你今天去吗？")
     assert r["ok"] and r["sentence_type"] == "question"
     r = predict("zh_synonym_rules", "高兴")

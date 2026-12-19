@@ -232,3 +232,20 @@ def sentence_type(text: str) -> str:
     if "！" in t or "!" in t or any(x in t for x in ("多么", "真美", "太棒", "好极了", "啊")):
         return "exclamation"
     return "statement"
+
+
+DISCOURSE_MARKERS = {
+    "cause": ("因为", "所以", "由于", "因此"),
+    "condition": ("如果", "假如", "只要", "只有"),
+    "contrast": ("但是", "可是", "然而", "不过"),
+    "concession": ("虽然", "尽管", "即使"),
+    "sequence": ("首先", "然后", "最后", "接着"),
+}
+
+
+def discourse_type(text: str) -> str | None:
+    t = str(text)
+    for kind, words in DISCOURSE_MARKERS.items():
+        if any(w in t for w in words):
+            return kind
+    return None

@@ -123,6 +123,10 @@ CATALOG = [
      "frozen": "前100起始成语", "source": "CHID idiomDict + pypinyin", "head": "尾字拼音→首字拼音同音接龙图",
      "self_contained": True, "metric": "可用后继100/100合法;三级链100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/idiom_chain_phonetic.py"},
+    {"id": "zh_discourse_marker_rules", "family": "discourse_markers", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句连接词关系", "source": "内部规则", "head": "因果/条件/转折/让步/顺序标记词归类",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/discourse_coverage.py"},
 ]
 
 
