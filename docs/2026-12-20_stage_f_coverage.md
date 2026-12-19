@@ -323,3 +323,9 @@
 
 - 支持 YYYY年M月D日、YYYY/M/D、YYYY.M.D、ISO → ISO；冻结100条100/100，目标≥95通过；
 - task_service `zh_date_format_rules --text "2026年12月20日"` → 2026-12-20；规则格式归一，不是推理。
+
+
+## 44. WSC非训练基线（阶段G诊断）
+
+- train多数类false：冻结100多数类58/100；identical-span规则58/100；
+- 内部最好span-token MLP 62/100（目标70）；说明62只在多数类之上+4，规则/数据仍是瓶颈；不重复烧同类微调。
