@@ -30,3 +30,10 @@ manifest 记录：kind=language_sensor、边界（只作语义信号，不作最
 ## 后续
 
 后续把 P2/内部排序器的加载路径接到该 registry；新训练版本先保存为候选，dev 改进才 promote；旧版本保留可回滚。语言技能属于她的持久层，而不是一次性 checkpoint。
+
+
+## Checkpoint GC（2026-12-19）
+
+- 策略：只保留两个校验通过的持久语言模块 chid_idiom_v1/v2；删除 data/eval/chid_mlm_ft* 可重生成评估副本（4个，约950MB）；不动 data/state、data/models。
+- 工具：tools/checkpoint_gc.py（--dry-run 先看，拒绝在不足2个校验模块时删除）。
+- 每次训练完/启动前可跑；本次清理后 C 盘约21GB 余量。
