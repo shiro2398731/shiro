@@ -151,6 +151,10 @@ CATALOG = [
      "frozen": "100句中文数字比较", "source": "内部规则", "head": "中文数字大小比较（哪个大/比…大吗）",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/num_compare_coverage.py"},
+    {"id": "zh_unit_conversion_rules", "family": "unit_conversion_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100题中文单位换算", "source": "内部规则", "head": "长度/质量/时间单位换算",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/unit_coverage.py"},
 ]
 
 

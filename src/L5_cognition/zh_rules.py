@@ -332,3 +332,23 @@ def compare_numbers_cn(text: str):
             return None
         return (a > b) if m.group(3) == "大" else (a < b)
     return None
+
+
+UNIT_FACTORS = {
+    ("千米", "米"): 1000, ("米", "厘米"): 100, ("米", "毫米"): 1000,
+    ("厘米", "毫米"): 10, ("千克", "克"): 1000, ("吨", "千克"): 1000,
+    ("小时", "分钟"): 60, ("分钟", "秒"): 60, ("小时", "秒"): 3600,
+}
+
+
+def convert_unit_cn(text: str):
+    t = str(text).strip().rstrip("？?。")
+    for (src, dst), factor in sorted(UNIT_FACTORS.items(), key=lambda kv: -len(kv[0][0])):
+        marker = f"{src}等于多少{dst}"
+        if t.endswith(marker):
+            num = t[:-len(marker)]
+            try:
+                return cn_to_int(num) * factor
+            except ValueError:
+                return None
+    return None
