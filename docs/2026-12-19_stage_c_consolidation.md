@@ -13,3 +13,9 @@
 - 无外部编码器：字符1–3gram哈希 + only/both + 否定/数字/长度/重叠规则，内部3类线性模型；
 - dev101–1100 492/1000=49.2%；冻结100 55/100=55.0%（比纯TF-IDF50高5）；
 - 仍远低于依赖编码器82.8%，未过80；内部手工特征无法替代语义表示，固化需蒸馏更强内部编码器/新架构。
+
+## 无编码器神经 student（EmbeddingBag+MLP）
+
+- 字符uni/bi-gram EmbeddingBag64、|e1-e2|与e1*e2、MLP256→128→3；只用OCNLI train原文+标签；
+- epoch1 dev48.3/frozen49；epoch2 dev50.9/frozen53；epoch3 dev54.1/frozen58；
+- 比TF-IDF50、哈希55好，但仍远低于依赖编码器MLP82.8/目标80；纯小模型从零学语义仍不足，需更强内部编码器/蒸馏。
