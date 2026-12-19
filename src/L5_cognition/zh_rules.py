@@ -296,3 +296,14 @@ def clock_cn(text: str) -> str | None:
     if not (0 <= h <= 23 and 0 <= minute <= 59):
         return None
     return f"{h:02d}:{minute:02d}"
+
+
+def clock_diff_minutes(start_text: str, end_text: str) -> int | None:
+    a, b = clock_cn(start_text), clock_cn(end_text)
+    if a is None or b is None:
+        return None
+    ah, am = map(int, a.split(":")); bh, bm = map(int, b.split(":"))
+    diff = (bh * 60 + bm) - (ah * 60 + am)
+    if diff < 0:
+        diff += 24 * 60
+    return diff

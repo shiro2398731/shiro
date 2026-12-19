@@ -139,6 +139,10 @@ CATALOG = [
      "frozen": "100个中文钟点", "source": "内部规则", "head": "时段+中文点数/刻/半/分→HH:MM",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/clock_coverage.py"},
+    {"id": "zh_clock_diff_rules", "family": "clock_time_arithmetic", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100对中文钟点", "source": "内部规则", "head": "两个中文钟点的时间差（跨午夜取模）",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/clock_diff_coverage.py"},
 ]
 
 

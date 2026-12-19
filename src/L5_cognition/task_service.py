@@ -69,6 +69,12 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         from src.L5_cognition.zh_rules import arithmetic_cn
         r = arithmetic_cn(text)
         return {"ok": r is not None, "task": task_id, "result": r}
+    if task_id == "zh_clock_diff_rules":
+        from src.L5_cognition.zh_rules import clock_diff_minutes
+        if text2 is None:
+            return {"ok": False, "reason": "need_text2_end_clock"}
+        d = clock_diff_minutes(text, text2)
+        return {"ok": d is not None, "task": task_id, "minutes": d}
     if task_id == "zh_clock_rules":
         from src.L5_cognition.zh_rules import clock_cn
         c = clock_cn(text)
