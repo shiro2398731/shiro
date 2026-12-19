@@ -723,3 +723,22 @@ def degree_marker(text: str) -> str | None:
     if any(w in t for w in ("更", "比较", "较", "还")):
         return "comparative"
     return None
+
+
+QUESTION_MARKERS = {
+    "time": ("什么时候", "何时", "几点", "哪一年", "哪年", "几号", "多久"),
+    "place": ("哪里", "哪儿", "什么地方", "在哪"),
+    "person": ("谁", "哪位", "什么人"),
+    "reason": ("为什么", "为何", "因为什么"),
+    "manner": ("怎么", "怎样", "如何"),
+    "quantity": ("多少", "几个", "几岁", "几次", "多重", "多长"),
+}
+
+
+def question_type(text: str) -> str | None:
+    t = str(text)
+    for kind, words in QUESTION_MARKERS.items():
+        if any(w in t for w in words):
+            return kind
+    return None
+
