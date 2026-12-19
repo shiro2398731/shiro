@@ -76,3 +76,11 @@ project_gate = no_allowed_source
 - 阶段D收口与全部难处：`docs/2026-12-19_handoff.md`
 - 持久模块 registry：语言 `src/L5_cognition/language_modules.py`，任务 `src/L5_cognition/task_modules.py`；checkpoint GC：`tools/checkpoint_gc.py`
 - 边界：生成式LLM只做语言输出，不参与推理/认知/判断/记忆更新；外部编码器只作语言感受器隐藏态。
+
+
+## 阶段F规则/检索型覆盖（2026-12-20）
+
+- `docs/2026-12-20_stage_f_coverage.md`
+- `src/L5_cognition/zh_rules.py`（中文数字/日期/否定词规则）
+- `src/L5_cognition/task_service.py` 新增 csl_keyword_verification / idiom_definition_retrieval / idiom_chain / zh_number_date_rules / zh_negation_rules
+- 全量测试 182/0。
