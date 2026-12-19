@@ -203,3 +203,9 @@
 
 - 字符Jaccard（阈值0.8）判重复；冻结100对重复/无关文本100/100，目标≥95通过；
 - task_service `zh_lexical_duplicate_rules --text ... --text2 ...`；只做字面重复检测，不是语义相似/理解；不借编码器/LLM。
+
+
+## 29. 对话功能意图线索（阶段G新增）
+
+- 线索词识别问候/感谢/道歉/告别/请求；冻结100句100/100，目标≥95通过；
+- task_service `zh_dialogue_intent_rules --text "谢谢你帮我"` → thanks；只是表层功能意图线索，不冒充深层认知/意图理解。

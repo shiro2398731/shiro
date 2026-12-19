@@ -38,6 +38,8 @@ def test_service():
     assert r["ok"] and r["tallest"] == "小明"
     r = predict("zh_pinyin_rules", "名不虚传")
     assert r["ok"] and len(r["pinyin"]) == 4
+    r = predict("zh_dialogue_intent_rules", "谢谢你帮我")
+    assert r["ok"] and r["intent"] == "thanks"
     r = predict("zh_discourse_marker_rules", "因为下雨，所以他没来。")
     assert r["ok"] and r["relation"] == "cause"
     r = predict("zh_sentence_split_rules", "今天天气很好。我们去公园玩。")

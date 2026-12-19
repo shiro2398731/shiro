@@ -359,3 +359,20 @@ def char_jaccard(a: str, b: str) -> float:
     if not sa or not sb:
         return 0.0
     return len(sa & sb) / len(sa | sb)
+
+
+INTENT_MARKERS = {
+    "greeting": ("你好", "您好", "早上好", "嗨", "哈喽", "晚上好"),
+    "thanks": ("谢谢", "感谢", "多谢", "感激"),
+    "apology": ("对不起", "抱歉", "不好意思", "见谅"),
+    "farewell": ("再见", "拜拜", "回头见", "告辞"),
+    "request": ("请", "帮我", "能不能", "可以帮我", "麻烦你"),
+}
+
+
+def dialogue_intent_rule(text: str) -> str | None:
+    t = str(text)
+    for kind, words in INTENT_MARKERS.items():
+        if any(w in t for w in words):
+            return kind
+    return None

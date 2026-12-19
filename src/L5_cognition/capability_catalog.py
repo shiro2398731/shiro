@@ -159,6 +159,10 @@ CATALOG = [
      "frozen": "100对重复/无关文本", "source": "内部规则", "head": "字符Jaccard重复阈值",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/text_similarity_coverage.py"},
+    {"id": "zh_dialogue_intent_rules", "family": "dialogue_intent_surface", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句五类功能意图", "source": "内部规则", "head": "问候/感谢/道歉/告别/请求线索词",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/dialogue_intent_coverage.py"},
 ]
 
 
