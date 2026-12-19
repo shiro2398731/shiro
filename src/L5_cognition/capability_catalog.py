@@ -147,6 +147,10 @@ CATALOG = [
      "frozen": "100段多句文本", "source": "内部规则", "head": "中文句末标点/换行切句",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/sentence_split_coverage.py"},
+    {"id": "zh_numeric_comparison_rules", "family": "numeric_comparison", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句中文数字比较", "source": "内部规则", "head": "中文数字大小比较（哪个大/比…大吗）",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/num_compare_coverage.py"},
 ]
 
 

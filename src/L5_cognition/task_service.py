@@ -68,6 +68,10 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         from src.L5_cognition.zh_rules import measure_word
         m = measure_word(text)
         return {"ok": m is not None, "task": task_id, "measure_word": m}
+    if task_id == "zh_numeric_comparison_rules":
+        from src.L5_cognition.zh_rules import compare_numbers_cn
+        r = compare_numbers_cn(text)
+        return {"ok": r is not None, "task": task_id, "result": r}
     if task_id == "zh_arithmetic_rules":
         from src.L5_cognition.zh_rules import arithmetic_cn
         r = arithmetic_cn(text)

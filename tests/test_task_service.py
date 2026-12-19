@@ -18,6 +18,8 @@ def test_service():
     assert r["ok"] and r["label"] in (0, 1)
     r = predict("ocnli", "苹果是水果", "水果是植物")
     assert not r["ok"] and r["reason"] == "encoder_dependent"
+    r = predict("zh_numeric_comparison_rules", "三和五哪个大")
+    assert r["ok"] and r["result"][0] == "second"
     r = predict("zh_arithmetic_rules", "三加五等于几")
     assert r["ok"] and r["result"] == 8
     r = predict("zh_clock_diff_rules", "下午三点", "下午五点半")

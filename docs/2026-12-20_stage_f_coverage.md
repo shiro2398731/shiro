@@ -184,3 +184,9 @@
 
 - 按中文句末标点/换行切句；冻结100段多句文本100/100，目标≥95通过；
 - task_service `zh_sentence_split_rules --text "今天天气很好。我们去公园玩。"` → 2句；表层规则，不是语义理解。
+
+
+## 26. 中文数字大小比较（阶段G新增）
+
+- 'A和B哪个大'/'A比B大吗'，中文数字；冻结100句100/100，目标≥95通过；
+- task_service `zh_numeric_comparison_rules --text "三和五哪个大"` → second；规则数值比较，不是高级推理。

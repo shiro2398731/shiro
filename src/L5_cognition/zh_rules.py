@@ -312,3 +312,23 @@ def clock_diff_minutes(start_text: str, end_text: str) -> int | None:
 def split_sentences(text: str) -> list[str]:
     parts = re.split(r"(?<=[。！？!?；;])|\n+", str(text))
     return [x.strip() for x in parts if x and x.strip()]
+
+
+def compare_numbers_cn(text: str):
+    """Return (bigger, smaller) for 'A和B哪个大' / 'A比B大/小吗' with Chinese numerals."""
+    t = str(text).strip().rstrip("？?。")
+    m = re.fullmatch(r"(.+?)和(.+?)哪个(更)?大", t)
+    if m:
+        try:
+            a, b = cn_to_int(m.group(1)), cn_to_int(m.group(2))
+        except ValueError:
+            return None
+        return ("first", "second") if a > b else (("second", "first") if b > a else ("same", "same"))
+    m = re.fullmatch(r"(.+?)比(.+?)(大|小)吗", t)
+    if m:
+        try:
+            a, b = cn_to_int(m.group(1)), cn_to_int(m.group(2))
+        except ValueError:
+            return None
+        return (a > b) if m.group(3) == "大" else (a < b)
+    return None
