@@ -251,3 +251,9 @@
 
 - '二点五'→2.5、'三分之二'→0.666…；冻结100题100/100，目标≥95通过；
 - task_service `zh_decimal_fraction_rules --text "三分之二"` → 0.666…；规则数值解析，不是推理。
+
+
+## 内部TF-IDF成语检索（新自包含最好，仍未达）
+
+- sklearn TfidfVectorizer 字符ngram(1,2) cosine：冻结100 top1=40/100、top10=65/100（旧手写重叠36/62；unigram39/65；bigram25/34）；
+- 目标50/80未达；仍是词面检索，不冒充语义；无外部编码器/LLM。
