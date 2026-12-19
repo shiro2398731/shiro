@@ -69,6 +69,10 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         from src.L5_cognition.zh_rules import arithmetic_cn
         r = arithmetic_cn(text)
         return {"ok": r is not None, "task": task_id, "result": r}
+    if task_id == "zh_weekday_rules":
+        from src.L5_cognition.zh_rules import weekday_cn
+        w = weekday_cn(text)
+        return {"ok": w is not None, "task": task_id, "weekday": w}
     if task_id == "zh_date_diff_rules":
         from src.L5_cognition.zh_rules import date_diff_days
         if text2 is None:

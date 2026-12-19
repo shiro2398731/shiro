@@ -249,3 +249,14 @@ def discourse_type(text: str) -> str | None:
         if any(w in t for w in words):
             return kind
     return None
+
+
+WEEKDAYS_CN = ("一", "二", "三", "四", "五", "六", "日")
+
+
+def weekday_cn(iso_date: str) -> str | None:
+    import datetime
+    try:
+        return WEEKDAYS_CN[datetime.date.fromisoformat(str(iso_date)).weekday()]
+    except (ValueError, TypeError):
+        return None

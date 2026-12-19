@@ -20,6 +20,8 @@ def test_service():
     assert not r["ok"] and r["reason"] == "encoder_dependent"
     r = predict("zh_arithmetic_rules", "三加五等于几")
     assert r["ok"] and r["result"] == 8
+    r = predict("zh_weekday_rules", "2026-12-20")
+    assert r["ok"] and r["weekday"] == "日"
     r = predict("zh_date_diff_rules", "2024-02-27", "2024-03-01")
     assert r["ok"] and r["days"] == 3
     r = predict("zh_comparative_chain_rules", "小明比小红高，小红比小刚高，谁最高？")

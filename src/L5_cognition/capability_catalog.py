@@ -131,6 +131,10 @@ CATALOG = [
      "frozen": "前100成语", "source": "pypinyin本地库", "head": "无声调拼音查询",
      "self_contained": True, "metric": "100/100(输出合法性)", "target": "≥95%",
      "status": "pass", "repro": "tools/pinyin_coverage.py"},
+    {"id": "zh_weekday_rules", "family": "weekday_lookup", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100个ISO日期", "source": "内部日期规则", "head": "ISO日期→中文星期",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/weekday_coverage.py"},
 ]
 
 
