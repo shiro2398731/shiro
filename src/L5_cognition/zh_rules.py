@@ -65,6 +65,12 @@ def relative_date(text: str, base):
     if t in fixed:
         d = base + datetime.timedelta(days=fixed[t])
         return d.isoformat()
+    m = re.fullmatch(r"(本周|这周|下周|上周)([一二三四五六日天])", t)
+    if m:
+        offset = {"上周": -1, "本周": 0, "这周": 0, "下周": 1}[m.group(1)]
+        wd = "一二三四五六日".index(m.group(2).replace("天", "日"))
+        monday = base - datetime.timedelta(days=base.weekday()) + datetime.timedelta(weeks=offset)
+        return (monday + datetime.timedelta(days=wd)).isoformat()
     m = re.fullmatch(r"([零〇一二两三四五六七八九十百]+)天(后|前)", t)
     if m:
         n = cn_to_int(m.group(1))

@@ -34,6 +34,8 @@ def test_service():
     assert r["ok"] and r["measure_word"] == "本"
     r = predict("zh_comparative_rules", "小明比小红高")
     assert r["ok"] and r["taller"] == "小明"
+    r = predict("zh_relative_time_rules", "下周一", "2026-12-20")
+    assert r["ok"] and r["normalized"] == "2026-12-21"
     r = predict("zh_relative_time_rules", "三天后", "2026-12-20")
     assert r["ok"] and r["normalized"] == "2026-12-23"
     r = predict("zh_negation_rules", "他不得不来")
