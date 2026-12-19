@@ -437,3 +437,15 @@ def rmb_upper_cn(amount: int) -> str:
         if pos == 4:
             out.append("万")
     return "".join(out) + "元整"
+
+
+def rmb_upper_to_int(text: str) -> int | None:
+    t = str(text).strip()
+    if t.endswith("元整"):
+        t = t[:-2]
+    table = str.maketrans("壹贰叁肆伍陆柒捌玖拾佰仟", "一二三四五六七八九十百千")
+    t = t.translate(table)
+    try:
+        return cn_to_int(t)
+    except ValueError:
+        return None

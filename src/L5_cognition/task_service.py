@@ -85,6 +85,10 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         from src.L5_cognition.zh_rules import discount_cn
         v = discount_cn(text)
         return {"ok": v is not None, "task": task_id, "price": v}
+    if task_id == "zh_rmb_uppercase_to_int_rules":
+        from src.L5_cognition.zh_rules import rmb_upper_to_int
+        n = rmb_upper_to_int(text)
+        return {"ok": n is not None, "task": task_id, "amount": n}
     if task_id == "zh_rmb_uppercase_rules":
         from src.L5_cognition.zh_rules import rmb_upper_cn
         try:

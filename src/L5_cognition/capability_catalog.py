@@ -179,6 +179,10 @@ CATALOG = [
      "frozen": "100个1–9999整数金额", "source": "内部规则", "head": "阿拉伯金额→人民币大写",
      "self_contained": True, "metric": "100/100(结构)+样例通过", "target": "≥95%",
      "status": "pass", "repro": "tools/rmb_uppercase_coverage.py"},
+    {"id": "zh_rmb_uppercase_to_int_rules", "family": "rmb_parse_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100个1–9999大写金额", "source": "内部规则", "head": "人民币大写→整数",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/rmb_upper_to_int_coverage.py"},
 ]
 
 
