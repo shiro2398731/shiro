@@ -139,6 +139,8 @@ def build() -> dict:
 
     counts, other, segments = _classify_segments(lines)
     total = sum(counts.values()) + other
+    env_errors = sum(1 for line in lines
+                     if line.strip().startswith("OSError: [Errno 28] No space left on device"))
     return {
         "t": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "lines": len(lines),
@@ -151,6 +153,7 @@ def build() -> dict:
         "sessions_fenced": fenced,
         "by_class": {k: v for k, v in counts.items() if v},
         "unclassified": other,
+        "env_errors": env_errors,
     }
 
 

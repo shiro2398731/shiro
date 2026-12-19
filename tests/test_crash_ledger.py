@@ -27,10 +27,11 @@ def test_ledger_is_self_consistent() -> None:
     for k in ("exceptions", "crash_lines", "gave_up", "sessions_stopped",
               "sessions_fenced", "by_class", "has_dates"):
         assert k in r, k
-    total = r["crash_lines"] + r["gave_up"]
+    total = r["crash_lines"] + r["gave_up"] + r.get("env_errors", 0)
     # A malformed traceback header can hide one crash line; allow one such
-    # parser-noise mismatch, but not a systematic gap.
-    assert r["exceptions"] <= total + 1, (r["exceptions"], total)
+    # parser-noise mismatch, but not a systematic gap. Disk-full tracebacks
+    # are environmental and reported separately as env_errors.
+    assert r["exceptions"] <= total + 1, (r["exceptions"], total, r.get("env_errors", 0))
     print(f"       exceptions={r['exceptions']} <= crash_lines+gave_up={total}  "
           f"classes={len(r['by_class'])}")
 
