@@ -57,5 +57,22 @@ def normalize_number(text: str) -> int | None:
 NEGATIONS = ("不", "没", "未", "别", "无", "勿", "莫")
 
 
+def relative_date(text: str, base):
+    """Resolve common relative dates; base is datetime.date; return ISO or None."""
+    import datetime
+    t = text.strip()
+    fixed = {"今天": 0, "明天": 1, "昨天": -1, "后天": 2, "前天": -2, "大后天": 3}
+    if t in fixed:
+        d = base + datetime.timedelta(days=fixed[t])
+        return d.isoformat()
+    m = re.fullmatch(r"([零〇一二两三四五六七八九十百]+)天(后|前)", t)
+    if m:
+        n = cn_to_int(m.group(1))
+        if m.group(2) == "前":
+            n = -n
+        return (base + datetime.timedelta(days=n)).isoformat()
+    return None
+
+
 def negation_count(text: str) -> int:
     return sum(str(text).count(n) for n in NEGATIONS)

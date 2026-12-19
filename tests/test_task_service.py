@@ -18,6 +18,8 @@ def test_service():
     assert r["ok"] and r["label"] in (0, 1)
     r = predict("ocnli", "苹果是水果", "水果是植物")
     assert not r["ok"] and r["reason"] == "encoder_dependent"
+    r = predict("zh_relative_time_rules", "三天后", "2026-12-20")
+    assert r["ok"] and r["normalized"] == "2026-12-23"
     r = predict("zh_negation_rules", "他不得不来")
     assert r["ok"] and r["negation_count"] == 2 and r["double_negation"]
     r = predict("zh_number_date_rules", "二〇二六年十二月二十日")

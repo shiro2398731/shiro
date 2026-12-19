@@ -79,6 +79,10 @@ CATALOG = [
      "frozen": "100否定/双重否定句", "source": "内部规则", "head": "否定词计数/双重否定奇偶",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/negation_coverage.py"},
+    {"id": "zh_relative_time_rules", "family": "relative_time_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100个基准日+相对时间", "source": "内部规则", "head": "相对日期规则运算",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/time_coverage.py"},
 ]
 
 

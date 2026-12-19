@@ -43,6 +43,15 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
     t = catalog_get(task_id)
     if t is None:
         return {"ok": False, "reason": "unknown_task"}
+    if task_id == "zh_relative_time_rules":
+        import datetime
+        from src.L5_cognition.zh_rules import relative_date
+        try:
+            base = datetime.date.fromisoformat(text2) if text2 else datetime.date.today()
+        except ValueError:
+            return {"ok": False, "reason": "bad_base_date"}
+        d = relative_date(text, base)
+        return {"ok": d is not None, "task": task_id, "base": base.isoformat(), "normalized": d}
     if task_id == "zh_negation_rules":
         from src.L5_cognition.zh_rules import negation_count
         n = negation_count(text)
