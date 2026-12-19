@@ -43,6 +43,9 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
     t = catalog_get(task_id)
     if t is None:
         return {"ok": False, "reason": "unknown_task"}
+    if task_id == "zh_pronoun_rules":
+        from src.L5_cognition.zh_rules import pronouns_in
+        return {"ok": True, "task": task_id, "pronouns": pronouns_in(text)}
     if task_id == "zh_pinyin_initials_rules":
         from pypinyin import lazy_pinyin
         s = "".join(p[0] for p in lazy_pinyin(str(text)) if p)

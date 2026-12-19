@@ -574,3 +574,15 @@ def event_end_clock_cn(text: str):
     h, mi = map(int, start.split(":"))
     total = (h * 60 + mi + minutes) % (24 * 60)
     return f"{total // 60:02d}:{total % 60:02d}"
+
+
+PRONOUN_GROUPS = {
+    "personal": ("我", "你", "您", "他", "她", "它", "我们", "你们", "他们", "她们", "咱们", "自己", "大家"),
+    "demonstrative": ("这", "那", "这些", "那些", "这里", "那里", "此", "其"),
+    "interrogative": ("谁", "什么", "哪", "哪里", "哪儿", "怎么", "怎样", "多少", "几"),
+}
+
+
+def pronouns_in(text: str) -> dict:
+    t = str(text)
+    return {k: [w for w in words if w in t] for k, words in PRONOUN_GROUPS.items()}

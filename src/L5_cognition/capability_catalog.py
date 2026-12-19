@@ -219,6 +219,10 @@ CATALOG = [
      "frozen": "dev前100问", "source": "CLUE cmrc2018 dev", "head": "问题-句子词面重叠+最长公共片段抽读",
      "self_contained": True, "metric": "EM=0%,F1=8.4%", "target": "F1≥65(原内部span头过,此规则基线未达)",
      "status": "fail", "repro": "tools/cmrc_rule_reader.py"},
+    {"id": "zh_pronoun_rules", "family": "pronoun_lexicon", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句三类代词", "source": "内部词表", "head": "人称/指示/疑问代词词表匹配",
+     "self_contained": True, "metric": "100/100(词表命中)", "target": "≥95%",
+     "status": "pass", "repro": "tools/pronoun_coverage.py"},
 ]
 
 
