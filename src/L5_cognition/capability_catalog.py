@@ -259,6 +259,10 @@ CATALOG = [
      "frozen": "100句带语气词", "source": "内部词表", "head": "吗/呢/吧/啊/呀/嘛/哦/啦/呐 表层识别",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/modal_coverage.py"},
+    {"id": "zh_sentiment_lexicon_rules", "family": "sentiment_lexicon", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句正/负面", "source": "内部词表", "head": "正负情感词典计数",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/sentiment_lexicon_coverage.py"},
 ]
 
 

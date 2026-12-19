@@ -693,3 +693,16 @@ def modal_particles(text: str) -> list[str]:
         if ch in MODAL_PARTICLES and ch not in out:
             out.append(ch)
     return out
+
+
+POSITIVE_WORDS = ("好", "很好", "喜欢", "开心", "快乐", "满意", "优秀", "漂亮", "温暖", "成功", "方便", "干净", "推荐", "值得", "舒服", "精彩", "贴心", "喜欢")
+NEGATIVE_WORDS = ("不好", "差", "很差", "讨厌", "难过", "伤心", "失望", "糟糕", "难看", "失败", "麻烦", "脏", "拥挤", "后悔", "痛苦", "恶劣", "生气", "不耐烦")
+
+
+def sentiment_lexicon_rule(text: str) -> str | None:
+    t = str(text)
+    pos = sum(t.count(w) for w in POSITIVE_WORDS)
+    neg = sum(t.count(w) for w in NEGATIVE_WORDS)
+    if pos == neg:
+        return None
+    return "positive" if pos > neg else "negative"

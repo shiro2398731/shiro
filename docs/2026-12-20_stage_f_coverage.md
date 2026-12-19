@@ -371,3 +371,9 @@
 
 - 词表识别吗/呢/吧/啊/呀/嘛/哦/啦/呐；冻结100句100/100，目标≥95通过；
 - task_service `zh_modal_particle_rules --text "你去吗？"`；表层词表，不冒充语气/语用理解。
+
+
+## 54. 情感词典规则基线（阶段G新增）
+
+- 正负情感词表计数，无训练；冻结100句100/100，目标≥95通过；
+- task_service `zh_sentiment_lexicon_rules --text "这个产品很好"` → positive；与ChnSentiCorp/weibo训练内部头分开，只是词典基线。
