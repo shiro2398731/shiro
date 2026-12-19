@@ -217,6 +217,10 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         from src.L5_cognition.zh_rules import tallest_from_chain
         r = tallest_from_chain(text)
         return {"ok": r is not None, "task": task_id, "tallest": r}
+    if task_id == "zh_degree_marker_rules":
+        from src.L5_cognition.zh_rules import degree_marker
+        r = degree_marker(text)
+        return {"ok": r is not None, "task": task_id, "degree": r}
     if task_id == "zh_comparative_rules":
         from src.L5_cognition.zh_rules import compare_taller
         r = compare_taller(text)

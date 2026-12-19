@@ -714,3 +714,12 @@ ASPECT_MARKERS = {"le": "了", "zhe": "着", "guo": "过"}
 def aspect_markers(text: str) -> list[str]:
     t = str(text)
     return [name for name, ch in ASPECT_MARKERS.items() if ch in t]
+
+
+def degree_marker(text: str) -> str | None:
+    t = str(text)
+    if "最" in t:
+        return "superlative"
+    if any(w in t for w in ("更", "比较", "较", "还")):
+        return "comparative"
+    return None

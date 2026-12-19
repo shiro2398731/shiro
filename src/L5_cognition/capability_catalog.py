@@ -267,6 +267,10 @@ CATALOG = [
      "frozen": "100句含了/着/过", "source": "内部规则", "head": "了/着/过 体貌助词表层识别",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/aspect_coverage.py"},
+    {"id": "zh_degree_marker_rules", "family": "degree_marker_surface", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句最高级/比较级/无标记", "source": "内部规则", "head": "最/更/比较/较/还 程度表层标记",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/degree_coverage.py"},
 ]
 
 
