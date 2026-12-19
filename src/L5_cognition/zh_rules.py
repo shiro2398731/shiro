@@ -849,3 +849,8 @@ def ba_bei_transform(text: str) -> str | None:
     if m:
         return f"{m.group(2)}把{m.group(1)}放在{m.group(3)}"
     return None
+
+
+def sort_cn_numbers(text: str) -> list[str]:
+    parts = [x.strip() for x in re.split(r"[、,，|\s]+", str(text)) if x.strip()]
+    return sorted(parts, key=lambda x: cn_to_int(x))

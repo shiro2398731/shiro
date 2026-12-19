@@ -307,6 +307,10 @@ CATALOG = [
      "frozen": "100句把/被固定句式", "source": "内部规则", "head": "A把B放在C ↔ B被A放在C 表层转换",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/ba_bei_transform_coverage.py"},
+    {"id": "zh_number_sort_rules", "family": "number_ordering_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100组中文数字序列", "source": "内部规则", "head": "中文数字解析+数值升序排序",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/number_sort_coverage.py"},
 ]
 
 

@@ -34,6 +34,8 @@ def test_service():
     assert r["ok"] and abs(r["value"] - 2/3) < 1e-9
     r = predict("zh_unit_conversion_rules", "三米等于多少厘米")
     assert r["ok"] and r["result"] == 300
+    r = predict("zh_number_sort_rules", "十二、三、五")
+    assert r["ok"] and r["ordered"] == ["三", "五", "十二"]
     r = predict("zh_numeric_comparison_rules", "三和五哪个大")
     assert r["ok"] and r["result"][0] == "second"
     r = predict("zh_arithmetic_rules", "三加五等于几")

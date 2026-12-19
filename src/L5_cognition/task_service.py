@@ -175,6 +175,13 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         if v is None:
             v = decimal_cn(text)
         return {"ok": v is not None, "task": task_id, "value": v}
+    if task_id == "zh_number_sort_rules":
+        from src.L5_cognition.zh_rules import sort_cn_numbers
+        try:
+            out = sort_cn_numbers(text)
+            return {"ok": bool(out), "task": task_id, "ordered": out}
+        except ValueError:
+            return {"ok": False, "task": task_id, "reason": "bad_number"}
     if task_id == "zh_numeric_comparison_rules":
         from src.L5_cognition.zh_rules import compare_numbers_cn
         r = compare_numbers_cn(text)
