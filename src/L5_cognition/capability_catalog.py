@@ -215,6 +215,10 @@ CATALOG = [
      "frozen": "前100成语", "source": "pypinyin本地库", "head": "无声调拼音首字母串",
      "self_contained": True, "metric": "100/100(输出合法性)", "target": "≥95%",
      "status": "pass", "repro": "tools/pinyin_initials_coverage.py"},
+    {"id": "cmrc_self_contained_rule_reader", "family": "reading_extraction_rules", "dataset": "CMRC2018",
+     "frozen": "dev前100问", "source": "CLUE cmrc2018 dev", "head": "问题-句子词面重叠+最长公共片段抽读",
+     "self_contained": True, "metric": "EM=0%,F1=8.4%", "target": "F1≥65(原内部span头过,此规则基线未达)",
+     "status": "fail", "repro": "tools/cmrc_rule_reader.py"},
 ]
 
 
