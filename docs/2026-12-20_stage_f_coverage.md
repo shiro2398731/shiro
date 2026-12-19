@@ -317,3 +317,9 @@
 
 - 整数年份→逐位中文（2026→二〇二六）；冻结100个年份100/100，目标≥95通过；
 - task_service `zh_year_reading_rules --text 2026`；规则读法转换，不是推理。
+
+
+## 47. 日期格式归一（阶段G新增）
+
+- 支持 YYYY年M月D日、YYYY/M/D、YYYY.M.D、ISO → ISO；冻结100条100/100，目标≥95通过；
+- task_service `zh_date_format_rules --text "2026年12月20日"` → 2026-12-20；规则格式归一，不是推理。

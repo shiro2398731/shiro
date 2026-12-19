@@ -607,3 +607,15 @@ def year_cn(year: int) -> str:
     return "".join("〇一二三四五六七八九"[int(c)] for c in str(y))
 
 
+
+
+def normalize_date_any(text: str) -> str | None:
+    t = str(text).strip()
+    m = re.fullmatch(r"(\d{4})(?:年|[-/.])(\d{1,2})(?:月|[-/.])(\d{1,2})日?", t)
+    if not m:
+        return None
+    try:
+        import datetime
+        return datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3))).isoformat()
+    except ValueError:
+        return None

@@ -231,6 +231,10 @@ CATALOG = [
      "frozen": "100个年份", "source": "内部规则", "head": "整数年份→逐位中文读法",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/year_read_coverage.py"},
+    {"id": "zh_date_format_rules", "family": "date_format_normalization", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100条多格式日期", "source": "内部规则", "head": "YYYY年M月D日 / YYYY/M/D / YYYY.M.D / ISO → ISO",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/date_format_coverage.py"},
 ]
 
 
