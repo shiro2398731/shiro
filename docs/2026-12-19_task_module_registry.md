@@ -16,3 +16,9 @@ data/models/tasks/<task_id>/
 测试 `tests/test_task_modules.py` 覆盖版本、回滚、容量、校验失败 fallback，通过 1/1。它与语言感受器 registry 分开：**语言信号输入存 `data/models/language`，内部任务判定头存 `data/models/tasks`**，边界不混。
 
 下一步：给已有内部头（LCQMC/CMRC/OCNLI/新任务）保存为任务模块并报告容量；继续阶段 A 新任务。
+
+## 已登记内部任务头（2026-12-19）
+
+- lcqmc_internal_v1：LCQMC 哈希字符逻辑回归权重，132KB；frozen test100 85%；
+- ocnli_internal_v1：OCNLI MLP512（1.3B编码器隐藏态输入），16.9MB；frozen valid99 82/99=82.8%；
+- 两者 verify=True；任务容量 used 17,000,447 / 100,000,000 bytes，剩余约87.9MB。
