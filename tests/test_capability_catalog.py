@@ -1,0 +1,27 @@
+"""Capability catalog integrity tests."""
+from __future__ import annotations
+
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from src.L5_cognition.capability_catalog import counts, list_tasks, get  # noqa: E402
+
+
+def test_catalog_complete():
+    tasks = list_tasks()
+    assert counts()["total"] == len(tasks) >= 10
+    assert counts()["pass"] >= 5
+    ids = {t["id"] for t in tasks}
+    assert {"ocnli", "lcqmc", "cmrc", "chnsenticorp", "weibo_senti", "thucnews"} <= ids
+    assert all(t.get("status") in ("pass", "fail") for t in tasks)
+    assert get("ocnli")["self_contained"] is False
+    assert get("cmrc")["self_contained"] is False
+    assert get("chnsenticorp")["self_contained"] is True
+    print("       capability catalog fields/self-contained flags")
+
+
+if __name__ == "__main__":
+    test_catalog_complete()
+    print("\n1/1 passed")
