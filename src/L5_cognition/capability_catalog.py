@@ -167,6 +167,10 @@ CATALOG = [
      "frozen": "100句含日期/金额/百分比", "source": "内部规则", "head": "正则抽取日期/金额/百分比",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/slot_coverage.py"},
+    {"id": "idiom_definition_lookup_rules", "family": "idiom_definition_lookup", "dataset": "idiomDict",
+     "frozen": "前100成语", "source": "CHID idiomDict", "head": "成语→释义精确查表",
+     "self_contained": True, "metric": "100/100(非空释义查表)", "target": "≥95%",
+     "status": "pass", "repro": "tools/idiom_definition_lookup_coverage.py"},
 ]
 
 

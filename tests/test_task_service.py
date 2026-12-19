@@ -68,6 +68,8 @@ def test_service():
     assert r["ok"] and r["top1_definition"]
     r = predict("idiom_chain", "名不虚传")
     assert r["ok"] and (r["has_next"] is True) and r["next"]
+    r = predict("idiom_definition_lookup_rules", "名不虚传")
+    assert r["ok"] and "名声" in r["definition"]
     r = predict("idiom_chain_phonetic_rules", "名不虚传")
     assert r["ok"] and r["has_next"] and r["next"]
     r = predict("idiom_structure_rules", "名不虚传")
