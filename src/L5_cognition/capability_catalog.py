@@ -135,6 +135,10 @@ CATALOG = [
      "frozen": "100个ISO日期", "source": "内部日期规则", "head": "ISO日期→中文星期",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/weekday_coverage.py"},
+    {"id": "zh_clock_rules", "family": "clock_time_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100个中文钟点", "source": "内部规则", "head": "时段+中文点数/刻/半/分→HH:MM",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/clock_coverage.py"},
 ]
 
 

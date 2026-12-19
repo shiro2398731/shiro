@@ -260,3 +260,39 @@ def weekday_cn(iso_date: str) -> str | None:
         return WEEKDAYS_CN[datetime.date.fromisoformat(str(iso_date)).weekday()]
     except (ValueError, TypeError):
         return None
+
+
+CLOCK_RE = re.compile(r"(上午|早上|下午|晚上|中午|凌晨)?([零〇一二两三四五六七八九十]{1,3})点(半|一刻|三刻|(?:[零〇一二两三四五六七八九十]{1,3}分)?)")
+
+
+def clock_cn(text: str) -> str | None:
+    m = CLOCK_RE.search(str(text))
+    if not m:
+        return None
+    period, htxt, mnt = m.group(1) or "", m.group(2), m.group(3)
+    try:
+        h = cn_to_int(htxt)
+    except ValueError:
+        return None
+    if period in ("下午", "晚上") and h < 12:
+        h += 12
+    if period == "中午" and h < 12:
+        h += 12
+    if period == "凌晨" and h == 12:
+        h = 0
+    if mnt == "半":
+        minute = 30
+    elif mnt == "一刻":
+        minute = 15
+    elif mnt == "三刻":
+        minute = 45
+    elif mnt.endswith("分"):
+        try:
+            minute = cn_to_int(mnt[:-1])
+        except ValueError:
+            return None
+    else:
+        minute = 0
+    if not (0 <= h <= 23 and 0 <= minute <= 59):
+        return None
+    return f"{h:02d}:{minute:02d}"
