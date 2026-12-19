@@ -1,6 +1,6 @@
 # 汉语能力清单（2026-12-20 更新）
 
-总数：63；通过：54；未达：9。
+总数：67；通过：58；未达：9。
 
 说明：规则/词典/表层项不冒充强推理；self_contained=False表示仍需外部编码器隐藏态。
 
@@ -69,3 +69,7 @@
 | zh_rhetorical_question_rules | rhetoric_question_surface | 100/100 | ≥95% | pass | True |
 | zh_modal_particle_rules | modal_particle_lexicon | 100/100 | ≥95% | pass | True |
 | zh_sentiment_lexicon_rules | sentiment_lexicon | 100/100 | ≥95% | pass | True |
+| zh_aspect_marker_rules | aspect_marker_lexicon | 100/100 | ≥95% | pass | True |
+| zh_degree_marker_rules | degree_marker_surface | 100/100 | ≥95% | pass | True |
+| zh_question_type_rules | question_type_surface | 100/100 | ≥95% | pass | True |
+| zh_modality_marker_rules | modality_surface | 100/100 | ≥95% | pass | True |
