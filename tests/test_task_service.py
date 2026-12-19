@@ -82,6 +82,8 @@ def test_service():
     assert r["ok"] and r["intent"] == "thanks"
     r = predict("zh_sentiment_lexicon_rules", "这个产品很好")
     assert r["ok"] and r["sentiment"] == "positive"
+    assert predict("zh_sentiment_lexicon_rules", "这个产品不好")["sentiment"] == "negative"
+    assert predict("zh_sentiment_lexicon_rules", "服务不差")["sentiment"] == "positive"
     r = predict("zh_question_type_rules", "你什么时候出发？")
     assert r["ok"] and r["question_type"] == "time"
     r = predict("zh_rhetorical_question_rules", "难道你不知道吗？")

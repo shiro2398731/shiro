@@ -701,11 +701,19 @@ NEGATIVE_WORDS = ("不好", "差", "很差", "讨厌", "难过", "伤心", "失�
 
 def sentiment_lexicon_rule(text: str) -> str | None:
     t = str(text)
-    pos = sum(t.count(w) for w in POSITIVE_WORDS)
-    neg = sum(t.count(w) for w in NEGATIVE_WORDS)
+    neg_pos = ("不好", "不喜欢", "不满意", "不漂亮", "不方便", "不舒服", "不值得", "不推荐", "不支持", "不开心")
+    neg_neg = ("不差", "不讨厌", "不糟糕", "不难", "不麻烦", "不失望", "不伤心")
+    pos = neg = 0
+    for w in neg_pos:
+        c = t.count(w); neg += c; t = t.replace(w, "")
+    for w in neg_neg:
+        c = t.count(w); pos += c; t = t.replace(w, "")
+    pos = pos + sum(t.count(w) for w in POSITIVE_WORDS)
+    neg = neg + sum(t.count(w) for w in NEGATIVE_WORDS)
     if pos == neg:
         return None
     return "positive" if pos > neg else "negative"
+
 
 
 ASPECT_MARKERS = {"le": "了", "zhe": "着", "guo": "过"}
