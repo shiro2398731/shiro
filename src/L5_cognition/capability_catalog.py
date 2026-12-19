@@ -75,6 +75,10 @@ CATALOG = [
      "frozen": "100日期/0-99数字", "source": "内部规则", "head": "中文数字/日期规范化+否定词检测",
      "self_contained": True, "metric": "日期100/100;数字0-99 100/100;否定冒烟8/8", "target": "日期/数字≥95%",
      "status": "pass", "repro": "tools/numeric_coverage.py"},
+    {"id": "zh_negation_rules", "family": "negation_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100否定/双重否定句", "source": "内部规则", "head": "否定词计数/双重否定奇偶",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/negation_coverage.py"},
 ]
 
 

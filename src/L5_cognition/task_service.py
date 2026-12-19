@@ -43,6 +43,11 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
     t = catalog_get(task_id)
     if t is None:
         return {"ok": False, "reason": "unknown_task"}
+    if task_id == "zh_negation_rules":
+        from src.L5_cognition.zh_rules import negation_count
+        n = negation_count(text)
+        return {"ok": n > 0, "task": task_id, "negation_count": n,
+                "negated": n > 0, "double_negation": n >= 2}
     if task_id == "zh_number_date_rules":
         from src.L5_cognition.zh_rules import normalize_date, normalize_number
         d = normalize_date(text)
