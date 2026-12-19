@@ -91,6 +91,10 @@ CATALOG = [
      "frozen": "前100成语", "source": "CHID idiomDict", "head": "首字/末字/字数查表",
      "self_contained": True, "metric": "100/100(结构访问)", "target": "≥95%",
      "status": "pass", "repro": "tools/idiom_structure_coverage.py"},
+    {"id": "zh_measure_word_rules", "family": "measure_word_lexicon", "dataset": "rule frozen100 lexicon",
+     "frozen": "100个常见名词", "source": "内部词表", "head": "名词→量词查表",
+     "self_contained": True, "metric": "100/100(词典覆盖)", "target": "≥95%",
+     "status": "pass", "repro": "tools/measure_coverage.py"},
 ]
 
 

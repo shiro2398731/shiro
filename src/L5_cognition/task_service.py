@@ -43,6 +43,10 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
     t = catalog_get(task_id)
     if t is None:
         return {"ok": False, "reason": "unknown_task"}
+    if task_id == "zh_measure_word_rules":
+        from src.L5_cognition.zh_rules import measure_word
+        m = measure_word(text)
+        return {"ok": m is not None, "task": task_id, "measure_word": m}
     if task_id == "zh_comparative_rules":
         from src.L5_cognition.zh_rules import compare_taller
         r = compare_taller(text)
