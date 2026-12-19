@@ -115,6 +115,10 @@ CATALOG = [
      "frozen": "50对近义词双向100条", "source": "内部词表", "head": "近义词查表",
      "self_contained": True, "metric": "100/100(词典覆盖)", "target": "≥95%",
      "status": "pass", "repro": "tools/synonym_coverage.py"},
+    {"id": "zh_sentence_type_rules", "family": "sentence_type_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句四类句式", "source": "内部规则", "head": "标点/标记词表层句式分类",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/sentence_type_coverage.py"},
 ]
 
 

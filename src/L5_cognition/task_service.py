@@ -43,6 +43,9 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
     t = catalog_get(task_id)
     if t is None:
         return {"ok": False, "reason": "unknown_task"}
+    if task_id == "zh_sentence_type_rules":
+        from src.L5_cognition.zh_rules import sentence_type
+        return {"ok": True, "task": task_id, "sentence_type": sentence_type(text)}
     if task_id == "zh_synonym_rules":
         from src.L5_cognition.zh_rules import synonym
         s = synonym(text)

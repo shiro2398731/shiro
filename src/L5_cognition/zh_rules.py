@@ -214,3 +214,15 @@ SYNONYMS.update({b: a for a, b in SYNONYM_PAIRS})
 
 def synonym(word: str) -> str | None:
     return SYNONYMS.get(str(word))
+
+
+def sentence_type(text: str) -> str:
+    """Surface sentence-type heuristic: statement/question/exclamation/imperative."""
+    t = str(text).strip()
+    if any(t.rstrip("。！!？? ").endswith(x) for x in ("吗", "呢", "么")) or "？" in t or "?" in t:
+        return "question"
+    if t.rstrip("。！!？? ").startswith(("请", "别", "不要", "千万")) or any(x in t for x in ("请", "别", "不要")):
+        return "imperative"
+    if "！" in t or "!" in t or any(x in t for x in ("多么", "真美", "太棒", "好极了", "啊")):
+        return "exclamation"
+    return "statement"
