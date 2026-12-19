@@ -23,7 +23,7 @@ SELF_CONTAINED = {
     "chnsenticorp": "chnsenticorp_internal_v1",
     "weibo_senti": "weibo_senti_internal_v1",
     "thucnews": "thucnews_internal_v1",
-    "csl_keyword_verification": "csl_keyword_internal_v1",
+    "csl_keyword_verification": "csl_keyword_internal_v2",
 }
 DEPENDENT = {"ocnli", "cmrc"}
 
@@ -97,9 +97,13 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         if text2 is None:
             return {"ok": False, "reason": "need_text2_keywords"}
         import joblib
-        fn = d / f"{modid}_tfidf_v1.joblib"
-        clf = joblib.load(fn)
-        label = clf.predict([text + " [SEP] " + text2])[0]
+        from scipy.sparse import hstack
+        from tools.csl_features import rule_features
+        obj = joblib.load(d / "csl_keyword_internal_v2.joblib")
+        kw = text2.split("|")
+        X = obj["vec"].transform([text + " [SEP] " + text2])
+        R = obj["scaler"].transform(rule_features([(text, kw, 0)]))
+        label = obj["clf"].predict(hstack([X, R]).tocsr())[0]
         return {"ok": True, "task": task_id, "label": str(label)}
     if task_id == "lcqmc":
         if text2 is None:
