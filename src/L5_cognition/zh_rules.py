@@ -771,3 +771,18 @@ def deontic_marker(text: str) -> str | None:
         if any(w in t for w in words):
             return kind
     return None
+
+
+EVIDENTIAL_MARKERS = {
+    "hearsay": ("听说", "据说", "据报道", "有人说", "据报道称", "据称"),
+    "opinion": ("我认为", "我觉得", "在我看来", "个人认为", "依我看"),
+}
+
+
+def evidential_marker(text: str) -> str | None:
+    t = str(text)
+    for kind, words in EVIDENTIAL_MARKERS.items():
+        if any(w in t for w in words):
+            return kind
+    return None
+

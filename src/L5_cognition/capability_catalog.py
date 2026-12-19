@@ -283,6 +283,10 @@ CATALOG = [
      "frozen": "100句义务/禁止/建议", "source": "内部规则", "head": "必须/应该/建议 vs 不要/禁止/不得/不准 表层标记",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/deontic_coverage.py"},
+    {"id": "zh_evidential_marker_rules", "family": "evidential_surface", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句传闻/观点/无标记", "source": "内部规则", "head": "听说/据说/据报道/据称 vs 我认为/我觉得 表层标记",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/evidential_coverage.py"},
 ]
 
 
