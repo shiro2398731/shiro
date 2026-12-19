@@ -586,3 +586,15 @@ PRONOUN_GROUPS = {
 def pronouns_in(text: str) -> dict:
     t = str(text)
     return {k: [w for w in words if w in t] for k, words in PRONOUN_GROUPS.items()}
+
+
+SEQUENCE_RANK = (("首先", 0), ("第一", 0), ("先", 0), ("然后", 1), ("接着", 1), ("随后", 1), ("最后", 2), ("最终", 2))
+
+
+def sort_by_sequence(sentences: list[str]) -> list[str]:
+    def rank(s):
+        for marker, r in SEQUENCE_RANK:
+            if marker in str(s):
+                return r
+        return 3
+    return sorted([str(x).strip() for x in sentences if str(x).strip()], key=rank)

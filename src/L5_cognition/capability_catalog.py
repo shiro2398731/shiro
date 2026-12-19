@@ -223,6 +223,10 @@ CATALOG = [
      "frozen": "100句三类代词", "source": "内部词表", "head": "人称/指示/疑问代词词表匹配",
      "self_contained": True, "metric": "100/100(词表命中)", "target": "≥95%",
      "status": "pass", "repro": "tools/pronoun_coverage.py"},
+    {"id": "zh_sequence_sort_rules", "family": "discourse_sequence", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100组三句乱序", "source": "内部规则", "head": "首先/然后/接着/最后 显式顺序词排序",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/sequence_sort_coverage.py"},
 ]
 
 
