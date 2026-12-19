@@ -20,6 +20,8 @@ def test_service():
     assert not r["ok"] and r["reason"] == "encoder_dependent"
     r = predict("zh_lexical_duplicate_rules", "今天天气很好", "今天天气很好")
     assert r["ok"] and r["duplicate"]
+    r = predict("zh_discount_rules", "原价一百元打八折")
+    assert r["ok"] and r["price"] == 80.0
     r = predict("zh_unit_conversion_rules", "三米等于多少厘米")
     assert r["ok"] and r["result"] == 300
     r = predict("zh_numeric_comparison_rules", "三和五哪个大")

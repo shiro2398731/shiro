@@ -81,6 +81,10 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
             return {"ok": False, "reason": "need_text2_second_text"}
         s = char_jaccard(text, text2)
         return {"ok": True, "task": task_id, "similarity": round(s, 3), "duplicate": s >= 0.8}
+    if task_id == "zh_discount_rules":
+        from src.L5_cognition.zh_rules import discount_cn
+        v = discount_cn(text)
+        return {"ok": v is not None, "task": task_id, "price": v}
     if task_id == "zh_unit_conversion_rules":
         from src.L5_cognition.zh_rules import convert_unit_cn
         v = convert_unit_cn(text)

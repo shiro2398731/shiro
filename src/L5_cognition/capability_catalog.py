@@ -171,6 +171,10 @@ CATALOG = [
      "frozen": "前100成语", "source": "CHID idiomDict", "head": "成语→释义精确查表",
      "self_contained": True, "metric": "100/100(非空释义查表)", "target": "≥95%",
      "status": "pass", "repro": "tools/idiom_definition_lookup_coverage.py"},
+    {"id": "zh_discount_rules", "family": "discount_arithmetic", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100题折扣", "source": "内部规则", "head": "原价+中文折扣→折后价",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/discount_coverage.py"},
 ]
 
 

@@ -387,3 +387,25 @@ def extract_slots(text: str) -> dict:
     t = str(text)
     return {"dates": SLOT_DATE.findall(t), "amounts": SLOT_AMOUNT.findall(t),
             "percents": SLOT_PERCENT.findall(t)}
+
+
+def discount_cn(text: str):
+    t = str(text).strip().rstrip("？?。")
+    m = re.fullmatch(r"原价([零〇一二两三四五六七八九十百]+)元打(.+?)折", t)
+    if not m:
+        return None
+    try:
+        price = cn_to_int(m.group(1))
+    except ValueError:
+        return None
+    d = m.group(2).replace("点", "")
+    try:
+        if len(d) == 1:
+            rate = cn_to_int(d) / 10
+        elif len(d) == 2:
+            rate = cn_to_int(d) / 100
+        else:
+            return None
+    except ValueError:
+        return None
+    return round(price * rate, 2)
