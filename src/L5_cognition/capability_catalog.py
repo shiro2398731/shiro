@@ -203,6 +203,10 @@ CATALOG = [
      "frozen": "100题百分比", "source": "内部规则", "head": "“N的百分之P是多少”算术",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/percent_coverage.py"},
+    {"id": "zh_date_add_rules", "family": "date_arithmetic_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100组日期加减", "source": "内部规则", "head": "ISO日期加减天数",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/date_add_coverage.py"},
 ]
 
 

@@ -541,3 +541,11 @@ def percent_cn(text: str):
     except ValueError:
         return None
     return round(base * pct / 100, 4)
+
+
+def date_add_days(iso_date: str, days: int) -> str | None:
+    import datetime
+    try:
+        return (datetime.date.fromisoformat(str(iso_date)) + datetime.timedelta(days=int(days))).isoformat()
+    except (ValueError, TypeError):
+        return None

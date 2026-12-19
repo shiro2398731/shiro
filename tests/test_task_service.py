@@ -42,6 +42,8 @@ def test_service():
     assert r["ok"] and r["minutes"] == 150
     r = predict("zh_clock_rules", "下午三点半")
     assert r["ok"] and r["time"] == "15:30"
+    r = predict("zh_date_add_rules", "2026-12-20", "10")
+    assert r["ok"] and r["date"] == "2026-12-30"
     r = predict("zh_weekday_rules", "2026-12-20")
     assert r["ok"] and r["weekday"] == "日"
     r = predict("zh_date_diff_rules", "2024-02-27", "2024-03-01")

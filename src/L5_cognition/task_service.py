@@ -142,6 +142,15 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         from src.L5_cognition.zh_rules import weekday_cn
         w = weekday_cn(text)
         return {"ok": w is not None, "task": task_id, "weekday": w}
+    if task_id == "zh_date_add_rules":
+        from src.L5_cognition.zh_rules import date_add_days
+        if text2 is None:
+            return {"ok": False, "reason": "need_text2_days"}
+        try:
+            d = date_add_days(text, int(text2))
+        except ValueError:
+            d = None
+        return {"ok": d is not None, "task": task_id, "date": d}
     if task_id == "zh_date_diff_rules":
         from src.L5_cognition.zh_rules import date_diff_days
         if text2 is None:
