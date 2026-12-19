@@ -706,3 +706,11 @@ def sentiment_lexicon_rule(text: str) -> str | None:
     if pos == neg:
         return None
     return "positive" if pos > neg else "negative"
+
+
+ASPECT_MARKERS = {"le": "了", "zhe": "着", "guo": "过"}
+
+
+def aspect_markers(text: str) -> list[str]:
+    t = str(text)
+    return [name for name, ch in ASPECT_MARKERS.items() if ch in t]

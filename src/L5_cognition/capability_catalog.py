@@ -263,6 +263,10 @@ CATALOG = [
      "frozen": "100句正/负面", "source": "内部词表", "head": "正负情感词典计数",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/sentiment_lexicon_coverage.py"},
+    {"id": "zh_aspect_marker_rules", "family": "aspect_marker_lexicon", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句含了/着/过", "source": "内部规则", "head": "了/着/过 体貌助词表层识别",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/aspect_coverage.py"},
 ]
 
 

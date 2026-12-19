@@ -377,3 +377,9 @@
 
 - 正负情感词表计数，无训练；冻结100句100/100，目标≥95通过；
 - task_service `zh_sentiment_lexicon_rules --text "这个产品很好"` → positive；与ChnSentiCorp/weibo训练内部头分开，只是词典基线。
+
+
+## 55. 体貌助词识别（阶段G新增）
+
+- 表层识别了/着/过；冻结100句100/100，目标≥95通过；
+- task_service `zh_aspect_marker_rules --text "我去过北京。"`；只作助词词表，不冒充体貌语义/时体推理。
