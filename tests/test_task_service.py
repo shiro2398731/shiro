@@ -102,6 +102,8 @@ def test_service():
     assert r["ok"] and r["antonym"] == "小"
     r = predict("zh_measure_word_rules", "书")
     assert r["ok"] and r["measure_word"] == "本"
+    r = predict("zh_deontic_marker_rules", "这里禁止吸烟。")
+    assert r["ok"] and r["deontic"] == "prohibition"
     r = predict("zh_modality_marker_rules", "他一定会来。")
     assert r["ok"] and r["modality"] == "high"
     r = predict("zh_degree_marker_rules", "他最高。")

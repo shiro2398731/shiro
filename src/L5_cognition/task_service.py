@@ -221,6 +221,10 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         from src.L5_cognition.zh_rules import tallest_from_chain
         r = tallest_from_chain(text)
         return {"ok": r is not None, "task": task_id, "tallest": r}
+    if task_id == "zh_deontic_marker_rules":
+        from src.L5_cognition.zh_rules import deontic_marker
+        r = deontic_marker(text)
+        return {"ok": r is not None, "task": task_id, "deontic": r}
     if task_id == "zh_modality_marker_rules":
         from src.L5_cognition.zh_rules import modality_marker
         r = modality_marker(text)

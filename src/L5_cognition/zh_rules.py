@@ -756,3 +756,18 @@ def modality_marker(text: str) -> str | None:
         if any(w in t for w in words):
             return kind
     return None
+
+
+DEONTIC_MARKERS = {
+    "obligation": ("必须", "应该", "应当", "需要"),
+    "prohibition": ("不要", "禁止", "不得", "不准", "别"),
+    "advice": ("建议", "最好", "可以试试"),
+}
+
+
+def deontic_marker(text: str) -> str | None:
+    t = str(text)
+    for kind, words in DEONTIC_MARKERS.items():
+        if any(w in t for w in words):
+            return kind
+    return None
