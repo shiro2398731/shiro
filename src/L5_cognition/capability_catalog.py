@@ -65,7 +65,7 @@ CATALOG = [
      "status": "pass", "repro": "tools/csl_features.py; tools/register_csl_v2.py"},
     {"id": "idiom_definition_retrieval", "family": "idiom_semantic_retrieval", "dataset": "idiomDict",
      "frozen": "前100成语", "source": "CHID idiomDict (3848条)", "head": "internal char/2gram IDF overlap retrieval",
-     "self_contained": True, "metric": "TF-IDF(1,2) top1 40%,top10 65%; 旧重叠36/62", "target": "top1≥50%,top10≥80%",
+     "self_contained": True, "metric": "BM25 top1 44%,top10 64%; TF-IDF 40/65; 旧36/62", "target": "top1≥50%,top10≥80%",
      "status": "fail", "repro": "tools/idiom_match.py"},
     {"id": "idiom_chain", "family": "lexical_graph", "dataset": "idiomDict",
      "frozen": "前100起始成语", "source": "CHID idiomDict", "head": "尾字→首字词法图规则",
