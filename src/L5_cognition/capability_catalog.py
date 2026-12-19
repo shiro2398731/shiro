@@ -111,6 +111,10 @@ CATALOG = [
      "frozen": "50对反义词双向100条", "source": "内部词表", "head": "反义词查表",
      "self_contained": True, "metric": "100/100(词典覆盖)", "target": "≥95%",
      "status": "pass", "repro": "tools/antonym_coverage.py"},
+    {"id": "zh_synonym_rules", "family": "synonym_lexicon", "dataset": "rule frozen100 lexicon",
+     "frozen": "50对近义词双向100条", "source": "内部词表", "head": "近义词查表",
+     "self_contained": True, "metric": "100/100(词典覆盖)", "target": "≥95%",
+     "status": "pass", "repro": "tools/synonym_coverage.py"},
 ]
 
 
