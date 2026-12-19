@@ -269,3 +269,9 @@
 
 - 全角ASCII→半角、连续空白压缩、trim；冻结100条100/100，目标≥95通过；
 - task_service `zh_text_normalization_rules --text "　ＡＢＣ　１２３　"` → "ABC 123"；基础预处理，不是语义理解。
+
+
+## 39. 百分比计算（阶段G新增）
+
+- 'N的百分之P是多少'，中文数字；冻结100题100/100，目标≥95通过；
+- task_service `zh_percent_rules --text "一百的百分之二十是多少"` → 20.0；规则算术，不是推理。

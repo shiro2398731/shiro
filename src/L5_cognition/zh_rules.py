@@ -528,3 +528,16 @@ def normalize_text(text: str) -> str:
         else:
             out.append(ch)
     return re.sub(r"[ \t]+", " ", "".join(out)).strip()
+
+
+def percent_cn(text: str):
+    import re as _re
+    t = str(text).strip().rstrip("？?。")
+    m = _re.fullmatch(r"(.+?)的百分之(.+?)是多少", t)
+    if not m:
+        return None
+    try:
+        base = cn_to_int(m.group(1)); pct = cn_to_int(m.group(2))
+    except ValueError:
+        return None
+    return round(base * pct / 100, 4)

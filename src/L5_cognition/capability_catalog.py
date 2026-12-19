@@ -199,6 +199,10 @@ CATALOG = [
      "frozen": "100条全角/空白混合文本", "source": "内部规则", "head": "全角ASCII转半角+压缩空白+trim",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/normalize_coverage.py"},
+    {"id": "zh_percent_rules", "family": "percentage_arithmetic", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100题百分比", "source": "内部规则", "head": "“N的百分之P是多少”算术",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/percent_coverage.py"},
 ]
 
 

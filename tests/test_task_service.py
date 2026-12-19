@@ -26,6 +26,8 @@ def test_service():
     assert r["ok"] and r["amount"] == 1234
     r = predict("zh_rmb_uppercase_rules", "1234")
     assert r["ok"] and r["rmb_upper"] == "壹仟贰佰叁拾肆元整"
+    r = predict("zh_percent_rules", "一百的百分之二十是多少")
+    assert r["ok"] and r["value"] == 20.0
     r = predict("zh_discount_rules", "原价一百元打八折")
     assert r["ok"] and r["price"] == 80.0
     r = predict("zh_decimal_fraction_rules", "三分之二")
