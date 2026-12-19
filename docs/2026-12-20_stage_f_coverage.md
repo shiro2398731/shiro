@@ -71,3 +71,9 @@
 
 - 比较模板：A比B高/矮、A不如B高、A没有B高、A和B一样高；冻结100句100/100，目标≥95通过；
 - task_service `zh_comparative_rules --text "小明比小红高"` → taller=小明；只作句式规则，不冒充通用推理。
+
+
+## 9. 成语结构查询（阶段G新增）
+
+- 查 idiomDict 首字/末字/字数，冻结前100成语结构访问100/100；target≥95通过；
+- task_service `idiom_structure_rules --text 名不虚传` → first=名,last=传,length=4；只是词典结构访问，不是语义推理。

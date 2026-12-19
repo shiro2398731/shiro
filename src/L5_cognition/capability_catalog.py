@@ -87,6 +87,10 @@ CATALOG = [
      "frozen": "100比较句", "source": "内部规则", "head": "比较句式规则（比/不如/没有/一样）",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/compare_coverage.py"},
+    {"id": "idiom_structure_rules", "family": "lexical_structure_lookup", "dataset": "idiomDict",
+     "frozen": "前100成语", "source": "CHID idiomDict", "head": "首字/末字/字数查表",
+     "self_contained": True, "metric": "100/100(结构访问)", "target": "≥95%",
+     "status": "pass", "repro": "tools/idiom_structure_coverage.py"},
 ]
 
 

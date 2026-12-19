@@ -69,6 +69,13 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
             return {"ok": True, "task": task_id, "kind": "date", "normalized": d}
         n = normalize_number(text)
         return {"ok": n is not None, "task": task_id, "kind": "number", "normalized": n}
+    if task_id == "idiom_structure_rules":
+        import json
+        d = json.loads((ROOT / "data/eval/clue/chid/idiomDict.json").read_text(encoding="utf-8"))
+        if text not in d:
+            return {"ok": False, "task": task_id, "reason": "not_in_idiom_dict"}
+        return {"ok": True, "task": task_id, "idiom": text, "length": len(text),
+                "first": text[0], "last": text[-1]}
     if task_id == "idiom_definition_retrieval":
         from tools.idiom_match import grams
         import json, math

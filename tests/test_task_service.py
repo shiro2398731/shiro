@@ -30,6 +30,8 @@ def test_service():
     assert r["ok"] and r["top1_definition"]
     r = predict("idiom_chain", "名不虚传")
     assert r["ok"] and (r["has_next"] is True) and r["next"]
+    r = predict("idiom_structure_rules", "名不虚传")
+    assert r["ok"] and r["first"] == "名" and r["last"] == "传" and r["length"] == 4
     r = predict("csl_keyword_verification", "本文研究水声学与FFT波束形成算法", "水声学|FFT|波束形成")
     assert r["ok"] and r["label"] in ("0", "1")
     print("       task service self-contained predict + idiom + encoder-dependent refusal")
