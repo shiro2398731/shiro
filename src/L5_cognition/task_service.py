@@ -124,6 +124,16 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         scored.sort(reverse=True)
         return {"ok": True, "task": task_id, "top1_idiom": scored[0][1],
                 "top1_definition": scored[0][2], "top5": [x[1] for x in scored[:5]]}
+    if task_id == "idiom_chain_phonetic_rules":
+        import collections, json
+        from pypinyin import lazy_pinyin
+        idioms = json.loads((ROOT / "data/eval/clue/chid/idiomDict.json").read_text(encoding="utf-8")).keys()
+        by_first = collections.defaultdict(list)
+        for w in idioms:
+            if w: by_first[lazy_pinyin(w[0])[0]].append(w)
+        nxt = by_first.get(lazy_pinyin(text[-1])[0], []) if text else []
+        return {"ok": True, "task": task_id, "input": text,
+                "next": nxt[0] if nxt else None, "has_next": bool(nxt)}
     if task_id == "idiom_chain":
         import collections, json
         idioms = json.loads((ROOT / "data/eval/clue/chid/idiomDict.json").read_text(encoding="utf-8")).keys()

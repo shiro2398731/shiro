@@ -119,6 +119,10 @@ CATALOG = [
      "frozen": "100句四类句式", "source": "内部规则", "head": "标点/标记词表层句式分类",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/sentence_type_coverage.py"},
+    {"id": "idiom_chain_phonetic_rules", "family": "phonetic_lexical_graph", "dataset": "idiomDict+pypinyin",
+     "frozen": "前100起始成语", "source": "CHID idiomDict + pypinyin", "head": "尾字拼音→首字拼音同音接龙图",
+     "self_contained": True, "metric": "可用后继100/100合法;三级链100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/idiom_chain_phonetic.py"},
 ]
 
 
