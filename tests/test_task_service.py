@@ -18,6 +18,8 @@ def test_service():
     assert r["ok"] and r["label"] in (0, 1)
     r = predict("ocnli", "苹果是水果", "水果是植物")
     assert not r["ok"] and r["reason"] == "encoder_dependent"
+    r = predict("zh_comparative_chain_rules", "小明比小红高，小红比小刚高，谁最高？")
+    assert r["ok"] and r["tallest"] == "小明"
     r = predict("zh_measure_word_rules", "书")
     assert r["ok"] and r["measure_word"] == "本"
     r = predict("zh_comparative_rules", "小明比小红高")

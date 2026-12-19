@@ -47,6 +47,10 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         from src.L5_cognition.zh_rules import measure_word
         m = measure_word(text)
         return {"ok": m is not None, "task": task_id, "measure_word": m}
+    if task_id == "zh_comparative_chain_rules":
+        from src.L5_cognition.zh_rules import tallest_from_chain
+        r = tallest_from_chain(text)
+        return {"ok": r is not None, "task": task_id, "tallest": r}
     if task_id == "zh_comparative_rules":
         from src.L5_cognition.zh_rules import compare_taller
         r = compare_taller(text)

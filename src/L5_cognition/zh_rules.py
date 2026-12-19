@@ -122,3 +122,28 @@ MEASURE_WORDS = {
 
 def measure_word(noun: str) -> str | None:
     return MEASURE_WORDS.get(str(noun))
+
+
+def tallest_from_chain(text: str):
+    """Rule transitive closure for 'A比B高，B比C高，谁最高？'."""
+    t = str(text).strip().rstrip("？?").strip()
+    t = t.split("谁最高")[0].strip("，,。 ")
+    edges = set()
+    for clause in re.split(r"[，,。;；]", t):
+        m = re.fullmatch(r"(.+?)比(.+?)高", clause.strip())
+        if m:
+            edges.add((m.group(1), m.group(2)))
+    names = sorted({x for e in edges for x in e})
+    if not names:
+        return None
+    taller = {a: {b for aa, b in edges if aa == a} for a in names}
+    # nodes taller than a candidate: reachability over reverse edges
+    def above(x):
+        seen = set()
+        frontier = {x}
+        while frontier:
+            frontier = {a for a, bs in taller.items() if bs & frontier and a not in seen}
+            seen |= frontier
+        return seen
+    best = [a for a in names if not above(a)]
+    return best[0] if len(best) == 1 else None

@@ -95,6 +95,10 @@ CATALOG = [
      "frozen": "100个常见名词", "source": "内部词表", "head": "名词→量词查表",
      "self_contained": True, "metric": "100/100(词典覆盖)", "target": "≥95%",
      "status": "pass", "repro": "tools/measure_coverage.py"},
+    {"id": "zh_comparative_chain_rules", "family": "comparative_chain_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100条2–3步比较链", "source": "内部规则", "head": "比较句抽取+传递闭包",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/compare_chain_coverage.py"},
 ]
 
 
