@@ -227,6 +227,10 @@ CATALOG = [
      "frozen": "100组三句乱序", "source": "内部规则", "head": "首先/然后/接着/最后 显式顺序词排序",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/sequence_sort_coverage.py"},
+    {"id": "zh_year_reading_rules", "family": "year_reading_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100个年份", "source": "内部规则", "head": "整数年份→逐位中文读法",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/year_read_coverage.py"},
 ]
 
 

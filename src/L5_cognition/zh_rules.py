@@ -598,3 +598,11 @@ def sort_by_sequence(sentences: list[str]) -> list[str]:
                 return r
         return 3
     return sorted([str(x).strip() for x in sentences if str(x).strip()], key=rank)
+
+
+def year_cn(year: int) -> str:
+    y = int(year)
+    if y < 0:
+        raise ValueError("negative")
+    return "".join("零一二三四五六七八九"[int(c)] for c in str(y))
+
