@@ -668,3 +668,10 @@ def int_to_cn(n: int) -> str:
         else:
             out.append(digits[d] + units[pos])
     return "".join(out)
+
+
+SIMILE_MARKERS = ("好像", "仿佛", "犹如", "宛如", "像", "如同")
+
+
+def simile_marker(text: str) -> bool:
+    return any(w in str(text) for w in SIMILE_MARKERS)

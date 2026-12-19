@@ -247,6 +247,10 @@ CATALOG = [
      "frozen": "100个0–9999整数", "source": "内部规则", "head": "整数→中文读法（千/百/十/零）",
      "self_contained": True, "metric": "100/100(往返)", "target": "≥95%",
      "status": "pass", "repro": "tools/int_to_cn_coverage.py"},
+    {"id": "zh_simile_marker_rules", "family": "rhetoric_marker_surface", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句明喻/非明喻", "source": "内部规则", "head": "像/好像/仿佛/犹如/宛如/如同 表层标记",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/simile_coverage.py"},
 ]
 
 
