@@ -74,6 +74,8 @@ def test_service():
     assert r["ok"] and r["normalized"] == "ABC 123"
     r = predict("zh_contact_extraction_rules", "邮箱user1@example.com，手机13800000001。")
     assert r["ok"] and r["contacts"]["emails"] == ["user1@example.com"] and r["contacts"]["phones"] == ["13800000001"]
+    r = predict("zh_quantity_extraction_rules", "这里有三个苹果和两本书。")
+    assert r["ok"] and "三个" in r["quantities"] and "两本" in r["quantities"]
     r = predict("zh_slot_extraction_rules", "2026-12-20，价格35元，上涨12%。")
     assert r["ok"] and r["slots"]["dates"] == ["2026-12-20"] and r["slots"]["amounts"] == ["35元"]
     r = predict("zh_dialogue_intent_rules", "谢谢你帮我")

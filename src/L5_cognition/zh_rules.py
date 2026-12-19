@@ -822,3 +822,11 @@ def max_match_segment(text: str, lexicon) -> list[str]:
         else:
             out.append(s[i]); i += 1
     return out
+
+
+QUANTITY_RE = re.compile(r"[0-9零〇一二两三四五六七八九十百千万]+(?:个|只|条|张|本|杯|位|件|辆|匹|头|朵|棵|根|把|双|副|台|部|架|间|栋|所|家|次|岁|天|年|月|日|公斤|千克|克|公里|千米|厘米|米|分钟|小时|秒)")
+
+
+def extract_quantities(text: str) -> list[str]:
+    return QUANTITY_RE.findall(str(text))
+

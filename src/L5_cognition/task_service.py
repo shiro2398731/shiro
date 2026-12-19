@@ -68,6 +68,9 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
     if task_id == "zh_text_normalization_rules":
         from src.L5_cognition.zh_rules import normalize_text
         return {"ok": True, "task": task_id, "normalized": normalize_text(text)}
+    if task_id == "zh_quantity_extraction_rules":
+        from src.L5_cognition.zh_rules import extract_quantities
+        return {"ok": True, "task": task_id, "quantities": extract_quantities(text)}
     if task_id == "zh_slot_extraction_rules":
         from src.L5_cognition.zh_rules import extract_slots
         return {"ok": True, "task": task_id, "slots": extract_slots(text)}
