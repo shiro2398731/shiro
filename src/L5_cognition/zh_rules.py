@@ -604,5 +604,6 @@ def year_cn(year: int) -> str:
     y = int(year)
     if y < 0:
         raise ValueError("negative")
-    return "".join("零一二三四五六七八九"[int(c)] for c in str(y))
+    return "".join("〇一二三四五六七八九"[int(c)] for c in str(y))
+
 
