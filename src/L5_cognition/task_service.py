@@ -46,6 +46,9 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
     if task_id == "zh_pinyin_rules":
         from pypinyin import lazy_pinyin
         return {"ok": bool(text), "task": task_id, "pinyin": lazy_pinyin(str(text))}
+    if task_id == "zh_slot_extraction_rules":
+        from src.L5_cognition.zh_rules import extract_slots
+        return {"ok": True, "task": task_id, "slots": extract_slots(text)}
     if task_id == "zh_dialogue_intent_rules":
         from src.L5_cognition.zh_rules import dialogue_intent_rule
         r = dialogue_intent_rule(text)

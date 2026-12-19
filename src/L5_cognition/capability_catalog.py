@@ -163,6 +163,10 @@ CATALOG = [
      "frozen": "100句五类功能意图", "source": "内部规则", "head": "问候/感谢/道歉/告别/请求线索词",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/dialogue_intent_coverage.py"},
+    {"id": "zh_slot_extraction_rules", "family": "slot_extraction_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句含日期/金额/百分比", "source": "内部规则", "head": "正则抽取日期/金额/百分比",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/slot_coverage.py"},
 ]
 
 

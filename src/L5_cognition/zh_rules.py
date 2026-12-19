@@ -376,3 +376,14 @@ def dialogue_intent_rule(text: str) -> str | None:
         if any(w in t for w in words):
             return kind
     return None
+
+
+SLOT_DATE = re.compile(r"\d{4}-\d{1,2}-\d{1,2}")
+SLOT_AMOUNT = re.compile(r"\d+(?:\.\d+)?(?:元|块)")
+SLOT_PERCENT = re.compile(r"\d+(?:\.\d+)?%")
+
+
+def extract_slots(text: str) -> dict:
+    t = str(text)
+    return {"dates": SLOT_DATE.findall(t), "amounts": SLOT_AMOUNT.findall(t),
+            "percents": SLOT_PERCENT.findall(t)}
