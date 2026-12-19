@@ -76,3 +76,24 @@ def relative_date(text: str, base):
 
 def negation_count(text: str) -> int:
     return sum(str(text).count(n) for n in NEGATIONS)
+
+
+def compare_taller(text: str):
+    """Return ('A'/'B'/'same', relation) for simple Chinese comparison templates."""
+    t = str(text).strip().rstrip("。")
+    for pat, rel in (
+        (r"(.+?)比(.+?)矮", "B_taller"),
+        (r"(.+?)不如(.+?)高", "B_taller"),
+        (r"(.+?)没有(.+?)高", "B_taller"),
+        (r"(.+?)比(.+?)高", "A_taller"),
+        (r"(.+?)和(.+?)一样高", "same"),
+    ):
+        m = re.fullmatch(pat, t)
+        if m:
+            a, b = m.group(1), m.group(2)
+            if rel == "A_taller":
+                return (a, rel)
+            if rel == "B_taller":
+                return (b, rel)
+            return ("same", rel)
+    return None

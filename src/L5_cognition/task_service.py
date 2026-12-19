@@ -43,6 +43,11 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
     t = catalog_get(task_id)
     if t is None:
         return {"ok": False, "reason": "unknown_task"}
+    if task_id == "zh_comparative_rules":
+        from src.L5_cognition.zh_rules import compare_taller
+        r = compare_taller(text)
+        return {"ok": r is not None, "task": task_id, "taller": r[0] if r else None,
+                "relation": r[1] if r else None}
     if task_id == "zh_relative_time_rules":
         import datetime
         from src.L5_cognition.zh_rules import relative_date

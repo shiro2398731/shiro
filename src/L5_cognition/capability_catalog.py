@@ -83,6 +83,10 @@ CATALOG = [
      "frozen": "100个基准日+相对时间", "source": "内部规则", "head": "相对日期规则运算",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/time_coverage.py"},
+    {"id": "zh_comparative_rules", "family": "comparative_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100比较句", "source": "内部规则", "head": "比较句式规则（比/不如/没有/一样）",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/compare_coverage.py"},
 ]
 
 
