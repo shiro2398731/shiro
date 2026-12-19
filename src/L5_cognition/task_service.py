@@ -50,6 +50,9 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         from src.L5_cognition.zh_rules import discourse_type
         r = discourse_type(text)
         return {"ok": r is not None, "task": task_id, "relation": r}
+    if task_id == "zh_sentence_split_rules":
+        from src.L5_cognition.zh_rules import split_sentences
+        return {"ok": True, "task": task_id, "sentences": split_sentences(text)}
     if task_id == "zh_sentence_type_rules":
         from src.L5_cognition.zh_rules import sentence_type
         return {"ok": True, "task": task_id, "sentence_type": sentence_type(text)}

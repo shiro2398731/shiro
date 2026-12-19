@@ -143,6 +143,10 @@ CATALOG = [
      "frozen": "100对中文钟点", "source": "内部规则", "head": "两个中文钟点的时间差（跨午夜取模）",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/clock_diff_coverage.py"},
+    {"id": "zh_sentence_split_rules", "family": "sentence_segmentation", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100段多句文本", "source": "内部规则", "head": "中文句末标点/换行切句",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/sentence_split_coverage.py"},
 ]
 
 

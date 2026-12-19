@@ -307,3 +307,8 @@ def clock_diff_minutes(start_text: str, end_text: str) -> int | None:
     if diff < 0:
         diff += 24 * 60
     return diff
+
+
+def split_sentences(text: str) -> list[str]:
+    parts = re.split(r"(?<=[。！？!?；;])|\n+", str(text))
+    return [x.strip() for x in parts if x and x.strip()]
