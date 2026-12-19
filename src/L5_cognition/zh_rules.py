@@ -78,6 +78,17 @@ def negation_count(text: str) -> int:
     return sum(str(text).count(n) for n in NEGATIONS)
 
 
+def date_diff_days(start: str, end: str) -> int | None:
+    """Absolute day difference between two ISO dates; None on bad input."""
+    import datetime
+    try:
+        a = datetime.date.fromisoformat(start)
+        b = datetime.date.fromisoformat(end)
+    except (ValueError, TypeError):
+        return None
+    return abs((b - a).days)
+
+
 def compare_taller(text: str):
     """Return ('A'/'B'/'same', relation) for simple Chinese comparison templates."""
     t = str(text).strip().rstrip("。")

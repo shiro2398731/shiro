@@ -47,6 +47,12 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         from src.L5_cognition.zh_rules import measure_word
         m = measure_word(text)
         return {"ok": m is not None, "task": task_id, "measure_word": m}
+    if task_id == "zh_date_diff_rules":
+        from src.L5_cognition.zh_rules import date_diff_days
+        if text2 is None:
+            return {"ok": False, "reason": "need_text2_end_date"}
+        n = date_diff_days(text, text2)
+        return {"ok": n is not None, "task": task_id, "days": n}
     if task_id == "zh_comparative_chain_rules":
         from src.L5_cognition.zh_rules import tallest_from_chain
         r = tallest_from_chain(text)

@@ -99,6 +99,10 @@ CATALOG = [
      "frozen": "100条2–3步比较链", "source": "内部规则", "head": "比较句抽取+传递闭包",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/compare_chain_coverage.py"},
+    {"id": "zh_date_diff_rules", "family": "date_arithmetic_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100对ISO日期", "source": "内部规则", "head": "日期差运算",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/date_diff_coverage.py"},
 ]
 
 
