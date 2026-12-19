@@ -19,7 +19,17 @@ def test_catalog_complete():
     assert get("ocnli")["self_contained"] is False
     assert get("cmrc")["self_contained"] is False
     assert get("chnsenticorp")["self_contained"] is True
-    print("       capability catalog fields/self-contained flags")
+    ids_list = [t["id"] for t in tasks]
+    assert len(ids_list) == len(set(ids_list)), "duplicate task ids"
+    req = {"id", "family", "dataset", "frozen", "source", "head",
+           "self_contained", "metric", "target", "status", "repro"}
+    for t in tasks:
+        assert req <= set(t), (t.get("id"), req - set(t))
+        assert isinstance(t["self_contained"], bool)
+        assert t["status"] in ("pass", "fail")
+        assert t["metric"] and t["target"] and t["repro"]
+    assert counts()["total"] >= 60
+    print("       capability catalog fields/self-contained flags/unique ids")
 
 
 if __name__ == "__main__":
