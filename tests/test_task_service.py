@@ -28,6 +28,8 @@ def test_service():
     assert r["ok"] and r["rmb_upper"] == "壹仟贰佰叁拾肆元整"
     r = predict("zh_discount_rules", "原价一百元打八折")
     assert r["ok"] and r["price"] == 80.0
+    r = predict("zh_decimal_fraction_rules", "三分之二")
+    assert r["ok"] and abs(r["value"] - 2/3) < 1e-9
     r = predict("zh_unit_conversion_rules", "三米等于多少厘米")
     assert r["ok"] and r["result"] == 300
     r = predict("zh_numeric_comparison_rules", "三和五哪个大")

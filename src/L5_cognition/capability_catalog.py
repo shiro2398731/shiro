@@ -187,6 +187,10 @@ CATALOG = [
      "frozen": "100个重叠词", "source": "内部规则", "head": "AA/ABB/AABB/ABAB/AABC/ABCC/ABAC 结构识别",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/reduplication_coverage.py"},
+    {"id": "zh_decimal_fraction_rules", "family": "decimal_fraction_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100题小数/分数", "source": "内部规则", "head": "中文小数/‘X分之Y’读法→数值",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/decimal_fraction_coverage.py"},
 ]
 
 

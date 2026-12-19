@@ -104,6 +104,12 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         from src.L5_cognition.zh_rules import convert_unit_cn
         v = convert_unit_cn(text)
         return {"ok": v is not None, "task": task_id, "result": v}
+    if task_id == "zh_decimal_fraction_rules":
+        from src.L5_cognition.zh_rules import decimal_cn, fraction_cn
+        v = fraction_cn(text)
+        if v is None:
+            v = decimal_cn(text)
+        return {"ok": v is not None, "task": task_id, "value": v}
     if task_id == "zh_numeric_comparison_rules":
         from src.L5_cognition.zh_rules import compare_numbers_cn
         r = compare_numbers_cn(text)

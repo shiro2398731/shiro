@@ -475,3 +475,32 @@ def reduplication_type(word: str) -> str | None:
     if len(w) == 4 and w[0] == w[2] and w[1] != w[3]:
         return "ABAC"
     return None
+
+
+def decimal_cn(text: str):
+    t = str(text).strip()
+    if "点" not in t:
+        return None
+    a, b = t.split("点", 1)
+    try:
+        ip = cn_to_int(a)
+        frac = "".join(str(DIGITS[ch]) for ch in b) if all(ch in DIGITS for ch in b) else None
+        if frac is None:
+            return None
+        return float(f"{ip}.{frac}")
+    except (ValueError, KeyError):
+        return None
+
+
+def fraction_cn(text: str):
+    t = str(text).strip()
+    m = re.fullmatch(r"(.+?)分之(.+)", t)
+    if not m:
+        return None
+    try:
+        den = cn_to_int(m.group(1)); num = cn_to_int(m.group(2))
+    except ValueError:
+        return None
+    if den == 0:
+        return None
+    return num / den

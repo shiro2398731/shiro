@@ -245,3 +245,9 @@
 
 - 识别AA/ABB/AABB/ABAB/AABC/ABCC/ABAC等；冻结100词100/100（修过缺ABCC分支），目标≥95通过；
 - task_service `zh_reduplication_rules --text 高高兴兴` → AABB；只作构词表层结构，不是语义推理。
+
+
+## 36. 中文小数/分数读法（阶段G新增）
+
+- '二点五'→2.5、'三分之二'→0.666…；冻结100题100/100，目标≥95通过；
+- task_service `zh_decimal_fraction_rules --text "三分之二"` → 0.666…；规则数值解析，不是推理。
