@@ -13,3 +13,11 @@
 ## 目标说明
 
 目标在首轮基线后预注册为 **每类≥65%**。这是合理的中等门槛；未达标不得标完成，先把差距记录清楚。
+
+
+## 首轮内部头尝试（2026-12-19）
+
+- 原始字符2–3gram LogReg：TNEWS52、IFLYTEK50、C3 48。
+- 训练内20%验证调TFIDF/LogReg/SGD：TNEWS最佳54/100（(1,3),min_df2,logreg）；IFLYTEK最佳55/100（(1,3),min_df2,sgd）；仍<65。
+- QA编码器mean-pool隐藏态：TNEWS 43–46、IFLYTEK 34，比字符TFIDF差；负结果。
+- 目标仍≥65，未达不complete。
