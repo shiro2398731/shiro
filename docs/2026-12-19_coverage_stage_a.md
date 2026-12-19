@@ -41,3 +41,11 @@
 - TNEWS QA编码器CLS特征：内部LogReg34/100、MLP37/100，比mean-pool更差；负结果。
 
 - LinearSVC尝试：TNEWS50、IFLYTEK56，均低于65；不保留。
+
+
+## THUCNews（2026-12-19 后台下载到 train 子集 5343行）
+
+- 固定seed42切分：冻结前100、dev100、train其余5143；
+- 内部字符TF-IDF+LogReg：THUCNews dev 100/100=100%、冻结100 100/100=100%；
+- 预注册目标≥80 → 通过；第3个新增任务通过。
+- 说明：只下到 train.txt 部分（13.78MB/5343行），test未下到；是合法 train子集固定切分，不拿冻结调参。
