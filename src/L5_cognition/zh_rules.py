@@ -797,3 +797,12 @@ def ba_bei_roles(text: str):
     if m:
         return {"agent": m.group(2), "patient": m.group(1), "location": m.group(3)}
     return None
+
+
+def politeness_marker(text: str) -> str | None:
+    t = str(text)
+    if any(w in t for w in ("请", "麻烦", "能否", "可以帮我", "好吗", "行吗", "拜托", "劳驾")):
+        return "polite"
+    if any(w in t for w in ("必须", "立刻", "马上", "不许", "给我", "赶紧")):
+        return "direct"
+    return None
