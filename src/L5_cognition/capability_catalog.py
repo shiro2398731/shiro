@@ -251,6 +251,10 @@ CATALOG = [
      "frozen": "100句明喻/非明喻", "source": "内部规则", "head": "像/好像/仿佛/犹如/宛如/如同 表层标记",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/simile_coverage.py"},
+    {"id": "zh_rhetorical_question_rules", "family": "rhetoric_question_surface", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句反问/普通疑问", "source": "内部规则", "head": "难道/岂能/怎能/怎么会/何尝/何必 表层标记",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/rhetorical_coverage.py"},
 ]
 
 

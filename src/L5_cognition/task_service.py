@@ -69,6 +69,9 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         from src.L5_cognition.zh_rules import dialogue_intent_rule
         r = dialogue_intent_rule(text)
         return {"ok": r is not None, "task": task_id, "intent": r}
+    if task_id == "zh_rhetorical_question_rules":
+        from src.L5_cognition.zh_rules import rhetorical_question
+        return {"ok": True, "task": task_id, "rhetorical": rhetorical_question(text)}
     if task_id == "zh_simile_marker_rules":
         from src.L5_cognition.zh_rules import simile_marker
         return {"ok": True, "task": task_id, "simile_marker": simile_marker(text)}

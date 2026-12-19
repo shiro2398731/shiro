@@ -675,3 +675,10 @@ SIMILE_MARKERS = ("好像", "仿佛", "犹如", "宛如", "像", "如同")
 
 def simile_marker(text: str) -> bool:
     return any(w in str(text) for w in SIMILE_MARKERS)
+
+
+def rhetorical_question(text: str) -> bool:
+    t = str(text)
+    if any(w in t for w in ("难道", "岂能", "怎能", "怎么会", "何尝", "何必")):
+        return True
+    return False

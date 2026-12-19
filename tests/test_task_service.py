@@ -74,6 +74,8 @@ def test_service():
     assert r["ok"] and r["slots"]["dates"] == ["2026-12-20"] and r["slots"]["amounts"] == ["35元"]
     r = predict("zh_dialogue_intent_rules", "谢谢你帮我")
     assert r["ok"] and r["intent"] == "thanks"
+    r = predict("zh_rhetorical_question_rules", "难道你不知道吗？")
+    assert r["ok"] and r["rhetorical"] is True
     r = predict("zh_simile_marker_rules", "月亮好像一个大玉盘。")
     assert r["ok"] and r["simile_marker"] is True
     r = predict("zh_syntax_marker_rules", "我把书放在桌上。")
