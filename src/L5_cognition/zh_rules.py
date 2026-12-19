@@ -806,3 +806,19 @@ def politeness_marker(text: str) -> str | None:
     if any(w in t for w in ("必须", "立刻", "马上", "不许", "给我", "赶紧")):
         return "direct"
     return None
+
+
+def max_match_segment(text: str, lexicon) -> list[str]:
+    s = str(text)
+    lex = set(lexicon)
+    maxlen = max((len(w) for w in lex), default=1)
+    out = []
+    i = 0
+    while i < len(s):
+        for n in range(min(maxlen, len(s) - i), 0, -1):
+            w = s[i:i + n]
+            if w in lex:
+                out.append(w); i += n; break
+        else:
+            out.append(s[i]); i += 1
+    return out

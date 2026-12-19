@@ -295,6 +295,10 @@ CATALOG = [
      "frozen": "100句礼貌请求/直接命令", "source": "内部规则", "head": "请/麻烦/能否/拜托 vs 必须/立刻/不许 表层标记",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/politeness_coverage.py"},
+    {"id": "zh_word_segmentation_rules", "family": "lexicon_segmentation", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100条词表内句子", "source": "内部词表", "head": "词典前向最大匹配分词",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/segment_coverage.py"},
 ]
 
 

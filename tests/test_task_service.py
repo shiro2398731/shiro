@@ -94,6 +94,8 @@ def test_service():
     assert r["ok"] and r["relation"] == "cause"
     r = predict("zh_sequence_sort_rules", "最后总结|首先计划|然后执行")
     assert r["ok"] and r["ordered"] == ["首先计划", "然后执行", "最后总结"]
+    r = predict("zh_word_segmentation_rules", "我们喜欢读书")
+    assert r["ok"] and r["tokens"] == ["我们", "喜欢", "读书"]
     r = predict("zh_sentence_split_rules", "今天天气很好。我们去公园玩。")
     assert r["ok"] and len(r["sentences"]) == 2
     r = predict("zh_sentence_type_rules", "你今天去吗？")

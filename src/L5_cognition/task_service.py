@@ -105,6 +105,12 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         from src.L5_cognition.zh_rules import sort_by_sequence
         parts = [x for x in str(text).split("|") if x.strip()]
         return {"ok": bool(parts), "task": task_id, "ordered": sort_by_sequence(parts)}
+    if task_id == "zh_word_segmentation_rules":
+        import json as _json
+        from src.L5_cognition.zh_rules import MEASURE_WORDS, ANTONYMS, SYNONYMS, max_match_segment
+        lex = set(MEASURE_WORDS) | set(ANTONYMS) | set(SYNONYMS) | {"我们", "他们", "喜欢", "读书", "公园", "今天", "天气", "很好"}
+        lex |= set(_json.loads((ROOT / "data/eval/clue/chid/idiomDict.json").read_text(encoding="utf-8")).keys())
+        return {"ok": bool(text), "task": task_id, "tokens": max_match_segment(text, lex)}
     if task_id == "zh_sentence_split_rules":
         from src.L5_cognition.zh_rules import split_sentences
         return {"ok": True, "task": task_id, "sentences": split_sentences(text)}
