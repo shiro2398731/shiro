@@ -1,0 +1,26 @@
+"""Unified internal task service tests."""
+from __future__ import annotations
+
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from src.L5_cognition.task_service import health, predict  # noqa: E402
+
+
+def test_service():
+    h = health()
+    assert h["ok"], h
+    r = predict("chnsenticorp", "房间很干净，服务很好")
+    assert r["ok"] and r["label"] in ("0", "1")
+    r = predict("lcqmc", "怎么办理", "如何办理")
+    assert r["ok"] and r["label"] in (0, 1)
+    r = predict("ocnli", "苹果是水果", "水果是植物")
+    assert not r["ok"] and r["reason"] == "encoder_dependent"
+    print("       task service self-contained predict + encoder-dependent refusal")
+
+
+if __name__ == "__main__":
+    test_service()
+    print("\n1/1 passed")

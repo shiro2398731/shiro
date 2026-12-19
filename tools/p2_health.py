@@ -19,11 +19,13 @@ def module_report() -> dict:
     try:
         from src.L5_cognition import language_modules as lm
         from src.L5_cognition import task_modules as tm
+        from src.L5_cognition.task_service import health as service_health
         lang = lm.list_modules()
         cap = tm.capacity()
-        return {"language": lang, "tasks": cap,
+        svc = service_health()
+        return {"language": lang, "tasks": cap, "service": svc,
                 "ok": all(m.get("ok") for m in lang)
-                and cap["remaining_bytes"] >= 0}
+                and cap["remaining_bytes"] >= 0 and svc.get("ok", False)}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
 
