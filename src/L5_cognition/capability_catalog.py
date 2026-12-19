@@ -287,6 +287,10 @@ CATALOG = [
      "frozen": "100句传闻/观点/无标记", "source": "内部规则", "head": "听说/据说/据报道/据称 vs 我认为/我觉得 表层标记",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/evidential_coverage.py"},
+    {"id": "zh_ba_bei_roles_rules", "family": "surface_role_extraction", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句把/被固定句式", "source": "内部规则", "head": "把字句/被字句施事·受事·处所抽取",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/ba_bei_roles_coverage.py"},
 ]
 
 

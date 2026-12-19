@@ -786,3 +786,14 @@ def evidential_marker(text: str) -> str | None:
             return kind
     return None
 
+
+
+def ba_bei_roles(text: str):
+    t = str(text).strip().rstrip("。！？")
+    m = re.fullmatch(r"(.+?)把(.+?)放在(.+)", t)
+    if m:
+        return {"agent": m.group(1), "patient": m.group(2), "location": m.group(3)}
+    m = re.fullmatch(r"(.+?)被(.+?)放在(.+)", t)
+    if m:
+        return {"agent": m.group(2), "patient": m.group(1), "location": m.group(3)}
+    return None
