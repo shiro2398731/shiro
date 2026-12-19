@@ -1,6 +1,6 @@
-# 汉语能力清单（2026-12-20）
+# 汉语能力清单（2026-12-20 更新）
 
-总数：58；通过：49；未达：9。
+总数：59；通过：50；未达：9。
 
 说明：规则/词典/表层项不冒充强推理；self_contained=False表示仍需外部编码器隐藏态。
 
@@ -64,3 +64,4 @@
 | zh_date_format_rules | date_format_normalization | 100/100 | ≥95% | pass | True |
 | zh_punctuation_rules | punctuation_lexicon | 100/100 | ≥95% | pass | True |
 | zh_syntax_marker_rules | syntax_marker_surface | 100/100 | ≥95% | pass | True |
+| zh_int_to_cn_rules | number_reading_rules | 100/100(往返) | ≥95% | pass | True |
