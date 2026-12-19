@@ -830,3 +830,14 @@ QUANTITY_RE = re.compile(r"[0-9零〇一二两三四五六七八九十百千万]
 def extract_quantities(text: str) -> list[str]:
     return QUANTITY_RE.findall(str(text))
 
+
+
+def ba_bei_transform(text: str) -> str | None:
+    t = str(text).strip().rstrip("。！？")
+    m = re.fullmatch(r"(.+?)把(.+?)放在(.+)", t)
+    if m:
+        return f"{m.group(2)}被{m.group(1)}放在{m.group(3)}"
+    m = re.fullmatch(r"(.+?)被(.+?)放在(.+)", t)
+    if m:
+        return f"{m.group(2)}把{m.group(1)}放在{m.group(3)}"
+    return None

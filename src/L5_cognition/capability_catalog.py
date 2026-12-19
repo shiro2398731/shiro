@@ -303,6 +303,10 @@ CATALOG = [
      "frozen": "100句含数量短语", "source": "内部规则", "head": "数词+量词/单位 正则抽取",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/quantity_coverage.py"},
+    {"id": "zh_ba_bei_transform_rules", "family": "syntactic_transformation", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句把/被固定句式", "source": "内部规则", "head": "A把B放在C ↔ B被A放在C 表层转换",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/ba_bei_transform_coverage.py"},
 ]
 
 

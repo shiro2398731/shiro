@@ -92,6 +92,10 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
     if task_id == "zh_simile_marker_rules":
         from src.L5_cognition.zh_rules import simile_marker
         return {"ok": True, "task": task_id, "simile_marker": simile_marker(text)}
+    if task_id == "zh_ba_bei_transform_rules":
+        from src.L5_cognition.zh_rules import ba_bei_transform
+        r = ba_bei_transform(text)
+        return {"ok": r is not None, "task": task_id, "transformed": r}
     if task_id == "zh_ba_bei_roles_rules":
         from src.L5_cognition.zh_rules import ba_bei_roles
         r = ba_bei_roles(text)
