@@ -59,6 +59,18 @@ CATALOG = [
      "head": "lexical overlap / QA encoder hidden / TF-IDF",
      "self_contained": True, "metric": "48/100=48.0%", "target": "≥65",
      "status": "fail", "repro": "tools/c3_baseline.py; tools/c3_encoder.py"},
+    {"id": "csl_keyword_verification", "family": "keyword_authenticity", "dataset": "CSL",
+     "frozen": "dev前100", "source": "CLUE csl_public.zip", "head": "char TF-IDF+LogReg / overlap rule",
+     "self_contained": True, "metric": "TF-IDF冻结56/100; rule50/100", "target": "≥70",
+     "status": "fail", "repro": "tools/csl_baseline.py"},
+    {"id": "idiom_definition_retrieval", "family": "idiom_semantic_retrieval", "dataset": "idiomDict",
+     "frozen": "前100成语", "source": "CHID idiomDict (3848条)", "head": "internal char/2gram IDF overlap retrieval",
+     "self_contained": True, "metric": "top1 36%,top10 62%", "target": "top1≥50%,top10≥80%",
+     "status": "fail", "repro": "tools/idiom_match.py"},
+    {"id": "idiom_chain", "family": "lexical_graph", "dataset": "idiomDict",
+     "frozen": "前100起始成语", "source": "CHID idiomDict", "head": "尾字→首字词法图规则",
+     "self_contained": True, "metric": "可用后继71/71合法;三级链43/100", "target": "三级链≥60/100",
+     "status": "fail", "repro": "tools/idiom_chain.py"},
 ]
 
 

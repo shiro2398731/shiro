@@ -14,7 +14,7 @@ def test_catalog_complete():
     assert counts()["total"] == len(tasks) >= 10
     assert counts()["pass"] >= 5
     ids = {t["id"] for t in tasks}
-    assert {"ocnli", "lcqmc", "cmrc", "chnsenticorp", "weibo_senti", "thucnews"} <= ids
+    assert {"ocnli", "lcqmc", "cmrc", "chnsenticorp", "weibo_senti", "thucnews", "csl_keyword_verification", "idiom_definition_retrieval", "idiom_chain"} <= ids
     assert all(t.get("status") in ("pass", "fail") for t in tasks)
     assert get("ocnli")["self_contained"] is False
     assert get("cmrc")["self_contained"] is False
