@@ -31,3 +31,11 @@
 - `task_service.py` 新增：csl_keyword_verification（需 --text 摘要 + --text2 "词1|词2"，内部TF-IDF头已登记 csl_keyword_internal_v1）；idiom_definition_retrieval（--text 成语）；idiom_chain（--text 成语）。
 - 内部读 idiomDict，不用外部编码器/LLM；OCNLI/CMRC仍拒绝encoder_dependent。
 - tests/test_task_service.py 通过（含新三支+原分支）；任务容量约22.8MB/100MB。
+
+
+## 5. 中文数字/日期规则覆盖（非训练）
+
+- 内部 `zh_rules.py`：中文数字转整数、中文日期规范化、否定词计数；无编码器/LLM。
+- 冻结100个日期：100/100；数字0–99：100/100；否定词冒烟8/8。
+- 目标日期/数字≥95% → 规则能力通过；明确是规则型基础能力，不冒充强推理。
+- task_service 新增 `zh_number_date_rules` 可调用；测试通过。

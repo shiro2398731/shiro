@@ -71,6 +71,10 @@ CATALOG = [
      "frozen": "前100起始成语", "source": "CHID idiomDict", "head": "尾字→首字词法图规则",
      "self_contained": True, "metric": "可用后继71/71合法;三级链43/100", "target": "三级链≥60/100",
      "status": "fail", "repro": "tools/idiom_chain.py"},
+    {"id": "zh_number_date_rules", "family": "numeric_date_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100日期/0-99数字", "source": "内部规则", "head": "中文数字/日期规范化+否定词检测",
+     "self_contained": True, "metric": "日期100/100;数字0-99 100/100;否定冒烟8/8", "target": "日期/数字≥95%",
+     "status": "pass", "repro": "tools/numeric_coverage.py"},
 ]
 
 

@@ -18,6 +18,8 @@ def test_service():
     assert r["ok"] and r["label"] in (0, 1)
     r = predict("ocnli", "苹果是水果", "水果是植物")
     assert not r["ok"] and r["reason"] == "encoder_dependent"
+    r = predict("zh_number_date_rules", "二〇二六年十二月二十日")
+    assert r["ok"] and r["normalized"] == "2026-12-20"
     r = predict("idiom_definition_retrieval", "名不虚传")
     assert r["ok"] and r["top1_definition"]
     r = predict("idiom_chain", "名不虚传")

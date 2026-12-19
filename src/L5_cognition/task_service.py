@@ -43,6 +43,13 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
     t = catalog_get(task_id)
     if t is None:
         return {"ok": False, "reason": "unknown_task"}
+    if task_id == "zh_number_date_rules":
+        from src.L5_cognition.zh_rules import normalize_date, normalize_number
+        d = normalize_date(text)
+        if d is not None:
+            return {"ok": True, "task": task_id, "kind": "date", "normalized": d}
+        n = normalize_number(text)
+        return {"ok": n is not None, "task": task_id, "kind": "number", "normalized": n}
     if task_id == "idiom_definition_retrieval":
         from tools.idiom_match import grams
         import json, math
