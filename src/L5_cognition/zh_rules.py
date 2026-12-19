@@ -515,3 +515,16 @@ def extract_contacts(text: str) -> dict:
     t = str(text)
     return {"emails": SLOT_EMAIL.findall(t), "urls": SLOT_URL.findall(t),
             "phones": SLOT_PHONE.findall(t)}
+
+
+def normalize_text(text: str) -> str:
+    out = []
+    for ch in str(text):
+        o = ord(ch)
+        if 0xFF01 <= o <= 0xFF5E:
+            out.append(chr(o - 0xFEE0))
+        elif o == 0x3000:
+            out.append(" ")
+        else:
+            out.append(ch)
+    return re.sub(r"[ \t]+", " ", "".join(out)).strip()

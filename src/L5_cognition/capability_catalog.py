@@ -195,6 +195,10 @@ CATALOG = [
      "frozen": "100句含邮箱/URL/手机号", "source": "内部规则", "head": "正则抽取邮箱/URL/手机号",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/contact_coverage.py"},
+    {"id": "zh_text_normalization_rules", "family": "text_normalization", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100条全角/空白混合文本", "source": "内部规则", "head": "全角ASCII转半角+压缩空白+trim",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/normalize_coverage.py"},
 ]
 
 

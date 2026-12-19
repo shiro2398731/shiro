@@ -48,6 +48,8 @@ def test_service():
     assert r["ok"] and r["tallest"] == "小明"
     r = predict("zh_pinyin_rules", "名不虚传")
     assert r["ok"] and len(r["pinyin"]) == 4
+    r = predict("zh_text_normalization_rules", "　ＡＢＣ　１２３　")
+    assert r["ok"] and r["normalized"] == "ABC 123"
     r = predict("zh_contact_extraction_rules", "邮箱user1@example.com，手机13800000001。")
     assert r["ok"] and r["contacts"]["emails"] == ["user1@example.com"] and r["contacts"]["phones"] == ["13800000001"]
     r = predict("zh_slot_extraction_rules", "2026-12-20，价格35元，上涨12%。")

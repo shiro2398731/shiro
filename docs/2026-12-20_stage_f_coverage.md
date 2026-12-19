@@ -263,3 +263,9 @@
 
 - 正则抽邮箱/URL/手机号；冻结100句100/100，目标≥95通过；
 - task_service `zh_contact_extraction_rules --text "邮箱...手机..."`；只做规则抽取，不是语义理解。
+
+
+## 38. 文本规范化（阶段G新增）
+
+- 全角ASCII→半角、连续空白压缩、trim；冻结100条100/100，目标≥95通过；
+- task_service `zh_text_normalization_rules --text "　ＡＢＣ　１２３　"` → "ABC 123"；基础预处理，不是语义理解。
