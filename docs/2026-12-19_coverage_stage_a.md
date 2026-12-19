@@ -21,3 +21,9 @@
 - 训练内20%验证调TFIDF/LogReg/SGD：TNEWS最佳54/100（(1,3),min_df2,logreg）；IFLYTEK最佳55/100（(1,3),min_df2,sgd）；仍<65。
 - QA编码器mean-pool隐藏态：TNEWS 43–46、IFLYTEK 34，比字符TFIDF差；负结果。
 - 目标仍≥65，未达不complete。
+
+## C3 内部候选头（2026-12-19）
+
+- QA编码器隐藏态编码上下文+问题+选项，train300问，内部LogReg/MLP；
+- 冻结前100问：LogReg 41/100，MLP 44/100；低于词面重叠48，目标65；负结果。
+- 修复了选项数不固定时的候选切片bug。
