@@ -257,3 +257,9 @@
 
 - sklearn TfidfVectorizer 字符ngram(1,2) cosine：冻结100 top1=40/100、top10=65/100（旧手写重叠36/62；unigram39/65；bigram25/34）；
 - 目标50/80未达；仍是词面检索，不冒充语义；无外部编码器/LLM。
+
+
+## 37. 联系方式抽取（阶段G新增）
+
+- 正则抽邮箱/URL/手机号；冻结100句100/100，目标≥95通过；
+- task_service `zh_contact_extraction_rules --text "邮箱...手机..."`；只做规则抽取，不是语义理解。

@@ -504,3 +504,14 @@ def fraction_cn(text: str):
     if den == 0:
         return None
     return num / den
+
+
+SLOT_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+SLOT_URL = re.compile(r"https?://[^\s，。；;]+")
+SLOT_PHONE = re.compile(r"(?<!\d)1[3-9]\d{9}(?!\d)")
+
+
+def extract_contacts(text: str) -> dict:
+    t = str(text)
+    return {"emails": SLOT_EMAIL.findall(t), "urls": SLOT_URL.findall(t),
+            "phones": SLOT_PHONE.findall(t)}
