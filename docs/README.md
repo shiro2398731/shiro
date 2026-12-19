@@ -49,3 +49,12 @@
 ```
 
 当前文档/契约出现版本对照、搬运叙述、修复流水等词会失败；日期记录不参与。
+
+
+## 汉语能力扩展（2026-12-19）
+
+- `docs/2026-12-19_handoff.md`：接手总文档（目标、成绩、难处）
+- `docs/2026-12-19_coverage_learning_overview.md`：覆盖/学习空间总览
+- `docs/2026-12-19_coverage_stage_a.md`、`docs/2026-12-19_learning_space_stage_b.md`、`docs/2026-12-19_stage_c_consolidation.md`
+- `docs/2026-12-19_task_service.md`：统一内部任务服务/能力清单
+- `docs/2026-12-19_task_module_registry.md`、`docs/2026-12-19_language_module_registry.md`

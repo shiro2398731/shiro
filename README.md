@@ -67,3 +67,12 @@ project_gate = no_allowed_source
 # 文档检查
 .\.venv\Scripts\python.exe tools\docs_audit.py
 
+
+
+## 汉语能力扩展（2026-12-19）
+
+- 能力清单：`src/L5_cognition/capability_catalog.py`、`docs/2026-12-19_coverage_learning_overview.md`
+- 统一内部判定服务：`src/L5_cognition/task_service.py`（--list/--health/--predict），`docs/2026-12-19_task_service.md`
+- 阶段D收口与全部难处：`docs/2026-12-19_handoff.md`
+- 持久模块 registry：语言 `src/L5_cognition/language_modules.py`，任务 `src/L5_cognition/task_modules.py`；checkpoint GC：`tools/checkpoint_gc.py`
+- 边界：生成式LLM只做语言输出，不参与推理/认知/判断/记忆更新；外部编码器只作语言感受器隐藏态。
