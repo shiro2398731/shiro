@@ -742,3 +742,17 @@ def question_type(text: str) -> str | None:
             return kind
     return None
 
+
+
+MODALITY_MARKERS = {
+    "high": ("一定", "肯定", "必然", "绝对", "毫无疑问"),
+    "medium": ("应该", "可能", "大概", "也许", "或许"),
+}
+
+
+def modality_marker(text: str) -> str | None:
+    t = str(text)
+    for kind, words in MODALITY_MARKERS.items():
+        if any(w in t for w in words):
+            return kind
+    return None

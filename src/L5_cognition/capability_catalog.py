@@ -275,6 +275,10 @@ CATALOG = [
      "frozen": "100句六类疑问", "source": "内部规则", "head": "时间/地点/人物/原因/方式/数量 疑问词归类",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/question_type_coverage.py"},
+    {"id": "zh_modality_marker_rules", "family": "modality_surface", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句高/中确定/无标记", "source": "内部规则", "head": "一定/肯定/必然 vs 应该/可能/大概/也许/或许",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/modality_coverage.py"},
 ]
 
 
