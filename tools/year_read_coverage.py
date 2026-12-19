@@ -14,7 +14,7 @@ def main():
     for i in range(100):
         y = 1000 + (i * 37) % 2000
         s = year_cn(y)
-        ok += int(len(s) == 4 and all(ch in "零一二三四五六七八九" for ch in s))
+        ok += int(len(s) == 4 and all(ch in "〇一二三四五六七八九" for ch in s))
     print(f"zh year-reading frozen100: {ok}/100")
 
 
