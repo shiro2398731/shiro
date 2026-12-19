@@ -18,6 +18,8 @@ def test_service():
     assert r["ok"] and r["label"] in (0, 1)
     r = predict("ocnli", "苹果是水果", "水果是植物")
     assert not r["ok"] and r["reason"] == "encoder_dependent"
+    r = predict("zh_reduplication_rules", "高高兴兴")
+    assert r["ok"] and r["pattern"] == "AABB"
     r = predict("zh_lexical_duplicate_rules", "今天天气很好", "今天天气很好")
     assert r["ok"] and r["duplicate"]
     r = predict("zh_rmb_uppercase_to_int_rules", "壹仟贰佰叁拾肆元整")

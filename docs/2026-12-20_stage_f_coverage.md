@@ -239,3 +239,9 @@
 
 - 大写金额（壹贰…拾佰仟万）解析为整数；冻结100个1–9999，100/100，目标≥95通过；
 - task_service `zh_rmb_uppercase_to_int_rules --text "壹仟贰佰叁拾肆元整"` → 1234；规则解析，不是推理。
+
+
+## 35. 重叠构词结构（阶段G新增）
+
+- 识别AA/ABB/AABB/ABAB/AABC/ABCC/ABAC等；冻结100词100/100（修过缺ABCC分支），目标≥95通过；
+- task_service `zh_reduplication_rules --text 高高兴兴` → AABB；只作构词表层结构，不是语义推理。

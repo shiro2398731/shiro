@@ -449,3 +449,29 @@ def rmb_upper_to_int(text: str) -> int | None:
         return cn_to_int(t)
     except ValueError:
         return None
+
+
+def reduplication_type(word: str) -> str | None:
+    w = str(word).strip()
+    if len(w) < 2:
+        return None
+    if len(w) == 2 and w[0] == w[1]:
+        return "AA"
+    if len(w) == 3 and w[1] == w[2]:
+        return "ABB"
+    if len(w) == 4:
+        if w[0] == w[1] and w[2] == w[3]:
+            return "AABB"
+        if w[0:2] == w[2:4]:
+            return "ABAB"
+        if w[0] == w[3]:
+            return "ABCA" if w[1] != w[2] else "ABBA"
+        if w[0] == w[1] and w[2] != w[3]:
+            return "AABC"
+        if w[1] == w[2] and w[0] != w[3]:
+            return "ABBC"
+        if w[2] == w[3] and w[0] != w[1]:
+            return "ABCC"
+    if len(w) == 4 and w[0] == w[2] and w[1] != w[3]:
+        return "ABAC"
+    return None

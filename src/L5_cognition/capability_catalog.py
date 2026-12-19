@@ -183,6 +183,10 @@ CATALOG = [
      "frozen": "100个1–9999大写金额", "source": "内部规则", "head": "人民币大写→整数",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/rmb_upper_to_int_coverage.py"},
+    {"id": "zh_reduplication_rules", "family": "morphological_reduplication", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100个重叠词", "source": "内部规则", "head": "AA/ABB/AABB/ABAB/AABC/ABCC/ABAC 结构识别",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/reduplication_coverage.py"},
 ]
 
 

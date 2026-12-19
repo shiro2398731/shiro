@@ -75,6 +75,10 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         from src.L5_cognition.zh_rules import measure_word
         m = measure_word(text)
         return {"ok": m is not None, "task": task_id, "measure_word": m}
+    if task_id == "zh_reduplication_rules":
+        from src.L5_cognition.zh_rules import reduplication_type
+        r = reduplication_type(text)
+        return {"ok": r is not None, "task": task_id, "pattern": r}
     if task_id == "zh_lexical_duplicate_rules":
         from src.L5_cognition.zh_rules import char_jaccard
         if text2 is None:
