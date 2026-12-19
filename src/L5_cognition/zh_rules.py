@@ -89,6 +89,22 @@ def date_diff_days(start: str, end: str) -> int | None:
     return abs((b - a).days)
 
 
+def arithmetic_cn(text: str) -> int | None:
+    """Parse simple '中文数 加/减/乘/除以 中文数 等于几' expressions."""
+    t = str(text).strip().rstrip("？?。")
+    t = t.replace("等于几", "").replace("等于多少", "")
+    for op_ch, fn in (("除以", lambda a, b: a // b if b and a % b == 0 else None),
+                      ("加", lambda a, b: a + b), ("减", lambda a, b: a - b),
+                      ("乘", lambda a, b: a * b)):
+        if op_ch in t:
+            left, right = t.split(op_ch, 1)
+            try:
+                return fn(cn_to_int(left), cn_to_int(right))
+            except ValueError:
+                return None
+    return None
+
+
 def compare_taller(text: str):
     """Return ('A'/'B'/'same', relation) for simple Chinese comparison templates."""
     t = str(text).strip().rstrip("。")

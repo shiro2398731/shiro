@@ -103,6 +103,10 @@ CATALOG = [
      "frozen": "100对ISO日期", "source": "内部规则", "head": "日期差运算",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/date_diff_coverage.py"},
+    {"id": "zh_arithmetic_rules", "family": "arithmetic_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100道中文数字四则", "source": "内部规则", "head": "中文数字解析+加减乘除",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/arithmetic_coverage.py"},
 ]
 
 
