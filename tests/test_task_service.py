@@ -52,6 +52,8 @@ def test_service():
     assert r["ok"] and r["days"] == 3
     r = predict("zh_comparative_chain_rules", "小明比小红高，小红比小刚高，谁最高？")
     assert r["ok"] and r["tallest"] == "小明"
+    r = predict("zh_pinyin_initials_rules", "名不虚传")
+    assert r["ok"] and r["initials"] == "mbxc"
     r = predict("zh_pinyin_rules", "名不虚传")
     assert r["ok"] and len(r["pinyin"]) == 4
     r = predict("zh_text_normalization_rules", "　ＡＢＣ　１２３　")

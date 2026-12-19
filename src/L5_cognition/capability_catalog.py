@@ -211,6 +211,10 @@ CATALOG = [
      "frozen": "100句开始时刻+时长", "source": "内部规则", "head": "中文钟点+时长→结束HH:MM（跨午夜）",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/event_end_clock_coverage.py"},
+    {"id": "zh_pinyin_initials_rules", "family": "pinyin_initials_lookup", "dataset": "rule frozen100 idiom lexicon",
+     "frozen": "前100成语", "source": "pypinyin本地库", "head": "无声调拼音首字母串",
+     "self_contained": True, "metric": "100/100(输出合法性)", "target": "≥95%",
+     "status": "pass", "repro": "tools/pinyin_initials_coverage.py"},
 ]
 
 
