@@ -39,3 +39,5 @@
 - 还需第3个新任务通过；TNEWS/IFLYTEK/C3尚未达65。
 
 - TNEWS QA编码器CLS特征：内部LogReg34/100、MLP37/100，比mean-pool更差；负结果。
+
+- LinearSVC尝试：TNEWS50、IFLYTEK56，均低于65；不保留。
