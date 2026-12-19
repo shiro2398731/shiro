@@ -38,6 +38,8 @@ def test_service():
     assert r["ok"] and r["result"][0] == "second"
     r = predict("zh_arithmetic_rules", "三加五等于几")
     assert r["ok"] and r["result"] == 8
+    r = predict("zh_event_end_clock_rules", "下午三点开始，持续两小时")
+    assert r["ok"] and r["end_time"] == "17:00"
     r = predict("zh_clock_diff_rules", "下午三点", "下午五点半")
     assert r["ok"] and r["minutes"] == 150
     r = predict("zh_clock_rules", "下午三点半")

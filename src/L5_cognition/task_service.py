@@ -128,6 +128,10 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         from src.L5_cognition.zh_rules import arithmetic_cn
         r = arithmetic_cn(text)
         return {"ok": r is not None, "task": task_id, "result": r}
+    if task_id == "zh_event_end_clock_rules":
+        from src.L5_cognition.zh_rules import event_end_clock_cn
+        v = event_end_clock_cn(text)
+        return {"ok": v is not None, "task": task_id, "end_time": v}
     if task_id == "zh_clock_diff_rules":
         from src.L5_cognition.zh_rules import clock_diff_minutes
         if text2 is None:

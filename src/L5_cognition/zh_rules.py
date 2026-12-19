@@ -549,3 +549,28 @@ def date_add_days(iso_date: str, days: int) -> str | None:
         return (datetime.date.fromisoformat(str(iso_date)) + datetime.timedelta(days=int(days))).isoformat()
     except (ValueError, TypeError):
         return None
+
+
+def event_end_clock_cn(text: str):
+    t = str(text).strip().rstrip("？?。")
+    m = re.fullmatch(r"(.+?)开始[，,]持续(.+)", t)
+    if not m:
+        return None
+    start = clock_cn(m.group(1))
+    if start is None:
+        return None
+    dur = m.group(2).strip()
+    try:
+        if dur == "半小时":
+            minutes = 30
+        elif dur.endswith("小时"):
+            minutes = cn_to_int(dur[:-2]) * 60
+        elif dur.endswith("分钟"):
+            minutes = cn_to_int(dur[:-2])
+        else:
+            return None
+    except ValueError:
+        return None
+    h, mi = map(int, start.split(":"))
+    total = (h * 60 + mi + minutes) % (24 * 60)
+    return f"{total // 60:02d}:{total % 60:02d}"

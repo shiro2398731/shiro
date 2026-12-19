@@ -207,6 +207,10 @@ CATALOG = [
      "frozen": "100组日期加减", "source": "内部规则", "head": "ISO日期加减天数",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/date_add_coverage.py"},
+    {"id": "zh_event_end_clock_rules", "family": "clock_duration_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句开始时刻+时长", "source": "内部规则", "head": "中文钟点+时长→结束HH:MM（跨午夜）",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/event_end_clock_coverage.py"},
 ]
 
 
