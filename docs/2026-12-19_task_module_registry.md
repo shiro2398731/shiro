@@ -22,3 +22,5 @@ data/models/tasks/<task_id>/
 - lcqmc_internal_v1：LCQMC 哈希字符逻辑回归权重，132KB；frozen test100 85%；
 - ocnli_internal_v1：OCNLI MLP512（1.3B编码器隐藏态输入），16.9MB；frozen valid99 82/99=82.8%；
 - 两者 verify=True；任务容量 used 17,000,447 / 100,000,000 bytes，剩余约87.9MB。
+
+- P2只读健康检查已接入modules：tools/p2_health.py输出language模块校验、tasks容量/余量与modules_ok；不改P2的ok语义。

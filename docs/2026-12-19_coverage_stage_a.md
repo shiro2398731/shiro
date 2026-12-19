@@ -37,3 +37,5 @@
 - weibo_senti_100k（微博情感，二分类）：内部字符TF-IDF+LogReg，固定seed切分；dev 11713/11998=97.6%，冻结100 99/100；预注册目标≥80 → 通过。
 - 两个任务都是内部头从train学习；无LLM、无外部任务头。
 - 还需第3个新任务通过；TNEWS/IFLYTEK/C3尚未达65。
+
+- TNEWS QA编码器CLS特征：内部LogReg34/100、MLP37/100，比mean-pool更差；负结果。

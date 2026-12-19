@@ -11,7 +11,21 @@ import sys
 import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 STATUS = ROOT / "data/state/dialogue_status.json"
+
+
+def module_report() -> dict:
+    try:
+        from src.L5_cognition import language_modules as lm
+        from src.L5_cognition import task_modules as tm
+        lang = lm.list_modules()
+        cap = tm.capacity()
+        return {"language": lang, "tasks": cap,
+                "ok": all(m.get("ok") for m in lang)
+                and cap["remaining_bytes"] >= 0}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
 
 
 def check(age_s: float, max_age_s: float = 90.0) -> dict:
@@ -44,6 +58,9 @@ def main() -> int:
         "goal_idle_s": status.get("goal_idle_s"),
         "errors": status.get("output_errors"),
     })
+    mods = module_report()
+    report["modules"] = mods
+    report["modules_ok"] = mods.get("ok", False)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0 if report["ok"] else 1
 
