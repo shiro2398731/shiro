@@ -43,6 +43,10 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
     t = catalog_get(task_id)
     if t is None:
         return {"ok": False, "reason": "unknown_task"}
+    if task_id == "zh_antonym_rules":
+        from src.L5_cognition.zh_rules import antonym
+        a = antonym(text)
+        return {"ok": a is not None, "task": task_id, "antonym": a}
     if task_id == "zh_measure_word_rules":
         from src.L5_cognition.zh_rules import measure_word
         m = measure_word(text)

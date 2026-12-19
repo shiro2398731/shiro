@@ -107,6 +107,10 @@ CATALOG = [
      "frozen": "100道中文数字四则", "source": "内部规则", "head": "中文数字解析+加减乘除",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/arithmetic_coverage.py"},
+    {"id": "zh_antonym_rules", "family": "antonym_lexicon", "dataset": "rule frozen100 lexicon",
+     "frozen": "50对反义词双向100条", "source": "内部词表", "head": "反义词查表",
+     "self_contained": True, "metric": "100/100(词典覆盖)", "target": "≥95%",
+     "status": "pass", "repro": "tools/antonym_coverage.py"},
 ]
 
 
