@@ -127,6 +127,10 @@ CATALOG = [
      "frozen": "100句连接词关系", "source": "内部规则", "head": "因果/条件/转折/让步/顺序标记词归类",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/discourse_coverage.py"},
+    {"id": "zh_pinyin_rules", "family": "pinyin_lookup", "dataset": "rule frozen100 idiom lexicon",
+     "frozen": "前100成语", "source": "pypinyin本地库", "head": "无声调拼音查询",
+     "self_contained": True, "metric": "100/100(输出合法性)", "target": "≥95%",
+     "status": "pass", "repro": "tools/pinyin_coverage.py"},
 ]
 
 
