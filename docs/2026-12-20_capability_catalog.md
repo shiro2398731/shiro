@@ -1,6 +1,6 @@
 # 汉语能力清单（2026-12-20 更新）
 
-总数：69；通过：60；未达：9。
+总数：71；通过：62；未达：9。
 
 说明：规则/词典/表层项不冒充强推理；self_contained=False表示仍需外部编码器隐藏态。
 
@@ -19,7 +19,7 @@
 | iflytek | app_topic | 55/100=55.0% | ≥65 | fail | True |
 | c3 | multiple_choice_reading | 48/100=48.0% | ≥65 | fail | True |
 | csl_keyword_verification | keyword_authenticity | v2 TF-IDF+规则冻结71/100(val70.3%);v1 56/100 | ≥70 | pass | True |
-| idiom_definition_retrieval | idiom_semantic_retrieval | TF-IDF(1,2) top1 40%,top10 65%; 旧重叠36/62 | top1≥50%,top10≥80% | fail | True |
+| idiom_definition_retrieval | idiom_semantic_retrieval | BM25 top1 45%,top10 64%; 去套话top10 68%; TF-IDF40/65 | top1≥50%,top10≥80% | fail | True |
 | idiom_chain | lexical_graph | 可用后继71/71合法;三级链43/100 | 三级链≥60/100 | fail | True |
 | zh_number_date_rules | numeric_date_rules | 日期100/100;数字0-99 100/100;否定冒烟8/8 | 日期/数字≥95% | pass | True |
 | zh_negation_rules | negation_rules | 100/100 | ≥95% | pass | True |
@@ -75,3 +75,5 @@
 | zh_modality_marker_rules | modality_surface | 100/100 | ≥95% | pass | True |
 | zh_deontic_marker_rules | deontic_surface | 100/100 | ≥95% | pass | True |
 | zh_evidential_marker_rules | evidential_surface | 100/100 | ≥95% | pass | True |
+| zh_ba_bei_roles_rules | surface_role_extraction | 100/100 | ≥95% | pass | True |
+| zh_politeness_marker_rules | politeness_surface | 100/100 | ≥95% | pass | True |
