@@ -18,7 +18,13 @@ def test_service():
     assert r["ok"] and r["label"] in (0, 1)
     r = predict("ocnli", "苹果是水果", "水果是植物")
     assert not r["ok"] and r["reason"] == "encoder_dependent"
-    print("       task service self-contained predict + encoder-dependent refusal")
+    r = predict("idiom_definition_retrieval", "名不虚传")
+    assert r["ok"] and r["top1_definition"]
+    r = predict("idiom_chain", "名不虚传")
+    assert r["ok"] and (r["has_next"] is True) and r["next"]
+    r = predict("csl_keyword_verification", "本文研究水声学与FFT波束形成算法", "水声学|FFT|波束形成")
+    assert r["ok"] and r["label"] in ("0", "1")
+    print("       task service self-contained predict + idiom + encoder-dependent refusal")
 
 
 if __name__ == "__main__":

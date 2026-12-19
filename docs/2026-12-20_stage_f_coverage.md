@@ -24,3 +24,10 @@
 - idiomDict 3848条建尾字→首字图；冻结前100起始成语；内部规则输出下一成语或正确弃权。
 - 有后继71/100，规则输出合法71/71；无后继29/100，正确弃权29/29；三级链可用43/100。
 - 目标：三级链≥60/100（预注册，未达）；这是词法图遍历，不是语义推理，不冒充强认知。
+
+
+## 4. 接入统一服务
+
+- `task_service.py` 新增：csl_keyword_verification（需 --text 摘要 + --text2 "词1|词2"，内部TF-IDF头已登记 csl_keyword_internal_v1）；idiom_definition_retrieval（--text 成语）；idiom_chain（--text 成语）。
+- 内部读 idiomDict，不用外部编码器/LLM；OCNLI/CMRC仍拒绝encoder_dependent。
+- tests/test_task_service.py 通过（含新三支+原分支）；任务容量约22.8MB/100MB。

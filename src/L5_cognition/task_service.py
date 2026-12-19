@@ -23,6 +23,7 @@ SELF_CONTAINED = {
     "chnsenticorp": "chnsenticorp_internal_v1",
     "weibo_senti": "weibo_senti_internal_v1",
     "thucnews": "thucnews_internal_v1",
+    "csl_keyword_verification": "csl_keyword_internal_v1",
 }
 DEPENDENT = {"ocnli", "cmrc"}
 
@@ -42,6 +43,34 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
     t = catalog_get(task_id)
     if t is None:
         return {"ok": False, "reason": "unknown_task"}
+    if task_id == "idiom_definition_retrieval":
+        from tools.idiom_match import grams
+        import json, math
+        d = json.loads((ROOT / "data/eval/clue/chid/idiomDict.json").read_text(encoding="utf-8"))
+        items = list(d.items())
+        df = {}
+        for _, desc in items:
+            for g in grams(desc): df[g] = df.get(g, 0) + 1
+        n = len(items)
+        q = grams(text)
+        scored = []
+        for idiom, desc in items:
+            gs = grams(desc)
+            val = sum((math.log((n + 1) / (df.get(g, 0) + 1)) + 1) for g in q if g in gs)
+            norm = math.sqrt(sum((math.log((n + 1) / (df.get(g, 0) + 1)) + 1) ** 2 for g in gs)) + 1e-9
+            scored.append((val / norm, idiom, desc))
+        scored.sort(reverse=True)
+        return {"ok": True, "task": task_id, "top1_idiom": scored[0][1],
+                "top1_definition": scored[0][2], "top5": [x[1] for x in scored[:5]]}
+    if task_id == "idiom_chain":
+        import collections, json
+        idioms = json.loads((ROOT / "data/eval/clue/chid/idiomDict.json").read_text(encoding="utf-8")).keys()
+        by_first = collections.defaultdict(list)
+        for w in idioms:
+            if w: by_first[w[0]].append(w)
+        nxt = by_first.get(text[-1], []) if text else []
+        return {"ok": True, "task": task_id, "input": text,
+                "next": nxt[0] if nxt else None, "has_next": bool(nxt)}
     if task_id in DEPENDENT:
         return {"ok": False, "reason": "encoder_dependent",
                 "detail": "该内部头仍以外部编码器隐藏态为输入；不在本服务偷用编码器/外部任务头"}
@@ -52,6 +81,14 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
     if not mod.get("ok"):
         return {"ok": False, "reason": "module_missing_or_checksum", "module": modid}
     d = pathlib.Path(mod["path"])
+    if task_id == "csl_keyword_verification":
+        if text2 is None:
+            return {"ok": False, "reason": "need_text2_keywords"}
+        import joblib
+        fn = d / f"{modid}_tfidf_v1.joblib"
+        clf = joblib.load(fn)
+        label = clf.predict([text + " [SEP] " + text2])[0]
+        return {"ok": True, "task": task_id, "label": str(label)}
     if task_id == "lcqmc":
         if text2 is None:
             return {"ok": False, "reason": "need_text2"}
