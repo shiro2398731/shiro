@@ -85,6 +85,13 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         from src.L5_cognition.zh_rules import discount_cn
         v = discount_cn(text)
         return {"ok": v is not None, "task": task_id, "price": v}
+    if task_id == "zh_rmb_uppercase_rules":
+        from src.L5_cognition.zh_rules import rmb_upper_cn
+        try:
+            n = int(str(text).replace("元", "").strip())
+            return {"ok": 0 <= n <= 9999, "task": task_id, "rmb_upper": rmb_upper_cn(n)}
+        except ValueError:
+            return {"ok": False, "task": task_id, "reason": "bad_amount"}
     if task_id == "zh_unit_conversion_rules":
         from src.L5_cognition.zh_rules import convert_unit_cn
         v = convert_unit_cn(text)

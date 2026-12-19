@@ -175,6 +175,10 @@ CATALOG = [
      "frozen": "100题折扣", "source": "内部规则", "head": "原价+中文折扣→折后价",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/discount_coverage.py"},
+    {"id": "zh_rmb_uppercase_rules", "family": "rmb_format_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100个1–9999整数金额", "source": "内部规则", "head": "阿拉伯金额→人民币大写",
+     "self_contained": True, "metric": "100/100(结构)+样例通过", "target": "≥95%",
+     "status": "pass", "repro": "tools/rmb_uppercase_coverage.py"},
 ]
 
 

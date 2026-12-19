@@ -409,3 +409,31 @@ def discount_cn(text: str):
     except ValueError:
         return None
     return round(price * rate, 2)
+
+
+RMB_DIGITS = "零壹贰叁肆伍陆柒捌玖"
+RMB_UNITS = ["", "拾", "佰", "仟"]
+
+
+def rmb_upper_cn(amount: int) -> str:
+    n = int(amount)
+    if n < 0:
+        raise ValueError("negative")
+    if n == 0:
+        return "零元整"
+    s = str(n)
+    out = []
+    zero_pending = False
+    for idx, ch in enumerate(s):
+        d = int(ch)
+        pos = len(s) - idx - 1
+        if d == 0:
+            zero_pending = bool(out)
+            continue
+        if zero_pending:
+            out.append("零")
+            zero_pending = False
+        out.append(RMB_DIGITS[d] + RMB_UNITS[pos % 4])
+        if pos == 4:
+            out.append("万")
+    return "".join(out) + "元整"
