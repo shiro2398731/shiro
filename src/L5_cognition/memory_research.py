@@ -162,6 +162,83 @@ def fold_to_capacity_tiered(space: Any, measure, budget_bytes: int,
     return removed
 
 
+def enforce_members_recency(space: Any, max_total_members: int) -> int:
+    """Research mirror of current StateSpace._enforce_total_members:
+    clear members from least-recently-seen regions (can empty them)."""
+    total = sum(len(a.members) for a in space._attractors)
+    if total <= int(max_total_members):
+        return 0
+    excess = total - int(max_total_members)
+    removed = 0
+    for a in sorted(space._attractors, key=lambda a: int(getattr(a, "_last_seen_step", 0))):
+        if excess <= 0:
+            break
+        drop = min(len(a.members), excess)
+        for _ in range(drop):
+            try:
+                a.members.popleft()
+            except Exception:  # noqa: BLE001
+                break
+        excess -= drop; removed += drop
+        a._sigma_cache = None
+    return removed
+
+
+def enforce_members_protected_tier(space: Any, max_total_members: int,
+                                   protected_fraction: float = 0.25,
+                                   protected_floor: int = 2) -> int:
+    """Research candidate: clear unprotected regions first (oldest-first);
+    keep at least protected_floor members in top-peak protected regions while
+    possible; if still over budget, trim protected from lowest peak upward
+    (and finally below the floor) until it fits."""
+    total = sum(len(a.members) for a in space._attractors)
+    if total <= int(max_total_members):
+        return 0
+    excess = total - int(max_total_members)
+    n = len(space._attractors)
+    k = max(1, int(round(n * protected_fraction))) if n and protected_fraction > 0 else 0
+    ranked = sorted(space._attractors,
+                    key=lambda a: (-float(getattr(a, "_peak_surprise", 0.0)),
+                                   int(getattr(a, "uid", 0))))
+    protected = {int(getattr(a, "uid", 0)) for a in ranked[:k]}
+    removed = 0
+    # 1) unprotected, oldest first, may empty
+    for a in sorted((a for a in space._attractors if int(getattr(a, "uid", 0)) not in protected),
+                    key=lambda a: int(getattr(a, "_last_seen_step", 0))):
+        if excess <= 0:
+            break
+        drop = min(len(a.members), excess)
+        for _ in range(drop):
+            a.members.popleft()
+        excess -= drop; removed += drop
+        if drop:
+            a._sigma_cache = None
+    # 2) protected: trim low-peak first down to the floor
+    if excess > 0:
+        for a in reversed(ranked[:k]):  # lowest peak first
+            if excess <= 0:
+                break
+            room = max(0, len(a.members) - int(protected_floor))
+            drop = min(room, excess)
+            for _ in range(drop):
+                a.members.popleft()
+            excess -= drop; removed += drop
+            if drop:
+                a._sigma_cache = None
+    # 3) still over: trim any remaining members, lowest peak first
+    if excess > 0:
+        for a in reversed(ranked[:k]):
+            if excess <= 0:
+                break
+            drop = min(len(a.members), excess)
+            for _ in range(drop):
+                a.members.popleft()
+            excess -= drop; removed += drop
+            if drop:
+                a._sigma_cache = None
+    return removed
+
+
 def retention_summary(before: list[dict[str, Any]], space: Any) -> dict[str, float | int]:
     """Summarize who stayed after a fold. `before` is a list of dicts with uid,
     _peak_surprise, dt, assigned for each synthetic region."""

@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT))
 from src.L5_cognition.terrain import Attractor, StateSpace  # noqa: E402
 from src.L5_cognition.memory_research import (  # noqa: E402
     compact_region_record, complete_region_record, fold_to_capacity_curve,
+    enforce_members_protected_tier, enforce_members_recency,
     fold_to_capacity_tiered, forgetting_scores, retention_summary, select_diverse_members,
 )
 from src.common.external_memory import ExternalMemory  # noqa: E402
@@ -137,6 +138,26 @@ def test_tiered_protection_keeps_top_surprise_tier_at_extreme_budget():
     print("       tiered 25% protection keeps all 5/5 high-surprise at 25% budget")
 
 
+def test_member_cleanup_protects_high_surprise_members():
+    ss, _ = _space()
+    for i, a in enumerate(ss.attractors()):
+        a.members = deque([[float(j)] for j in range(4)], maxlen=64)
+        a._last_seen_step = 100 if i < 5 else 900 + i  # high-surprise old regions
+    before = {a.uid: len(a.members) for a in ss.attractors()}
+    # make copies for both policies
+    ss2, _ = _space()
+    for i, a in enumerate(ss2.attractors()):
+        a.members = deque([[float(j)] for j in range(4)], maxlen=64)
+        a._last_seen_step = 100 if i < 5 else 900 + i
+    enforce_members_recency(ss, 20)                 # 5 regions * 4 kept -> oldest 15 emptied
+    enforce_members_protected_tier(ss2, 20, 0.25, 2)
+    high1 = sum(len(a.members) > 0 for a in ss.attractors()[:5])
+    high2 = sum(len(a.members) > 0 for a in ss2.attractors()[:5])
+    assert high2 == 5 and high2 >= high1, (high1, high2)
+    assert sum(len(a.members) for a in ss2.attractors()) <= 20
+    print("       member cleanup protects high-surprise old regions:", high1, "->", high2)
+
+
 if __name__ == "__main__":
     for fn in (test_curve_score_protects_old_high_surprise,
                test_capacity_curve_keeps_high_surprise_where_recency_folds_them,
@@ -144,6 +165,7 @@ if __name__ == "__main__":
                test_forgetting_scores_len_and_finite,
                test_complete_region_record_keeps_peak_and_members_roundtrip,
                test_compact_region_record_caps_members_and_keeps_peak,
-               test_tiered_protection_keeps_top_surprise_tier_at_extreme_budget):
+               test_tiered_protection_keeps_top_surprise_tier_at_extreme_budget,
+               test_member_cleanup_protects_high_surprise_members):
         fn()
-    print("\n7/7 passed")
+    print("\n8/8 passed")
