@@ -486,6 +486,22 @@ def test_adaptive_probe_backoff_balances_recovery_and_worsening():
     print("adaptive probe backoff balance test passed")
 
 
+def test_ema_rate_probe_schedule_is_not_better_than_simple_backoff():
+    rate_heal = [simulate_adaptive_probe_trust(20, mode="heal", initial_interval=20,
+                  max_interval=80, min_interval=5, ema_init=0.7, ema_alpha=0.3,
+                  schedule_mode="ema_rate", seed=s) for s in range(30)]
+    exp_heal = [simulate_adaptive_probe_trust(20, mode="heal", initial_interval=20,
+                 max_interval=80, backoff=2.0, schedule_mode="backoff", seed=s) for s in range(30)]
+    rate_bad = [simulate_adaptive_probe_trust(20, mode="worsen", initial_interval=20,
+                 max_interval=80, min_interval=5, ema_init=0.7, ema_alpha=0.3,
+                 schedule_mode="ema_rate", seed=s) for s in range(30)]
+    fixed_bad = [simulate_adaptive_probe_trust(20, mode="worsen", initial_interval=20,
+                  max_interval=20, backoff=1.0, schedule_mode="backoff", seed=s) for s in range(30)]
+    assert sum(r["cleared"] for r in rate_heal) <= sum(r["cleared"] for r in exp_heal)
+    assert sum(r["injuries"] for r in rate_bad) < sum(r["injuries"] for r in fixed_bad)
+    print("EMA rate probe schedule test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -531,4 +547,5 @@ if __name__ == "__main__":
     test_trust_probes_follow_gradual_cue_recovery()
     test_cue_worsening_trust_falls_and_probes_can_keep_hurting()
     test_adaptive_probe_backoff_balances_recovery_and_worsening()
+    test_ema_rate_probe_schedule_is_not_better_than_simple_backoff()
     test_slow_trace_behavior_tradeoff()

@@ -2302,6 +2302,8 @@ def simulate_adaptive_probe_trust(mean_safe_window: float = 40, mode: str = "hea
                                   initial_interval: int = 20, max_interval: int = 320,
                                   backoff: float = 2.0, min_interval: int = 5,
                                   reset_interval_on_success: bool = True,
+                                  schedule_mode: str = "backoff",
+                                  ema_alpha: float = 0.3, ema_init: float = 0.7,
                                   false_cue_end: int = 300, cue_noise_after: float = 0.1,
                                   false_block_danger_prob: float = 1.0,
                                   good_until: int = 250, worsen_span: int = 300,
@@ -2326,6 +2328,10 @@ def simulate_adaptive_probe_trust(mean_safe_window: float = 40, mode: str = "hea
     rel_good = 1.0 - max(0.0, min(1.0, float(cue_noise_good)))
     interval = max(1, int(initial_interval)); initial_int = interval
     max_int = max(initial_int, int(max_interval))
+    rate_ema = max(0.0, min(1.0, float(ema_init)))
+    if schedule_mode == "ema_rate":
+        interval = int(round(float(min_interval) + float(max_int - int(min_interval)) * (1.0 - rate_ema)))
+        interval = max(int(min_interval), min(max_int, interval)); initial_int = interval
     base_cd = int(initial_cooldown); cd = base_cd
     trust = float(trust_init); last_probe_trial = -interval
     probe_count = 0; clearances = 0; first_clear_trial = None
@@ -2386,14 +2392,23 @@ def simulate_adaptive_probe_trust(mean_safe_window: float = 40, mode: str = "hea
             if observed_cue:
                 false_safe_injuries += 1
                 trust = max(0.0, trust * float(trust_loss_mult))
-                interval = min(max_int, max(int(min_interval), int(round(interval * float(backoff)))))
+                if schedule_mode == "ema_rate":
+                    rate_ema += float(ema_alpha) * (0.0 - rate_ema)
+                    interval = int(round(float(min_interval) + float(max_int - int(min_interval)) * (1.0 - rate_ema)))
+                    interval = max(int(min_interval), min(max_int, interval))
+                else:
+                    interval = min(max_int, max(int(min_interval), int(round(interval * float(backoff)))))
             base_cd = int(round(min(float(max_cooldown),
                                    max(float(min_cooldown), base_cd * float(up)))))
         else:
             streak += 1
             if observed_cue:
                 trust = min(1.0, trust + float(trust_gain))
-                if reset_interval_on_success:
+                if schedule_mode == "ema_rate":
+                    rate_ema += float(ema_alpha) * (1.0 - rate_ema)
+                    interval = int(round(float(min_interval) + float(max_int - int(min_interval)) * (1.0 - rate_ema)))
+                    interval = max(int(min_interval), min(max_int, interval))
+                elif reset_interval_on_success:
                     interval = initial_int
             base_cd = int(round(max(float(min_cooldown), base_cd * float(down))))
             if streak >= int(required_consecutive):
