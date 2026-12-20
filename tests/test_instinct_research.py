@@ -36,6 +36,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     simulate_cue_trust_random_windows,
     simulate_cue_trust_probe_random_windows,
     simulate_cue_worsening_full_horizon,
+    simulate_adaptive_probe_trust,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -474,6 +475,17 @@ def test_cue_worsening_trust_falls_and_probes_can_keep_hurting():
     print("cue worsening trust/probe cost test passed")
 
 
+def test_adaptive_probe_backoff_balances_recovery_and_worsening():
+    fixed_heal = [simulate_adaptive_probe_trust(20, mode="heal", initial_interval=20, max_interval=20, backoff=1.0, seed=s) for s in range(30)]
+    back_heal = [simulate_adaptive_probe_trust(20, mode="heal", initial_interval=20, max_interval=80, backoff=2.0, seed=s) for s in range(30)]
+    fixed_bad = [simulate_adaptive_probe_trust(20, mode="worsen", initial_interval=20, max_interval=20, backoff=1.0, seed=s) for s in range(30)]
+    back_bad = [simulate_adaptive_probe_trust(20, mode="worsen", initial_interval=20, max_interval=80, backoff=2.0, seed=s) for s in range(30)]
+    assert sum(r["cleared"] for r in back_heal) >= 28
+    assert sum(r["injuries"] for r in back_bad) < sum(r["injuries"] for r in fixed_bad)
+    assert sum(r["cleared"] for r in fixed_heal) >= 28
+    print("adaptive probe backoff balance test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -518,4 +530,5 @@ if __name__ == "__main__":
     test_trust_probes_escape_lock_in_without_many_false_block_injuries()
     test_trust_probes_follow_gradual_cue_recovery()
     test_cue_worsening_trust_falls_and_probes_can_keep_hurting()
+    test_adaptive_probe_backoff_balances_recovery_and_worsening()
     test_slow_trace_behavior_tradeoff()
