@@ -4,6 +4,8 @@ from __future__ import annotations
 import pathlib
 import sys
 import tempfile
+import json
+from collections import deque
 
 import numpy as np
 
@@ -12,7 +14,7 @@ sys.path.insert(0, str(ROOT))
 
 from src.L5_cognition.terrain import Attractor, StateSpace  # noqa: E402
 from src.L5_cognition.memory_research import (  # noqa: E402
-    fold_to_capacity_curve, forgetting_scores, retention_summary,
+    complete_region_record, fold_to_capacity_curve, forgetting_scores, retention_summary,
 )
 from src.common.external_memory import ExternalMemory  # noqa: E402
 
@@ -89,10 +91,26 @@ def test_forgetting_scores_len_and_finite():
     print("       forgetting scores finite and aligned to regions")
 
 
+def test_complete_region_record_keeps_peak_and_members_roundtrip():
+    a = Attractor(mu=np.arange(8, dtype=float), amp=0.5, scale=2.0)
+    a.uid = 17
+    a._assigned = 9
+    a._peak_surprise = 0.125
+    a.members = deque([np.ones(8), np.full(8, 2.0)], maxlen=64)
+    rec = complete_region_record(a)
+    rt = json.loads(json.dumps(rec))
+    assert rt["uid"] == 17 and rt["_peak_surprise"] == 0.125
+    assert rt["member_count"] == 2 and len(rt["members"]) == 2
+    assert rt["members"][0] == [1.0] * 8 and rt["mu"] == list(map(float, range(8)))
+    assert rt["members"] != [None, None]
+    print("       complete record keeps peak + deque members through JSON")
+
+
 if __name__ == "__main__":
     for fn in (test_curve_score_protects_old_high_surprise,
                test_capacity_curve_keeps_high_surprise_where_recency_folds_them,
                test_curve_policy_leaves_one_region_on_absurd_budget,
-               test_forgetting_scores_len_and_finite):
+               test_forgetting_scores_len_and_finite,
+               test_complete_region_record_keeps_peak_and_members_roundtrip):
         fn()
-    print("\n4/4 passed")
+    print("\n5/5 passed")

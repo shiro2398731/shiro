@@ -6,10 +6,47 @@ changed; candidates operate on temporary StateSpace copies from tests/tools.
 from __future__ import annotations
 
 from typing import Any
+import collections
 
 import numpy as np
 
 from .terrain import FOLD_BATCH_DIVISOR, MIN_ASSIGN_FOR_INTERVAL
+
+
+def complete_region_record(attractor: Any) -> dict[str, Any]:
+    """Research-only full notebook record: unlike the live ExternalMemory.append
+    today, keep peak surprise and all member states (deque -> list of lists)."""
+    def _scalar(name: str, default=None):
+        v = getattr(attractor, name, default)
+        if v is None:
+            return None
+        if isinstance(v, (int,)) and name in ("uid", "_assigned", "_born_step", "_last_seen_step"):
+            return int(v)
+        try:
+            return float(v)
+        except (TypeError, ValueError):
+            return v
+
+    members = getattr(attractor, "members", None)
+    if members is None:
+        mem_list: list[list[float]] = []
+    else:
+        mem_list = [np.asarray(m, dtype=float).tolist() for m in members]
+    mu = getattr(attractor, "mu", None)
+    return {
+        "uid": int(getattr(attractor, "uid", 0)),
+        "_assigned": int(getattr(attractor, "_assigned", 0)),
+        "amp": float(getattr(attractor, "amp", 0.0)),
+        "_born_step": int(getattr(attractor, "_born_step", 0)),
+        "_last_seen_step": int(getattr(attractor, "_last_seen_step", 0)),
+        "_decay_factor": _scalar("_decay_factor"),
+        "born_t": getattr(attractor, "born_t", None),
+        "_peak_surprise": float(getattr(attractor, "_peak_surprise", 0.0)),
+        "mu": np.asarray(mu, dtype=float).tolist() if mu is not None else None,
+        "scale": _scalar("scale"),
+        "members": mem_list,
+        "member_count": len(mem_list),
+    }
 
 
 def forgetting_scores(space: Any, now: int | None = None) -> list[float]:
