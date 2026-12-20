@@ -347,6 +347,13 @@ def test_random_safety_window_recovery_and_force_advantage():
     print("random safety windows test passed")
 
 
+def test_cooldown_window_matching_short_cooldown_recovers_more_in_short_windows():
+    short_cd = [simulate_random_safety_windows("fixed", 20, cooldown_fixed=4, seed=s) for s in range(30)]
+    long_cd = [simulate_random_safety_windows("fixed", 20, cooldown_fixed=30, seed=s) for s in range(30)]
+    assert sum(r["cleared"] for r in short_cd) > sum(r["cleared"] for r in long_cd)
+    print("cooldown-window matching test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -378,4 +385,5 @@ if __name__ == "__main__":
     test_adaptive_cooldown_recovers_after_safety_switch()
     test_short_safe_windows_block_adaptive_recovery_more_than_force()
     test_random_safety_window_recovery_and_force_advantage()
+    test_cooldown_window_matching_short_cooldown_recovers_more_in_short_windows()
     test_slow_trace_behavior_tradeoff()
