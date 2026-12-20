@@ -187,3 +187,50 @@ def simulate_separation(pretrain: bool = True, absent: bool = False, steps: int 
             "first_half_tension": statistics.mean(trace[:half]) if half else None,
             "final_tension": trace[-1] if trace else tension,
             "empty_phase_tension": trace[-1] if trace else tension}
+
+
+def simulate_caregiving_style(reliability: float = 1.0, seed: int = 0,
+                              pretrain: int = 180, test_steps: int = 120,
+                              alpha: float = 0.05, explore_gate: float = 0.75) -> dict:
+    """Toy S2-4: probabilistic caregiving -> learned safety value -> secure-base
+    exploration of a novel option, with separation tension on caregiver absence.
+    No words/LLM. Candidate behavior model only."""
+    import random
+    rng = random.Random(seed)
+    reliability = max(0.0, min(1.0, float(reliability)))
+    learner = SafetyCueLearner(("A", "B"), alpha=alpha)
+    for _ in range(int(pretrain)):
+        present = rng.random() < reliability
+        learner.observe("A", 1.0 if present else 0.0)
+        learner.observe("B", 0.0)
+    vA = learner.value.get("A", 0.0)
+    state = BodyState(energy=0.6, tension=0.55, tension_history=[0.55] * 8,
+                      growth=GrowthNeed(level=0.5))
+    options = make_options()
+    novelty_steps = 0; approach = 0; low_energy = 0
+    trace = []
+    for _ in range(int(test_steps)):
+        present = rng.random() < reliability
+        if present:
+            state.tension = max(0.0, state.tension - 0.04 * vA)
+            if state.tension > 0.2 and vA > 0.5:
+                approach += 1
+        else:
+            state.tension = max(0.0, state.tension + 0.035 * vA)
+        if state.energy <= 0.10:
+            low_energy += 1
+        # secure-base: only a high safety value + available caregiver + enough
+        # energy lets growth pressure turn into novelty exploration.
+        if (vA >= explore_gate and present and state.energy > 0.10
+                and state.growth.pressure > 0.6):
+            opt = options[1]  # B = novel/risky
+            novelty_steps += 1
+        else:
+            opt = options[0]  # A = safe/rest
+        step_environment(state, opt)
+        trace.append(state.tension)
+    return {"reliability": reliability, "alpha": alpha, "explore_gate": explore_gate,
+            "learned_safety_A": vA, "novelty_steps": novelty_steps,
+            "approach_steps": approach, "low_energy_steps": low_energy,
+            "mean_tension": statistics.mean(trace), "final_tension": state.tension,
+            "final_energy": state.energy, "final_growth": state.growth.pressure}

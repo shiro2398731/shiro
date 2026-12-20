@@ -8,7 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.instinct_research import (  # noqa: E402
     BodyState, GrowthNeed, Option, SafetyCueLearner, choose_option,
-    run_episode, simulate_separation,
+    run_episode, simulate_caregiving_style, simulate_separation,
 )
 
 
@@ -52,7 +52,19 @@ def test_safety_cue_learning_and_separation_toy():
     print("instinct attachment sandbox test passed")
 
 
+def test_caregiving_style_changes_safety_and_secure_base_exploration():
+    stable = [simulate_caregiving_style(1.0, seed=s) for s in range(5)]
+    unstable = [simulate_caregiving_style(0.4, seed=s) for s in range(5)]
+    ms = sum(r["learned_safety_A"] for r in stable) / 5
+    mu = sum(r["learned_safety_A"] for r in unstable) / 5
+    assert ms > 0.9 and mu < 0.6
+    assert sum(r["novelty_steps"] for r in stable) > sum(r["novelty_steps"] for r in unstable)
+    assert all(r["low_energy_steps"] == 0 for r in stable + unstable)
+    print("caregiving style toy test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
     test_safety_cue_learning_and_separation_toy()
+    test_caregiving_style_changes_safety_and_secure_base_exploration()
