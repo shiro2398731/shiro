@@ -237,6 +237,37 @@ def simulate_slow_behavior_tradeoff(weight_slow: float = 0.0,
             "fast_after_reacquire": l.fast, "slow_after_reacquire": l.slow}
 
 
+def simulate_slow_danger_tradeoff(weight_slow: float = 0.0,
+                                  harm_trials: int = 120,
+                                  gate: float = 0.75) -> dict:
+    """S2-10: a cue first learns safety (+1), then becomes harmful (-1).
+    Behavior B=clip(fast + weight_slow*slow) is "approach/safety expectation";
+    count how many harmful trials B stays >= gate (continued approach) and
+    how many it takes to fall below gate. Toy only; no words/LLM."""
+    l = DualTraceSafetyLearner()
+    for _ in range(180):
+        l.observe(1.0)
+    before = min(1.0, l.fast + weight_slow * l.slow)
+    harm_exposures = 0
+    trials_to_stop = None
+    trace = []
+    for n in range(1, int(harm_trials) + 1):
+        l.observe(-1.0)
+        b = min(1.0, l.fast + weight_slow * l.slow)
+        trace.append(b)
+        if b >= gate:
+            harm_exposures += 1
+        elif trials_to_stop is None:
+            trials_to_stop = n
+    return {"weight_slow": float(weight_slow), "harm_trials": int(harm_trials),
+            "behavior_before_harm": before,
+            "harm_exposures_while_approaching": harm_exposures,
+            "trials_to_stop_approaching": trials_to_stop,
+            "fast_after": l.fast, "slow_after": l.slow,
+            "behavior_after": trace[-1] if trace else before,
+            "min_behavior": min(trace) if trace else before}
+
+
 def simulate_separation(pretrain: bool = True, absent: bool = False, steps: int = 60,
                         caregiver: str = "A", other: str = "B", alpha: float = 0.25) -> dict:
     """Toy caregiver-conditioning simulation.
