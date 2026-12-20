@@ -23,6 +23,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     simulate_verified_exposure,
     simulate_evidence_threshold,
     simulate_evidence_with_avoidance,
+    simulate_adaptive_cooldown,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -306,6 +307,16 @@ def test_evidence_with_avoidance_rest_reduces_injuries():
     print("evidence avoidance integration test passed")
 
 
+def test_adaptive_cooldown_is_faster_when_safe_and_calmer_when_dangerous():
+    adaptive_safe = [simulate_adaptive_cooldown("adaptive", 0.0, seed=s) for s in range(30)]
+    fixed_safe = [simulate_adaptive_cooldown("fixed", 0.0, seed=s) for s in range(30)]
+    adaptive_danger = [simulate_adaptive_cooldown("adaptive", 0.8, seed=s) for s in range(30)]
+    force_danger = [simulate_adaptive_cooldown("force", 0.8, seed=s) for s in range(30)]
+    assert sum(r["trials_to_clear"] for r in adaptive_safe) < sum(r["trials_to_clear"] for r in fixed_safe)
+    assert sum(r["injuries"] for r in adaptive_danger) < sum(r["injuries"] for r in force_danger)
+    print("adaptive cooldown test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -333,4 +344,5 @@ if __name__ == "__main__":
     test_evidence_gated_extinction_does_not_clear_unverified_A()
     test_trust_needs_consecutive_safe_evidence()
     test_evidence_with_avoidance_rest_reduces_injuries()
+    test_adaptive_cooldown_is_faster_when_safe_and_calmer_when_dangerous()
     test_slow_trace_behavior_tradeoff()

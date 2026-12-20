@@ -1316,3 +1316,48 @@ def simulate_evidence_with_avoidance(strategy: str = "rest_retry",
     return {"strategy": strategy, "required_consecutive": k, "danger_prob": p,
             "cooldown": int(cooldown), "cleared": False, "trials_to_clear": None,
             "exposures": exposures, "rested_trials": rested, "injuries": injuries}
+
+
+def simulate_adaptive_cooldown(strategy: str = "adaptive", danger_prob: float = 0.2,
+                               required_consecutive: int = 3, initial_cooldown: int = 10,
+                               cooldown_fixed: int = 15, min_cooldown: int = 1,
+                               max_cooldown: int = 60, down: float = 0.7,
+                               up: float = 1.5, max_trials: int = 200,
+                               seed: int = 0) -> dict:
+    """S2-28: after an injury rest longer; after a safe exposure rest shorter
+    (gradual desensitization). Compare adaptive / fixed cooldown / force.
+    Need K consecutive safe observations to clear. Toy only; no words/LLM."""
+    import random
+    rng = random.Random(seed)
+    p = max(0.0, min(1.0, float(danger_prob)))
+    k = max(1, int(required_consecutive))
+    if strategy == "adaptive":
+        cd = int(initial_cooldown)
+    elif strategy == "fixed":
+        cd = int(cooldown_fixed)
+    elif strategy == "force":
+        cd = 0
+    else:
+        raise ValueError(strategy)
+    streak = 0; injuries = 0; exposures = 0; rested = 0
+    for trial in range(1, int(max_trials) + 1):
+        if cd > 0:
+            cd -= 1; rested += 1
+            continue
+        exposures += 1
+        if rng.random() < p:
+            injuries += 1; streak = 0
+            if strategy == "adaptive":
+                cd = int(round(min(float(max_cooldown),
+                                   max(float(min_cooldown), cd * float(up)))))
+        else:
+            streak += 1
+            if strategy == "adaptive":
+                cd = int(round(max(float(min_cooldown), cd * float(down))))
+            if streak >= k:
+                return {"strategy": strategy, "danger_prob": p, "cleared": True,
+                        "trials_to_clear": trial, "exposures": exposures,
+                        "rested_trials": rested, "injuries": injuries}
+    return {"strategy": strategy, "danger_prob": p, "cleared": False,
+            "trials_to_clear": None, "exposures": exposures,
+            "rested_trials": rested, "injuries": injuries}
