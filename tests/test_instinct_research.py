@@ -18,6 +18,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     simulate_risky_probe,
     simulate_risk_learning,
     simulate_cue_fear,
+    simulate_fear_generalization,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -238,6 +239,18 @@ def test_cue_fear_is_specific_not_generalized():
     print("cue-specific fear test passed")
 
 
+def test_fear_generalization_kernel_vs_exact():
+    exact = simulate_fear_generalization("exact")
+    k25 = simulate_fear_generalization("kernel", sigma=0.25)
+    k10 = simulate_fear_generalization("kernel", sigma=1.0)
+    def row(r, name): return next(x for x in r["rows"] if x["probe"] == name)
+    assert row(exact, "near_A")["avoid"] is False
+    assert row(k25, "near_A")["avoid"] is True
+    assert row(k25, "B_safe")["avoid"] is False
+    assert row(k10, "B_safe")["avoid"] is True
+    print("fear generalization kernel vs exact test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -259,4 +272,5 @@ if __name__ == "__main__":
     test_risky_probe_risk_aware_avoids_more_injury()
     test_risk_learner_retries_after_environment_becomes_safe()
     test_cue_fear_is_specific_not_generalized()
+    test_fear_generalization_kernel_vs_exact()
     test_slow_trace_behavior_tradeoff()

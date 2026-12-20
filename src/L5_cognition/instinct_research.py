@@ -1128,3 +1128,63 @@ def simulate_cue_fear(strategy: str = "cue_specific", seed: int = 0,
             "approach_A": appr_A, "approach_B": appr_B,
             "avoid_A": avoid_A, "avoid_B": avoid_B,
             "final_fear_A": fear["A"], "final_fear_B": fear["B"]}
+
+
+class ExactFearMemory:
+    """S2-22 baseline: only the exact injured context is feared."""
+
+    def __init__(self):
+        self.injured = set()
+
+    def hurt(self, x) -> None:
+        self.injured.add(tuple(float(v) for v in x))
+
+    def fear(self, x) -> float:
+        return 1.0 if tuple(float(v) for v in x) in self.injured else 0.0
+
+
+class KernelFearMemory:
+    """S2-22: fear spreads over nearby context vectors via an RBF bump;
+    multiple injuries combine as 1-prod(1-a*exp(...)). No words/LLM."""
+
+    def __init__(self, amplitude: float = 0.8, sigma: float = 0.25):
+        self.amplitude = float(amplitude)
+        self.sigma = float(sigma)
+        self.injuries = []
+
+    def hurt(self, x, amplitude_scale: float = 1.0) -> None:
+        self.injuries.append((tuple(float(v) for v in x),
+                              float(self.amplitude) * float(amplitude_scale)))
+
+    def fear(self, x) -> float:
+        import math
+        x = tuple(float(v) for v in x)
+        kept = 1.0
+        s2 = max(1e-12, self.sigma * self.sigma)
+        for xi, amp in self.injuries:
+            d2 = sum((a - b) ** 2 for a, b in zip(x, xi))
+            f = amp * math.exp(-d2 / (2.0 * s2))
+            kept *= (1.0 - max(0.0, min(1.0, f)))
+        return 1.0 - kept
+
+
+def simulate_fear_generalization(mode: str = "kernel", sigma: float = 0.25,
+                                 amplitude: float = 0.8, threshold: float = 0.4) -> dict:
+    """S2-22: one injury at A=(0,0), B=(1,0) safe. Probe fear/avoid decisions
+    at near-A, B, middle, far contexts. Toy only; no words/LLM."""
+    if mode == "exact":
+        mem = ExactFearMemory()
+    elif mode == "kernel":
+        mem = KernelFearMemory(amplitude=amplitude, sigma=sigma)
+    else:
+        raise ValueError(mode)
+    mem.hurt((0.0, 0.0))
+    probes = {"A_injured": (0.0, 0.0), "near_A": (0.1, 0.0),
+              "middle": (0.5, 0.0), "B_safe": (1.0, 0.0), "far_novel": (0.0, 3.0)}
+    rows = []
+    for name, x in probes.items():
+        fval = float(mem.fear(x))
+        rows.append({"probe": name, "x": list(x), "fear": fval,
+                     "avoid": fval >= float(threshold)})
+    return {"mode": mode, "sigma": float(sigma), "threshold": float(threshold),
+            "rows": rows}
