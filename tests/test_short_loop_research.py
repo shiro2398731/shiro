@@ -71,6 +71,15 @@ def test_cross_turn_repeat_candidate():
     # very short polite replies are excluded by min_len=4
     assert cross_turn_repeat_score("晚安", ["晚安"] * 5)["flagged"] is False
     assert cross_turn_repeat_score("好", ["好"] * 10)["flagged"] is False
+    # repeated affection inside varied chat must not be flagged (low-diversity guard)
+    varied_affection = ["妈妈，我爱你", "今天吃什么", "妈妈抱抱", "晚安", "妈妈抱抱",
+                        "妈妈，想你了", "妈妈抱抱", "今天天气好", "喝水"]
+    affection = cross_turn_repeat_score("妈妈抱抱", varied_affection)
+    assert affection["count_with_candidate"] == 4
+    assert affection["flagged"] is False and affection["distinct_in_window"] > 3
+    # pure single-topic loop with little variety is still flagged
+    loop_hist = ["妈妈抱抱", "妈妈抱抱", "你感", "妈妈抱抱"]
+    assert cross_turn_repeat_score("妈妈抱抱", loop_hist)["flagged"] is True
     # combined catches both channels
     assert combined_repeat_score("今天 / 今天 / 今天")["flagged"] is True
     assert combined_repeat_score("妈妈在吗", hist)["cross_turn_flagged"] is True

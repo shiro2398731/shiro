@@ -75,7 +75,8 @@ def normalize_reply(text: str) -> str:
 
 
 def cross_turn_repeat_score(text: str, recent_texts, window: int = 10,
-                            min_repeats: int = 4, min_len: int = 4) -> dict:
+                            min_repeats: int = 4, min_len: int = 4,
+                            max_distinct: int = 3) -> dict:
     """Candidate-only cross-turn repetition check. Counts how many of the last
     `window` prior texts normalize equal to the candidate (including the new
     candidate as one occurrence). Flags only if normalized length >= min_len,
@@ -85,10 +86,16 @@ def cross_turn_repeat_score(text: str, recent_texts, window: int = 10,
     same = sum(1 for h in hist if normalize_reply(h) == norm) if norm else 0
     count = same + 1
     ratio = count / float(len(hist) + 1) if hist else 0.0
-    flagged = bool(norm) and len(norm) >= int(min_len) and count >= int(min_repeats) and ratio >= 0.4
+    norms = [normalize_reply(h) for h in hist if normalize_reply(h)]
+    if norm:
+        norms.append(norm)
+    distinct = len(set(norms))
+    flagged = (bool(norm) and len(norm) >= int(min_len) and count >= int(min_repeats)
+               and ratio >= 0.4 and distinct <= int(max_distinct))
     return {"flagged": flagged, "normalized": norm, "normalized_len": len(norm),
             "same_in_recent": same, "count_with_candidate": count,
-            "window_used": len(hist), "ratio": ratio}
+            "window_used": len(hist), "ratio": ratio,
+            "distinct_in_window": distinct, "max_distinct": int(max_distinct)}
 
 
 def combined_repeat_score(text: str, recent_texts=None) -> dict:
