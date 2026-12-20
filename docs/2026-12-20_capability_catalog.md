@@ -1,6 +1,6 @@
 # 汉语能力清单（2026-12-20 更新）
 
-总数：76；通过：67；未达：9。
+总数：78；通过：69；未达：9。
 
 说明：规则/词典/表层项不冒充强推理；self_contained=False表示仍需外部编码器隐藏态。
 
@@ -82,3 +82,5 @@
 | zh_ba_bei_transform_rules | syntactic_transformation | 100/100 | ≥95% | pass | True |
 | zh_number_sort_rules | number_ordering_rules | 100/100 | ≥95% | pass | True |
 | zh_response_type_rules | response_type_surface | 100/100 | ≥95% | pass | True |
+| zh_org_place_extraction_rules | entity_extraction_rules | 100/100 | ≥95% | pass | True |
+| zh_person_name_extraction_rules | entity_extraction_rules | 100/100 | ≥95% | pass | True |
