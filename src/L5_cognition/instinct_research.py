@@ -1995,3 +1995,93 @@ def simulate_persistent_false_cue_random_windows(mean_safe_window: float = 40,
             "false_block_injuries": false_block_injuries,
             "post_block_injuries": post_block_injuries,
             "final_confirm_k": k_confirm, "rested_trials": rested}
+
+
+def simulate_cue_trust_random_windows(mean_safe_window: float = 40,
+                                      false_cue_end: int = 300,
+                                      cue_noise_after: float = 0.1,
+                                      trust_init: float = 1.0,
+                                      trust_threshold: float = 0.5,
+                                      trust_loss_mult: float = 0.5,
+                                      trust_gain: float = 0.15,
+                                      false_block_danger_prob: float = 1.0,
+                                      initial_danger: int = 100,
+                                      danger_block: int = 60,
+                                      danger_prob: float = 0.8,
+                                      total_trials: int = 1500,
+                                      required_consecutive: int = 3,
+                                      initial_cooldown: int = 10,
+                                      min_cooldown: int = 1, down: float = 0.7,
+                                      up: float = 1.5, max_cooldown: int = 45,
+                                      danger_cue_wait: int = 8,
+                                      seed: int = 0) -> dict:
+    """S2-41: learn trust in the safety cue. High cue + safe outcome raises
+    trust; high cue + injury multiplies trust down. A high cue cancels waiting
+    only if trust >= threshold; otherwise the base/avoid cooldown applies.
+    Tests persistent false cue (first false_cue_end trials) then truthful noisy
+    cue + random safe windows. Toy only; no words/LLM."""
+    import random
+    rng = random.Random(seed)
+    ms = max(1.0, float(mean_safe_window))
+    cn = max(0.0, min(1.0, float(cue_noise_after)))
+    base_cd = int(initial_cooldown); cd = base_cd
+    trust = float(trust_init)
+    success_streak = 0
+    injuries = 0; false_safe_injuries = 0
+    false_block_injuries = 0; post_block_injuries = 0
+    streak = 0; exposures = 0; rested = 0
+    phase_safe = False; remain = int(initial_danger)
+    for trial in range(1, int(total_trials) + 1):
+        if remain <= 0:
+            phase_safe = not phase_safe
+            remain = rng.randint(1, max(1, int(round(2.0 * ms)) - 1)) if phase_safe else int(danger_block)
+        remain -= 1
+        in_false_block = trial <= int(false_cue_end)
+        if in_false_block:
+            observed_cue = True
+            p = float(false_block_danger_prob)
+        else:
+            observed_cue = phase_safe if rng.random() >= cn else (not phase_safe)
+            p = 0.0 if phase_safe else float(danger_prob)
+        if observed_cue and trust >= float(trust_threshold):
+            cd = 0
+        else:
+            cd = max(cd, max(int(base_cd), int(danger_cue_wait)))
+        if cd > 0:
+            cd -= 1; rested += 1; continue
+        exposures += 1
+        if rng.random() < p:
+            injuries += 1; streak = 0
+            if in_false_block:
+                false_block_injuries += 1
+            else:
+                post_block_injuries += 1
+            if observed_cue:
+                false_safe_injuries += 1
+                trust = max(0.0, trust * float(trust_loss_mult))
+                success_streak = 0
+            base_cd = int(round(min(float(max_cooldown),
+                                   max(float(min_cooldown), base_cd * float(up)))))
+        else:
+            streak += 1
+            if observed_cue:
+                success_streak += 1
+                trust = min(1.0, trust + float(trust_gain))
+            base_cd = int(round(max(float(min_cooldown), base_cd * float(down))))
+            if streak >= int(required_consecutive):
+                return {"strategy": "cue_trust", "mean_safe_window": ms,
+                        "false_cue_end": int(false_cue_end), "cue_noise_after": cn,
+                        "cleared": True, "trials_to_clear": trial,
+                        "exposures": exposures, "injuries": injuries,
+                        "false_safe_injuries": false_safe_injuries,
+                        "false_block_injuries": false_block_injuries,
+                        "post_block_injuries": post_block_injuries,
+                        "final_trust": trust, "rested_trials": rested}
+    return {"strategy": "cue_trust", "mean_safe_window": ms,
+            "false_cue_end": int(false_cue_end), "cue_noise_after": cn,
+            "cleared": False, "trials_to_clear": None,
+            "exposures": exposures, "injuries": injuries,
+            "false_safe_injuries": false_safe_injuries,
+            "false_block_injuries": false_block_injuries,
+            "post_block_injuries": post_block_injuries,
+            "final_trust": trust, "rested_trials": rested}
