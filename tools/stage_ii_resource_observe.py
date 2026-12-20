@@ -68,6 +68,25 @@ def main():
                                 "mtime": datetime.datetime.fromtimestamp((state / "dialogue_archive.jsonl").stat().st_mtime).isoformat(timespec="seconds")},
            "dialogue_archive_index": {"size_mib": round((state / "dialogue_archive_index.json").stat().st_size / 1024**2, 2),
                                       "mtime": datetime.datetime.fromtimestamp((state / "dialogue_archive_index.json").stat().st_mtime).isoformat(timespec="seconds")}}
+    p2ws = [p.get("working_set_gb", 0.0) for p in wanted
+            if "process_2_mind" in p.get("cmd", "") and p.get("working_set_gb", 0.0) > 0.1]
+    max_ws = max(p2ws) if p2ws else None
+    osfree = (osmem or {}).get("free_gb") if isinstance(osmem, dict) else None
+    health_ok = bool(out["p2_health"].get("ok")) and bool(out["p2_health"].get("modules_ok"))
+    reasons = []
+    if not health_ok:
+        reasons.append("p2_health_not_ok")
+    if max_ws is not None and max_ws >= 16.0:
+        reasons.append("p2_ws>=16GB")
+    if osfree is not None and osfree <= 4.0:
+        reasons.append("os_free<=4GB")
+    level = "critical" if reasons else "green"
+    if level != "critical":
+        if (max_ws is not None and max_ws >= 10.0) or (osfree is not None and osfree <= 8.0):
+            level = "warning"; reasons.append("p2_ws>=10GB_or_os_free<=8GB")
+    out["alert"] = {"level": level, "p2_ws_gb": max_ws, "os_free_gb": osfree,
+                    "health_ok": health_ok, "reasons": reasons,
+                    "thresholds": {"warning": "ws>=10GB or osfree<=8GB", "critical": "ws>=16GB or osfree<=4GB or health not ok"}}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(out, ensure_ascii=False, indent=2))
