@@ -1222,3 +1222,29 @@ def simulate_fear_extinction(exposures: int = 0, eta: float = 0.3,
                               "avoid": bool(fears[name] >= threshold)}
                        for name in points},
             "A_still_dangerous_note": "A injury is NOT removed; only exposure at near_A occurred"}
+
+
+def simulate_verified_exposure(eta: float = 0.3, sigma: float = 0.25,
+                               amplitude: float = 0.8, threshold: float = 0.4,
+                               safe_exposures_near_A: int = 0,
+                               safe_exposures_A: int = 0) -> dict:
+    """S2-25: evidence-gated extinction. Safe exposure at a context only
+    reduces fear at that context; it does not generalize to unverified places.
+    A remains feared unless A itself has directly observed safe outcomes.
+    Toy only; no words/LLM."""
+    import math
+    points = {"A": (0.0, 0.0), "near_A": (0.1, 0.0),
+              "middle": (0.5, 0.0), "B_safe": (1.0, 0.0)}
+    s2 = max(1e-12, sigma * sigma)
+    fears = {}
+    for name, x in points.items():
+        d2 = sum((a - b) ** 2 for a, b in zip(x, (0.0, 0.0)))
+        fears[name] = amplitude * math.exp(-d2 / (2.0 * s2))
+    fears["near_A"] *= (1.0 - float(eta)) ** int(safe_exposures_near_A)
+    fears["A"] *= (1.0 - float(eta)) ** int(safe_exposures_A)
+    return {"safe_exposures_near_A": int(safe_exposures_near_A),
+            "safe_exposures_A": int(safe_exposures_A),
+            "points": {name: {"fear": float(fears[name]),
+                              "avoid": bool(fears[name] >= threshold)}
+                       for name in points},
+            "note": "only directly safe-verified contexts are reduced; A injury memory stays"}

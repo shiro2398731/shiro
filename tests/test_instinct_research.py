@@ -20,6 +20,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     simulate_cue_fear,
     simulate_fear_generalization,
     simulate_fear_extinction,
+    simulate_verified_exposure,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -271,6 +272,16 @@ def test_narrow_exposure_kernel_spares_the_true_danger():
     print("narrow exposure kernel test passed")
 
 
+def test_evidence_gated_extinction_does_not_clear_unverified_A():
+    r = simulate_verified_exposure(safe_exposures_near_A=20, safe_exposures_A=0)
+    assert r["points"]["near_A"]["avoid"] is False
+    assert r["points"]["A"]["avoid"] is True
+    assert r["points"]["A"]["fear"] > 0.7
+    s = simulate_verified_exposure(safe_exposures_near_A=20, safe_exposures_A=5)
+    assert s["points"]["A"]["avoid"] is False
+    print("evidence-gated extinction test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -295,4 +306,5 @@ if __name__ == "__main__":
     test_fear_generalization_kernel_vs_exact()
     test_safe_exposure_extinguishes_near_fear_but_also_spills_to_A()
     test_narrow_exposure_kernel_spares_the_true_danger()
+    test_evidence_gated_extinction_does_not_clear_unverified_A()
     test_slow_trace_behavior_tradeoff()
