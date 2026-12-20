@@ -296,3 +296,131 @@ def run_sequential(tasks: dict[str, dict[str, list[tuple[Any, Any, int]]]],
         "forgetting": forgetting,
         "curve": curve,
     }
+
+
+def _adapter_logit(base: HashHead, delta: np.ndarray, delta_b: float, ids: list[int]) -> float:
+    z = base.predict(ids)
+    if ids:
+        z += float(delta[np.asarray(ids, dtype=np.intp)].sum())
+    return z + float(delta_b)
+
+
+def _eval_adapter(base: HashHead, delta: np.ndarray, delta_b: float,
+                  encoded: list[tuple[list[int], int]]) -> dict[str, float | int]:
+    correct = tp = tn = fp = fn = 0
+    for ids, y in encoded:
+        pred = 1 if _adapter_logit(base, delta, delta_b, ids) > 0 else 0
+        correct += int(pred == y)
+        tp += int(pred == 1 and y == 1)
+        tn += int(pred == 0 and y == 0)
+        fp += int(pred == 1 and y == 0)
+        fn += int(pred == 0 and y == 1)
+    n = len(encoded)
+    recalls = []
+    if tp + fn:
+        recalls.append(tp / (tp + fn))
+    if tn + fp:
+        recalls.append(tn / (tn + fp))
+    return {"n": n, "acc": correct / max(1, n),
+            "bal_acc": sum(recalls) / len(recalls) if recalls else 0.0,
+            "confusion": {"tp": tp, "tn": tn, "fp": fp, "fn": fn}}
+
+
+def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int]]]],
+                             order: list[str] | tuple[str, ...],
+                             total_budget: int,
+                             adapter_k: int = 512,
+                             epochs: int = 3,
+                             lr: float = 0.08,
+                             seed: int = 42) -> dict[str, Any]:
+    """Freeze a shared base learned on order[0]; each later task gets a sparse
+    top-k feature-slot residual adapter. Later adapters cannot overwrite old
+    ones because the base is frozen and adapters are task-specific.
+    Memory counts the serialized sparse adapter (k float32 weights + k uint32
+    indices + float32 bias), not the dense temporary training vector.
+    """
+    order = list(order)
+    if not order:
+        raise ValueError("empty order")
+    if total_budget < 1 or adapter_k < 0:
+        raise ValueError("bad budget/adapter_k")
+    dim = int(total_budget)
+    encoded = {name: {"train": encode_dataset(tasks[name]["train"], dim),
+                       "dev": encode_dataset(tasks[name]["dev"], dim)} for name in order}
+    base = HashHead(dim)
+    rng = random.Random(seed)
+    curve: list[dict[str, Any]] = []
+    seen: list[str] = []
+    # first task: shared base, no adapter
+    first = order[0]
+    seen.append(first)
+    for epoch in range(1, epochs + 1):
+        train_epoch(base, encoded[first]["train"], rng, lr)
+        ev = evaluate_head(base, encoded[first]["dev"])
+        curve.append({"after": first, "epoch": epoch,
+                      "acc": {first: float(ev["acc"])},
+                      "bal_acc": {first: float(ev["bal_acc"])}})
+    # each later task: sparse top-k residual adapter on the frozen base
+    adapters: dict[str, dict[str, Any]] = {}
+    for name in order[1:]:
+        seen.append(name)
+        counts = np.zeros(dim, dtype=np.float32)
+        for ids, _ in encoded[name]["train"]:
+            if ids:
+                np.add.at(counts, np.asarray(ids, dtype=np.intp), 1.0)
+        k = min(int(adapter_k), dim, int(np.count_nonzero(counts)))
+        selected = np.argsort(-counts, kind="stable")[:k]
+        mask = np.zeros(dim, dtype=bool)
+        mask[selected] = True
+        delta = np.zeros(dim, dtype=np.float32)
+        delta_b = np.float32(0.0)
+        for epoch in range(1, epochs + 1):
+            order_idx = list(range(len(encoded[name]["train"])))
+            rng.shuffle(order_idx)
+            for i in order_idx:
+                ids, y = encoded[name]["train"][i]
+                g = np.float32(_sigmoid(_adapter_logit(base, delta, delta_b, ids)) - int(y))
+                if ids:
+                    arr = np.asarray(ids, dtype=np.intp)
+                    arr = arr[mask[arr]]
+                    if len(arr) and g != 0.0:
+                        delta[arr] -= np.float32(lr) * g
+                delta_b -= np.float32(lr) * g
+            accs: dict[str, float] = {}
+            baccs: dict[str, float] = {}
+            for t in seen:
+                if t == first:
+                    ev = evaluate_head(base, encoded[t]["dev"])
+                elif t == name:
+                    ev = _eval_adapter(base, delta, delta_b, encoded[t]["dev"])
+                else:
+                    ad = adapters[t]
+                    ev = _eval_adapter(base, ad["delta"], ad["delta_b"], encoded[t]["dev"])
+                accs[t] = float(ev["acc"]); baccs[t] = float(ev["bal_acc"])
+            curve.append({"after": name, "epoch": epoch, "acc": accs, "bal_acc": baccs})
+        adapters[name] = {"delta": delta, "delta_b": delta_b,
+                          "selected": selected, "k": k, "mask": mask}
+    final: dict[str, dict[str, Any]] = {}
+    for name in order:
+        if name == first:
+            final[name] = evaluate_head(base, encoded[name]["dev"])
+        else:
+            ad = adapters[name]
+            final[name] = _eval_adapter(base, ad["delta"], ad["delta_b"], encoded[name]["dev"])
+    forgetting = {name: {"acc_drop": 0.0, "bal_acc_drop": 0.0, "acc_final": final[name]["acc"]}
+                  for name in order}
+    # k weights(float32)+k indices(uint32)+bias(float32) per adapter
+    adapter_bytes = sum(int(4 * ad["k"] + 4 * ad["k"] + 4) for ad in adapters.values())
+    return {
+        "mode": "shared_base_adapters",
+        "total_budget_slots": dim,
+        "per_head_dim": dim,
+        "adapter_k": int(adapter_k),
+        "adapter_bytes": adapter_bytes,
+        "memory_bytes": base.nbytes() + adapter_bytes,
+        "total_memory_bytes": base.nbytes() + adapter_bytes,
+        "epochs": epochs, "lr": lr, "seed": seed, "order": order,
+        "counts": {name: {"train": len(tasks[name]["train"]), "dev": len(tasks[name]["dev"])} for name in order},
+        "final": final, "forgetting": forgetting, "curve": curve,
+        "adapters": {name: {"k": ad["k"]} for name, ad in adapters.items()},
+    }

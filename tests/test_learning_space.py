@@ -10,7 +10,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from src.L5_cognition.learning_space import (  # noqa: E402
-    HashHead, evaluate_head, feature_ids, run_sequential,
+    HashHead, evaluate_head, feature_ids, run_sequential, run_shared_base_adapters,
 )
 
 
@@ -85,10 +85,25 @@ def test_fixed_update_replay_and_protection_accounting():
           fr["protection_bytes"], l2["protection_bytes"])
 
 
+def test_shared_base_adapters_memory_and_zero_forgetting():
+    A = [("红色", "", 1), ("蓝色", "", 1), ("绿色", "", 0), ("黄色", "", 0)] * 5
+    B = [("夏天", "", 1), ("春天", "", 1), ("冬天", "", 0), ("秋天", "", 0)] * 5
+    tasks = {"A": {"train": A, "dev": A}, "B": {"train": B, "dev": B}}
+    r = run_shared_base_adapters(tasks, ["A", "B"], 600, adapter_k=10, epochs=2, lr=0.1)
+    assert r["mode"] == "shared_base_adapters"
+    assert r["adapter_bytes"] > 0 and r["total_memory_bytes"] == r["memory_bytes"]
+    assert r["forgetting"]["A"]["acc_drop"] == 0.0
+    assert r["forgetting"]["B"]["acc_drop"] == 0.0
+    assert r["final"]["A"]["acc"] == 1.0 and r["final"]["B"]["acc"] == 1.0
+    assert len(r["curve"]) == 4 and r["curve"][-1]["after"] == "B"
+    print("       shared-base adapter accounting", r["memory_bytes"], r["adapter_bytes"])
+
+
 if __name__ == "__main__":
     test_feature_ids_deterministic_and_bounded()
     test_head_learns_separable_small_task()
     test_dedicated_old_task_has_zero_drop_and_memory_equal_budget()
     test_replay_buffer_accounting_and_extra_updates()
     test_fixed_update_replay_and_protection_accounting()
-    print("\n5/5 passed")
+    test_shared_base_adapters_memory_and_zero_forgetting()
+    print("\n6/6 passed")
