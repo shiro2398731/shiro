@@ -99,3 +99,25 @@ def combined_repeat_score(text: str, recent_texts=None) -> dict:
             "cross_turn_flagged": bool(cross["flagged"]),
             "internal_score": internal["score"], "internal_reasons": internal["reasons"],
             "cross_turn": cross}
+
+
+def should_hold_reply(text: str, recent_texts=None) -> dict:
+    """Candidate-only output gate (NOT wired into DialogueMemory.spoke/P2).
+    Combines existing long-repetition guard (read-only import) with short-loop
+    and cross-turn candidates. Returns hold + all component flags for audit."""
+    from .framework.dialogue import is_repetitive_text
+    legacy = bool(is_repetitive_text(text))
+    comb = combined_repeat_score(text, recent_texts or [])
+    hold = bool(legacy or comb["flagged"])
+    reasons = []
+    if legacy:
+        reasons.append("legacy_long_repetition")
+    if comb["internal_flagged"]:
+        reasons.extend(comb["internal_reasons"] or ["internal_short_loop"])
+    if comb["cross_turn_flagged"]:
+        reasons.append("cross_turn_repeat")
+    return {"hold": hold, "candidate_only": True, "legacy_long": legacy,
+            "internal_flagged": comb["internal_flagged"],
+            "cross_turn_flagged": comb["cross_turn_flagged"],
+            "reasons": sorted(set(reasons)), "internal_score": comb["internal_score"],
+            "cross_turn": comb["cross_turn"]}

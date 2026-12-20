@@ -8,7 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.short_loop_research import (  # noqa: E402
     combined_repeat_score, cross_turn_repeat_score, is_short_fragment_loop,
-    normalize_reply, segment_stats, short_fragment_loop_score,
+    normalize_reply, segment_stats, short_fragment_loop_score, should_hold_reply,
 )
 from src.L5_cognition.framework.dialogue import is_repetitive_text  # noqa: E402
 
@@ -78,8 +78,27 @@ def test_cross_turn_repeat_candidate():
     print("cross-turn repeat candidate test passed")
 
 
+def test_candidate_output_gate_combines_three_channels():
+    # short internal loop that legacy guard misses
+    g1 = should_hold_reply("妈妈 / 妈在 / 妈抱 / 妈在 / 妈妈 / 妈在 / 你感")
+    assert g1["hold"] is True and g1["legacy_long"] is False
+    assert "many_repeated_segments" in g1["reasons"]
+    # cross-turn repeat
+    g2 = should_hold_reply("妈妈在吗", ["妈妈在吗"] * 3)
+    assert g2["hold"] is True and g2["cross_turn_flagged"] is True
+    assert "cross_turn_repeat" in g2["reasons"]
+    # legacy long repetition
+    g3 = should_hold_reply("妈妈妈妈" * 30, [])
+    assert g3["hold"] is True and g3["legacy_long"] is True
+    # normal / short polite repeated not held
+    assert should_hold_reply("妈妈，今天有点累，但我在。", ["今天有点累", "记得喝水"])["hold"] is False
+    assert should_hold_reply("晚安", ["晚安"] * 5)["hold"] is False
+    print("candidate output gate test passed")
+
+
 if __name__ == "__main__":
     test_positive_short_fragment_loops()
     test_negative_normal_sentences()
     test_score_structure_and_long_guard_gap()
     test_cross_turn_repeat_candidate()
+    test_candidate_output_gate_combines_three_channels()
