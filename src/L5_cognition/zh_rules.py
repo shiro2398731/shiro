@@ -917,3 +917,22 @@ STRUCTURAL_PARTICLES = ("的", "地", "得")
 def structural_particles(text: str) -> list[str]:
     t = str(text)
     return [w for w in STRUCTURAL_PARTICLES if w in t]
+
+
+CONJUNCTION_GROUPS = {
+    "coordinate": ("和", "与", "及", "以及", "并且"),
+    "alternative": ("或者", "还是", "要么", "或"),
+    "contrast": ("但是", "可是", "然而", "不过"),
+    "causal": ("因为", "所以", "因此", "由于"),
+    "conditional": ("如果", "只要", "只有", "假如"),
+    "additive": ("不但", "而且", "甚至"),
+}
+
+
+def conjunction_groups(text: str) -> list[str]:
+    t = str(text)
+    out = []
+    for kind, words in CONJUNCTION_GROUPS.items():
+        if any(w in t for w in words):
+            out.append(kind)
+    return out

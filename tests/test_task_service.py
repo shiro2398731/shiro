@@ -108,6 +108,8 @@ def test_service():
     assert r["ok"] and r["roles"]["agent"] == "小明" and r["roles"]["patient"] == "书"
     r = predict("zh_syntax_marker_rules", "我把书放在桌上。")
     assert r["ok"] and r["construction"] == "ba_construction"
+    r = predict("zh_conjunction_rules", "如果下雨就不去。")
+    assert r["ok"] and r["categories"] == ["conditional"]
     r = predict("zh_discourse_marker_rules", "因为下雨，所以他没来。")
     assert r["ok"] and r["relation"] == "cause"
     r = predict("zh_sequence_sort_rules", "最后总结|首先计划|然后执行")
