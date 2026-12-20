@@ -354,6 +354,13 @@ def test_cooldown_window_matching_short_cooldown_recovers_more_in_short_windows(
     print("cooldown-window matching test passed")
 
 
+def test_bounded_adaptive_cooldown_beats_unbounded_in_short_windows():
+    bounded = [simulate_random_safety_windows("adaptive", 10, max_cooldown=8, seed=s) for s in range(30)]
+    unbounded = [simulate_random_safety_windows("adaptive", 10, max_cooldown=60, seed=s) for s in range(30)]
+    assert sum(r["cleared"] for r in bounded) > sum(r["cleared"] for r in unbounded)
+    print("bounded adaptive cooldown test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -386,4 +393,5 @@ if __name__ == "__main__":
     test_short_safe_windows_block_adaptive_recovery_more_than_force()
     test_random_safety_window_recovery_and_force_advantage()
     test_cooldown_window_matching_short_cooldown_recovers_more_in_short_windows()
+    test_bounded_adaptive_cooldown_beats_unbounded_in_short_windows()
     test_slow_trace_behavior_tradeoff()
