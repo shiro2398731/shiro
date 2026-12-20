@@ -32,6 +32,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     simulate_cue_modulated_cooldown_random_windows,
     simulate_cue_verified_cooldown_random_windows,
     simulate_cue_adaptive_confirmation_random_windows,
+    simulate_persistent_false_cue_random_windows,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -426,6 +427,14 @@ def test_adaptive_confirmation_balances_speed_and_noise_safety():
     print("adaptive confirmation test passed")
 
 
+def test_persistent_false_cue_still_hurts_even_with_adaptive_confirmation():
+    a = simulate_persistent_false_cue_random_windows(20, k_mode="adaptive", seed=0)
+    f1 = simulate_persistent_false_cue_random_windows(20, k_mode="fixed", fixed_k=1, seed=0)
+    assert a["false_block_injuries"] > 10
+    assert f1["false_block_injuries"] >= a["false_block_injuries"]
+    print("persistent false cue test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -465,4 +474,5 @@ if __name__ == "__main__":
     test_cue_modulated_behavior_uses_cue_directly()
     test_cue_confirmation_reduces_false_safe_injuries()
     test_adaptive_confirmation_balances_speed_and_noise_safety()
+    test_persistent_false_cue_still_hurts_even_with_adaptive_confirmation()
     test_slow_trace_behavior_tradeoff()
