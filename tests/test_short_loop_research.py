@@ -7,7 +7,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.short_loop_research import (  # noqa: E402
-    is_short_fragment_loop, segment_stats, short_fragment_loop_score,
+    combined_repeat_score, cross_turn_repeat_score, is_short_fragment_loop,
+    normalize_reply, segment_stats, short_fragment_loop_score,
 )
 from src.L5_cognition.framework.dialogue import is_repetitive_text  # noqa: E402
 
@@ -57,7 +58,28 @@ def test_score_structure_and_long_guard_gap():
     print("short loop structure/gap test passed")
 
 
+def test_cross_turn_repeat_candidate():
+    hist = ["妈妈在吗"] * 3
+    s = cross_turn_repeat_score("妈妈在吗", hist)
+    assert s["flagged"] is True and s["count_with_candidate"] == 4
+    # punctuation/spacing normalized
+    assert normalize_reply("妈妈在吗？") == "妈妈在吗"
+    assert cross_turn_repeat_score("妈妈在吗？", hist)["flagged"] is True
+    # varied conversation should not flag
+    varied = ["今天有点累", "我看了视频", "晚上吃什么", "先休息一下", "好的", "记得喝水"]
+    assert cross_turn_repeat_score("妈妈在吗", varied)["flagged"] is False
+    # very short polite replies are excluded by min_len=4
+    assert cross_turn_repeat_score("晚安", ["晚安"] * 5)["flagged"] is False
+    assert cross_turn_repeat_score("好", ["好"] * 10)["flagged"] is False
+    # combined catches both channels
+    assert combined_repeat_score("今天 / 今天 / 今天")["flagged"] is True
+    assert combined_repeat_score("妈妈在吗", hist)["cross_turn_flagged"] is True
+    assert combined_repeat_score("妈妈，今天有点累，但我在。", varied)["flagged"] is False
+    print("cross-turn repeat candidate test passed")
+
+
 if __name__ == "__main__":
     test_positive_short_fragment_loops()
     test_negative_normal_sentences()
     test_score_structure_and_long_guard_gap()
+    test_cross_turn_repeat_candidate()

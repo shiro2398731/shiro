@@ -65,3 +65,37 @@ def short_fragment_loop_score(text: str) -> dict:
 
 def is_short_fragment_loop(text: str) -> bool:
     return bool(short_fragment_loop_score(text)["flagged"])
+
+
+_NORM_RE = re.compile(r"[\s/／|、,，;；。.!！?？~～…·\"'“”‘’]+")
+
+
+def normalize_reply(text: str) -> str:
+    return _NORM_RE.sub("", str(text or "").strip()).lower()
+
+
+def cross_turn_repeat_score(text: str, recent_texts, window: int = 10,
+                            min_repeats: int = 4, min_len: int = 4) -> dict:
+    """Candidate-only cross-turn repetition check. Counts how many of the last
+    `window` prior texts normalize equal to the candidate (including the new
+    candidate as one occurrence). Flags only if normalized length >= min_len,
+    repeats >= min_repeats and ratio >= .4. Toy/research; not wired live."""
+    norm = normalize_reply(text)
+    hist = list(recent_texts)[-max(1, int(window)):]
+    same = sum(1 for h in hist if normalize_reply(h) == norm) if norm else 0
+    count = same + 1
+    ratio = count / float(len(hist) + 1) if hist else 0.0
+    flagged = bool(norm) and len(norm) >= int(min_len) and count >= int(min_repeats) and ratio >= 0.4
+    return {"flagged": flagged, "normalized": norm, "normalized_len": len(norm),
+            "same_in_recent": same, "count_with_candidate": count,
+            "window_used": len(hist), "ratio": ratio}
+
+
+def combined_repeat_score(text: str, recent_texts=None) -> dict:
+    internal = short_fragment_loop_score(text)
+    cross = cross_turn_repeat_score(text, recent_texts or [])
+    return {"flagged": bool(internal["flagged"] or cross["flagged"]),
+            "internal_flagged": bool(internal["flagged"]),
+            "cross_turn_flagged": bool(cross["flagged"]),
+            "internal_score": internal["score"], "internal_reasons": internal["reasons"],
+            "cross_turn": cross}
