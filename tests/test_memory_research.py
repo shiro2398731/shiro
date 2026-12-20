@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT))
 from src.L5_cognition.terrain import Attractor, StateSpace  # noqa: E402
 from src.L5_cognition.memory_research import (  # noqa: E402
     compact_region_record, complete_region_record, fold_to_capacity_curve,
-    forgetting_scores, retention_summary, select_diverse_members,
+    fold_to_capacity_tiered, forgetting_scores, retention_summary, select_diverse_members,
 )
 from src.common.external_memory import ExternalMemory  # noqa: E402
 
@@ -124,12 +124,26 @@ def test_compact_region_record_caps_members_and_keeps_peak():
     print("       compact record: peak kept, members capped to 2 diverse")
 
 
+def test_tiered_protection_keeps_top_surprise_tier_at_extreme_budget():
+    before = [{"uid": i + 1, "_peak_surprise": 10.0 if i < 5 else 0.1,
+               "dt": 900 if i < 5 else 100 + 25 * i, "assigned": 6} for i in range(20)]
+    ss, _ = _space()
+    removed = fold_to_capacity_tiered(ss, lambda: 1000 * len(ss.attractors()),
+                                      budget_bytes=5_000, protected_fraction=0.25)
+    summary = retention_summary(before, ss)
+    assert len(ss.attractors()) <= 5 and len(ss.attractors()) >= 1
+    assert summary["high_retention"] == 1.0, summary
+    assert removed == 20 - len(ss.attractors())
+    print("       tiered 25% protection keeps all 5/5 high-surprise at 25% budget")
+
+
 if __name__ == "__main__":
     for fn in (test_curve_score_protects_old_high_surprise,
                test_capacity_curve_keeps_high_surprise_where_recency_folds_them,
                test_curve_policy_leaves_one_region_on_absurd_budget,
                test_forgetting_scores_len_and_finite,
                test_complete_region_record_keeps_peak_and_members_roundtrip,
-               test_compact_region_record_caps_members_and_keeps_peak):
+               test_compact_region_record_caps_members_and_keeps_peak,
+               test_tiered_protection_keeps_top_surprise_tier_at_extreme_budget):
         fn()
-    print("\n6/6 passed")
+    print("\n7/7 passed")

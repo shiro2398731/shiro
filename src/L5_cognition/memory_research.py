@@ -129,6 +129,39 @@ def fold_to_capacity_curve(space: Any, measure, budget_bytes: int) -> int:
     return removed
 
 
+def fold_to_capacity_tiered(space: Any, measure, budget_bytes: int,
+                            protected_fraction: float = 0.10) -> int:
+    """Candidate capacity fold with a hard protected tier: the top
+    protected_fraction of regions by peak surprise are folded only if budget
+    cannot fit them (then falling back to forgetting_curve order inside the
+    protected tier). Same capacity/minimum-one/batching/external-memory rules.
+    """
+    if not (0.0 <= protected_fraction <= 1.0):
+        raise ValueError("protected_fraction must be in [0,1]")
+    protected_uids = set()
+    if space._attractors and protected_fraction > 0:
+        k = max(1, int(round(len(space._attractors) * protected_fraction)))
+        ranked = sorted(space._attractors,
+                        key=lambda a: (-float(getattr(a, "_peak_surprise", 0.0)),
+                                       int(getattr(a, "uid", 0))))
+        protected_uids = {int(getattr(a, "uid", 0)) for a in ranked[:k]}
+    removed = 0
+    while len(space._attractors) > 1 and float(measure()) > float(budget_bytes):
+        batch = max(1, len(space._attractors) // FOLD_BATCH_DIVISOR)
+        scores = forgetting_scores(space)
+        # Prefer folding unprotected regions; fall back to protected only when
+        # no unprotected region remains.
+        cand = [i for i, a in enumerate(space._attractors)
+                if int(getattr(a, "uid", 0)) not in protected_uids]
+        if not cand:
+            cand = list(range(len(space._attractors)))
+        ids = sorted(cand, key=lambda i: (-scores[i], i))[:batch]
+        removed += space.apply_fold(ids)
+        if space.journal is not None:
+            space.journal.append_fold(ids)
+    return removed
+
+
 def retention_summary(before: list[dict[str, Any]], space: Any) -> dict[str, float | int]:
     """Summarize who stayed after a fold. `before` is a list of dicts with uid,
     _peak_surprise, dt, assigned for each synthetic region."""
