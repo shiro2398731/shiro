@@ -245,6 +245,10 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         from src.L5_cognition.zh_rules import tallest_from_chain
         r = tallest_from_chain(text)
         return {"ok": r is not None, "task": task_id, "tallest": r}
+    if task_id == "zh_response_type_rules":
+        from src.L5_cognition.zh_rules import response_type
+        r = response_type(text)
+        return {"ok": r is not None, "task": task_id, "response": r}
     if task_id == "zh_politeness_marker_rules":
         from src.L5_cognition.zh_rules import politeness_marker
         r = politeness_marker(text)

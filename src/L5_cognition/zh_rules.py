@@ -854,3 +854,18 @@ def ba_bei_transform(text: str) -> str | None:
 def sort_cn_numbers(text: str) -> list[str]:
     parts = [x.strip() for x in re.split(r"[、,，|\s]+", str(text)) if x.strip()]
     return sorted(parts, key=lambda x: cn_to_int(x))
+
+
+RESPONSE_MARKERS = {
+    "accept": ("好的", "可以", "行", "没问题", "同意", "当然"),
+    "refuse": ("不行", "不可以", "不同意", "拒绝", "不能"),
+    "uncertain": ("不知道", "也许", "不一定", "可能", "不确定"),
+}
+
+
+def response_type(text: str) -> str | None:
+    t = str(text)
+    for kind in ("refuse", "uncertain", "accept"):
+        if any(w in t for w in RESPONSE_MARKERS[kind]):
+            return kind
+    return None
