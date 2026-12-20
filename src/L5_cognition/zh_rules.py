@@ -979,3 +979,11 @@ NOUNS = set(MEASURE_WORDS) | {"老师", "学生", "医生", "妈妈", "爸爸", 
 def nouns_in(text: str) -> list[str]:
     key = str(text)
     return [w for w in sorted(NOUNS, key=len, reverse=True) if w in key]
+
+
+VERBS = set(SVO_VERBS) | {"走", "跑", "喝", "听", "说", "学习", "工作", "睡觉", "休息", "来", "去", "卖", "关", "想", "知道", "喜欢", "爱", "害怕", "帮助", "开始", "结束", "成为", "有", "是", "在", "发生", "变化"}
+
+
+def verbs_in(text: str) -> list[str]:
+    key = str(text)
+    return [w for w in sorted(VERBS, key=len, reverse=True) if w in key]

@@ -76,6 +76,8 @@ def test_service():
     assert r["ok"] and r["normalized"] == "ABC 123"
     r = predict("zh_interjection_onomatopoeia_rules", "雨哗哗地下。")
     assert r["ok"] and r["categories"] == ["onomatopoeia"]
+    r = predict("zh_verb_rules", "他喜欢读书。")
+    assert r["ok"] and "喜欢" in r["verbs"]
     r = predict("zh_noun_rules", "这里有老师。")
     assert r["ok"] and "老师" in r["nouns"]
     r = predict("zh_adverb_rules", "他已经来了。")
