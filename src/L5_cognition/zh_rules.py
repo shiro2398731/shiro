@@ -944,3 +944,15 @@ ADVERBS = ("已经", "曾经", "正在", "将要", "马上", "立刻", "渐渐",
 def adverbs_in(text: str) -> list[str]:
     key = str(text)
     return [w for w in sorted(ADVERBS, key=len, reverse=True) if w in key]
+
+
+INTERJECTIONS = ("哎呀", "哎哟", "天哪", "啊", "唉", "哎", "哦", "嗯", "咦", "哇")
+ONOMATOPOEIA = ("噼里啪啦", "哗哗", "汪汪", "呼呼", "叮咚", "隆隆", "沙沙", "喵喵", "哞哞", "咯咯", "嘀嘀", "轰隆")
+
+
+def interjection_onomatopoeia(text: str) -> list[str]:
+    t = str(text)
+    out = []
+    if any(w in t for w in INTERJECTIONS): out.append("interjection")
+    if any(w in t for w in ONOMATOPOEIA): out.append("onomatopoeia")
+    return out

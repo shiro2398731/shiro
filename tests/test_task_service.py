@@ -74,6 +74,8 @@ def test_service():
     assert r["ok"] and r["punctuation"] == ["逗号", "感叹号"]
     r = predict("zh_text_normalization_rules", "　ＡＢＣ　１２３　")
     assert r["ok"] and r["normalized"] == "ABC 123"
+    r = predict("zh_interjection_onomatopoeia_rules", "雨哗哗地下。")
+    assert r["ok"] and r["categories"] == ["onomatopoeia"]
     r = predict("zh_adverb_rules", "他已经来了。")
     assert r["ok"] and r["adverbs"] == ["已经"]
     r = predict("zh_structural_particle_rules", "跑得很快")

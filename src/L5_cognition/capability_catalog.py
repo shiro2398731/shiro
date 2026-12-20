@@ -343,6 +343,10 @@ CATALOG = [
      "frozen": "100句含副词", "source": "内部词表", "head": "时间/程度/频率副词词表识别",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/adverb_coverage.py"},
+    {"id": "zh_interjection_onomatopoeia_rules", "family": "function_word_lexicon", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句叹词/拟声词", "source": "内部词表", "head": "叹词/拟声词表层词表",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/interjection_coverage.py"},
 ]
 
 
