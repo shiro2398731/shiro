@@ -196,6 +196,54 @@ def fold_to_capacity_tiered_score(space: Any, measure, budget_bytes: int,
     return removed
 
 
+def fold_to_capacity_tiered_quota(space: Any, measure, budget_bytes: int,
+                                  protected_fraction: float = 0.25,
+                                  quotas: list[tuple[float, Callable[[Any], float]]] | None = None
+                                  ) -> int:
+    """Hybrid tiered fold: split protected-tier seats among quota groups (share,
+    score_fn), then fill any remaining seats by current peak. Default quotas:
+    half historical cumulative importance, half current peak."""
+    if not (0.0 <= protected_fraction <= 1.0):
+        raise ValueError("protected_fraction must be in [0,1]")
+    peak_fn = lambda a: float(getattr(a, "_peak_surprise", 0.0))
+    hist_fn = lambda a: float(getattr(a, "_peak_surprise", 0.0)) * max(1, int(getattr(a, "_assigned", 0)))
+    if quotas is None:
+        quotas = [(0.5, hist_fn), (0.5, peak_fn)]
+    n = len(space._attractors)
+    protected_uids: set[int] = set()
+    if n and protected_fraction > 0:
+        k = max(1, int(round(n * protected_fraction)))
+        for share, fn in quotas:
+            kk = max(0, int(round(k * float(share))))
+            ranked = sorted(space._attractors,
+                            key=lambda a: (-float(fn(a)), int(getattr(a, "uid", 0))))
+            for a in ranked:
+                if len(protected_uids) >= k or kk <= 0:
+                    break
+                uid = int(getattr(a, "uid", 0))
+                if uid not in protected_uids:
+                    protected_uids.add(uid); kk -= 1
+        # fill remaining seats by current peak
+        if len(protected_uids) < k:
+            for a in sorted(space._attractors, key=lambda a: (-peak_fn(a), int(getattr(a, "uid", 0)))):
+                if len(protected_uids) >= k:
+                    break
+                protected_uids.add(int(getattr(a, "uid", 0)))
+    removed = 0
+    while len(space._attractors) > 1 and float(measure()) > float(budget_bytes):
+        batch = max(1, len(space._attractors) // FOLD_BATCH_DIVISOR)
+        scores = forgetting_scores(space)
+        cand = [i for i, a in enumerate(space._attractors)
+                if int(getattr(a, "uid", 0)) not in protected_uids]
+        if not cand:
+            cand = list(range(len(space._attractors)))
+        ids = sorted(cand, key=lambda i: (-scores[i], i))[:batch]
+        removed += space.apply_fold(ids)
+        if space.journal is not None:
+            space.journal.append_fold(ids)
+    return removed
+
+
 def enforce_members_recency(space: Any, max_total_members: int) -> int:
     """Research mirror of current StateSpace._enforce_total_members:
     clear members from least-recently-seen regions (can empty them)."""

@@ -16,7 +16,7 @@ from src.L5_cognition.terrain import Attractor, StateSpace  # noqa: E402
 from src.L5_cognition.memory_research import (  # noqa: E402
     compact_region_record, complete_region_record, fold_to_capacity_curve,
     enforce_members_protected_floor, enforce_members_protected_tier, enforce_members_recency,
-    fold_to_capacity_tiered, fold_to_capacity_tiered_score,
+    fold_to_capacity_tiered, fold_to_capacity_tiered_quota, fold_to_capacity_tiered_score,
     forgetting_scores, retention_summary, select_diverse_members,
 )
 from src.common.external_memory import ExternalMemory  # noqa: E402
@@ -201,6 +201,27 @@ def test_tiered_score_protects_by_cumulative_importance():
     print("       score-tiered protection keeps 5/5 high-by-assigned at 25% budget")
 
 
+def test_tiered_quota_hybrid_seats_history_and_current():
+    ss, _ = _space()
+    for i, a in enumerate(ss.attractors()):
+        if i < 5:
+            a._peak_surprise = 9.0; a._assigned = 100          # historical highs
+        elif i >= 15:
+            a._peak_surprise = 12.0; a._assigned = 1            # current highs
+        else:
+            a._peak_surprise = 0.1; a._assigned = 1
+    fold_to_capacity_tiered_quota(
+        ss, lambda: 1000 * len(ss.attractors()), budget_bytes=5_000,
+        protected_fraction=0.25,
+        quotas=[(0.5, lambda a: a._peak_surprise * max(1, a._assigned)),
+                (0.5, lambda a: a._peak_surprise)])
+    kept = [a for a in ss.attractors()]
+    old_kept = sum(1 for a in kept if a._assigned == 100)
+    new_kept = sum(1 for a in kept if a._peak_surprise == 12.0)
+    assert old_kept >= 2 and new_kept >= 3 and len(kept) == 5, (old_kept, new_kept, len(kept))
+    print("       hybrid quota seats: old historical", old_kept, "+ new current", new_kept)
+
+
 if __name__ == "__main__":
     for fn in (test_curve_score_protects_old_high_surprise,
                test_capacity_curve_keeps_high_surprise_where_recency_folds_them,
@@ -211,6 +232,7 @@ if __name__ == "__main__":
                test_tiered_protection_keeps_top_surprise_tier_at_extreme_budget,
                test_member_cleanup_protects_high_surprise_members,
                test_member_floor_keeps_two_for_high_and_spares_ordinary,
-               test_tiered_score_protects_by_cumulative_importance):
+               test_tiered_score_protects_by_cumulative_importance,
+               test_tiered_quota_hybrid_seats_history_and_current):
         fn()
-    print("\n10/10 passed")
+    print("\n11/11 passed")
