@@ -135,7 +135,8 @@ def run_sequential(tasks: dict[str, dict[str, list[tuple[Any, Any, int]]]],
                    replay_ratio: float = 0.0,
                    fixed_update: bool = False,
                    protect_mode: str = "none",
-                   protect_lambda: float = 1.0) -> dict[str, Any]:
+                   protect_lambda: float = 1.0,
+                   task_lr_decay: float = 1.0) -> dict[str, Any]:
     """Train tasks in order and record after-every-epoch accuracies.
 
     total_budget is the total number of float32 weight slots for the whole
@@ -153,6 +154,8 @@ def run_sequential(tasks: dict[str, dict[str, list[tuple[Any, Any, int]]]],
         raise ValueError("replay_ratio must be >= 0")
     if protect_mode not in ("none", "freeze", "l2"):
         raise ValueError("protect_mode must be none, freeze or l2")
+    if task_lr_decay <= 0:
+        raise ValueError("task_lr_decay must be > 0")
     order = list(order)
     for name in order:
         if name not in tasks:
@@ -188,7 +191,7 @@ def run_sequential(tasks: dict[str, dict[str, list[tuple[Any, Any, int]]]],
     curve: list[dict[str, Any]] = []
     replay_raw: dict[str, list[tuple[Any, Any, int]]] = {}
     total_updates = 0
-    for name in order:
+    for task_index, name in enumerate(order):
         if use_replay:
             m = int(round(replay_ratio * len(tasks[name]["train"])))
             for old in seen:
@@ -218,7 +221,8 @@ def run_sequential(tasks: dict[str, dict[str, list[tuple[Any, Any, int]]]],
                 else:
                     epoch_data = epoch_data + replay_encoded
             total_updates += len(epoch_data)
-            train_epoch(active, epoch_data, rng, lr, protected=protected,
+            cur_lr = lr * (task_lr_decay ** task_index)
+            train_epoch(active, epoch_data, rng, cur_lr, protected=protected,
                         anchor=anchor, importance=importance, protect_lambda=protect_lambda)
             accs: dict[str, float] = {}
             baccs: dict[str, float] = {}
@@ -284,6 +288,7 @@ def run_sequential(tasks: dict[str, dict[str, list[tuple[Any, Any, int]]]],
         "fixed_update": bool(fixed_update),
         "protect_mode": protect_mode,
         "protect_lambda": float(protect_lambda) if protect_mode == "l2" else 0.0,
+        "task_lr_decay": float(task_lr_decay),
         "protection_bytes": protection_bytes,
         "total_memory_bytes": head_bytes + replay_buffer_bytes + protection_bytes,
         "total_updates": total_updates,
