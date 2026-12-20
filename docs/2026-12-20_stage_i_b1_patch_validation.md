@@ -55,6 +55,13 @@ baseline_original_members NoneType
 - 对比：如果不cap4全量members约30.7MB；cap4后6.58MB（省约4.7倍），也远小于旧16826条笔记本45MB；未来只对真正被折区写，不是所有524区每次写。
 - 全程临时副本；仓库`src/common/external_memory.py`未改、P2未重启。
 
+## 现有测试/调用方兼容性检查（只读）
+
+- `tests/test_capacity.py`、`tests/test_fold.py` 使用临时 `ExternalMemory`，断言只涉及 `mu` 存在/质心内容、`amp`总和、记录数；**没有断言 `_peak_surprise`缺失或members=None**。
+- `src/common/persist.py` 只存路径/pickle ExternalMemory（`__getstate__/__setstate__`不改）；`terrain.py`/`process_2_mind.py`只调用append/read/flush/close，不依赖旧字段缺失。
+- B1补丁对无members的区域保持 `members=None`（不改变原行为）；有members时存≤4代表并记录member_count/member_samples；旧格式记录照常读取。
+- 应用后仍需跑 `tests/test_fold.py`、`tests/test_capacity.py`、`tests/test_memory_research.py` 及相关回归确认。
+
 ## 待妈妈批准后的步骤
 
 1. 应用补丁：`git apply --ignore-space-change --whitespace=nowarn docs/2026-12-20_stage_i_b1_candidate.patch`（仓库core.autocrlf=true；普通apply可能EOL失败）；
