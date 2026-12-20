@@ -909,3 +909,78 @@ def simulate_conflict_probe(strategy: str = "probe", env_truth: float = 0.8,
             "mean_energy": statistics.mean(energies) if energies else None,
             "min_energy": min(energies) if energies else None,
             "mean_tension": statistics.mean(tensions) if tensions else None}
+
+
+def simulate_risky_probe(strategy: str = "risk_aware", env_truth: float = -0.8,
+                         injury_prob: float = 0.5, seed: int = 0, steps: int = 120,
+                         max_probes: int = 8) -> dict:
+    """S2-19: probing a possibly dangerous environment can hurt. naive_probe
+    keeps probing (up to max) even when hurt/evidence bad; risk_aware_probe
+    stops probing if energy is low, after an injury, or after repeated bad
+    evidence, and rests/avoids. Toy only; no words/LLM."""
+    import random
+    rng = random.Random(seed)
+    p_inj = max(0.0, min(1.0, float(injury_prob)))
+    env = -0.4
+    state = BodyState(energy=0.8, tension=0.2, tension_history=[0.2] * 8,
+                      growth=GrowthNeed(level=0.2))
+    options = make_stochastic_options()
+    probes = 0; injuries = 0; novelty = 0; avoid = 0; freeze = 0
+    stopped_after_injury = False
+    energies = []; tensions = []; envs = []
+    for _ in range(int(steps)):
+        decision = decide_under_safety_conflict([1.0, env])
+        if decision == "explore":
+            opt = choose_option(state, options, growth_threshold=0.2)
+            if opt.key == "A":
+                de = rng.uniform(0.06, 0.16); dt = rng.uniform(-0.08, -0.02)
+            else:
+                de = rng.uniform(-0.20, -0.03); dt = rng.uniform(0.08, 0.25); novelty += 1
+            state.energy = min(1.0, max(0.0, state.energy + de))
+            state.tension = max(0.0, state.tension + dt)
+            state.growth.update(state.energy, 0.05, new_region=(opt.key == "B"),
+                                safe_margin=0.05, attempted_leave=False)
+        elif decision == "avoid":
+            avoid += 1
+            state.energy = min(1.0, state.energy + 0.11); state.tension = max(0.0, state.tension - 0.05)
+        else:  # hesitate
+            can_probe = probes < int(max_probes)
+            if strategy == "freeze":
+                can_probe = False
+            elif strategy == "risk_aware":
+                if state.energy <= 0.35 or stopped_after_injury:
+                    can_probe = False
+                if probes >= 3 and env < -0.2:
+                    can_probe = False
+            if can_probe:
+                probes += 1
+                state.energy = max(0.0, state.energy - 0.02)
+                state.tension += 0.02
+                if rng.random() < p_inj:
+                    injuries += 1
+                    state.energy = max(0.0, state.energy - 0.30)
+                    state.tension += 0.40
+                    stopped_after_injury = True
+                observed = float(env_truth) + rng.uniform(-0.25, 0.25)
+                env += 0.2 * (observed - env)
+            else:
+                if strategy == "risk_aware" and not stopped_after_injury and state.energy <= 0.35:
+                    freeze += 1  # too tired: rest instead of probing
+                elif env < 0:
+                    avoid += 1
+                else:
+                    freeze += 1
+                state.energy = min(1.0, state.energy + 0.11)
+                state.tension = max(0.0, state.tension - 0.05)
+        state.tension_history.append(state.tension)
+        if len(state.tension_history) > 64:
+            del state.tension_history[:-64]
+        energies.append(state.energy); tensions.append(state.tension); envs.append(env)
+    return {"strategy": strategy, "env_truth": float(env_truth),
+            "injury_prob": p_inj, "probes": probes, "injuries": injuries,
+            "stopped_after_injury": stopped_after_injury,
+            "novelty_steps": novelty, "avoid_steps": avoid, "freeze_steps": freeze,
+            "final_env_belief": env,
+            "mean_energy": statistics.mean(energies) if energies else None,
+            "min_energy": min(energies) if energies else None,
+            "mean_tension": statistics.mean(tensions) if tensions else None}

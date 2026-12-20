@@ -15,6 +15,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     simulate_safety_modulated_exploration,
     decide_under_safety_conflict, simulate_conflict_exploration,
     simulate_conflict_probe,
+    simulate_risky_probe,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -205,6 +206,16 @@ def test_conflict_probe_resolves_safe_but_not_unsafe_environment():
     print("conflict probe test passed")
 
 
+def test_risky_probe_risk_aware_avoids_more_injury():
+    naive = simulate_risky_probe("naive", -0.8, 0.6, seed=0)
+    aware = simulate_risky_probe("risk_aware", -0.8, 0.6, seed=0)
+    assert naive["injuries"] > aware["injuries"]
+    assert naive["probes"] > aware["probes"]
+    assert aware["novelty_steps"] == 0
+    assert aware["injuries"] >= 0
+    print("risky probe injury avoidance test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -223,4 +234,5 @@ if __name__ == "__main__":
     test_safety_modulates_exploration_threshold()
     test_conflicting_safety_cues_cause_hesitation()
     test_conflict_probe_resolves_safe_but_not_unsafe_environment()
+    test_risky_probe_risk_aware_avoids_more_injury()
     test_slow_trace_behavior_tradeoff()
