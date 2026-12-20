@@ -263,6 +263,14 @@ def test_safe_exposure_extinguishes_near_fear_but_also_spills_to_A():
     print("fear extinction spillover test passed")
 
 
+def test_narrow_exposure_kernel_spares_the_true_danger():
+    narrow = simulate_fear_extinction(20, sigma=0.25, sigma_exposure=0.02)["points"]
+    assert narrow["near_A_exposure"]["fear"] < 0.2
+    assert narrow["A_actual_injury"]["fear"] > 0.7
+    assert narrow["A_actual_injury"]["avoid"] is True
+    print("narrow exposure kernel test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -286,4 +294,5 @@ if __name__ == "__main__":
     test_cue_fear_is_specific_not_generalized()
     test_fear_generalization_kernel_vs_exact()
     test_safe_exposure_extinguishes_near_fear_but_also_spills_to_A()
+    test_narrow_exposure_kernel_spares_the_true_danger()
     test_slow_trace_behavior_tradeoff()
