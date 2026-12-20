@@ -1415,3 +1415,58 @@ def simulate_safety_windows(strategy: str = "adaptive", safe_window: int = 20,
             "total_trials": int(total_trials), "cleared": False,
             "trials_to_clear": None, "cleared_in_safe_window": False,
             "exposures": exposures, "rested_trials": rested, "injuries": injuries}
+
+
+def simulate_random_safety_windows(strategy: str = "adaptive", mean_safe_window: float = 40,
+                                   initial_danger: int = 100, danger_block: int = 60,
+                                   danger_prob: float = 0.8, total_trials: int = 1500,
+                                   required_consecutive: int = 3, initial_cooldown: int = 10,
+                                   cooldown_fixed: int = 15, min_cooldown: int = 1,
+                                   max_cooldown: int = 60, down: float = 0.7,
+                                   up: float = 1.5, seed: int = 0) -> dict:
+    """S2-31: after initial danger, alternate random-length safe windows
+    (uniform 1..2*mean-1, mean~mean_safe_window) with fixed danger blocks.
+    Tests whether recovery depends on luck/predictability of safe windows.
+    Toy only; no words/LLM."""
+    import random
+    rng = random.Random(seed)
+    ms = max(1.0, float(mean_safe_window))
+    if strategy == "force": base_cd = 0; cd = 0
+    elif strategy == "fixed": base_cd = int(cooldown_fixed); cd = base_cd
+    elif strategy == "adaptive": base_cd = int(initial_cooldown); cd = base_cd
+    else: raise ValueError(strategy)
+    streak = 0; injuries = 0; exposures = 0; rested = 0
+    phase_safe = False; remain = int(initial_danger); safe_durations = []
+    for trial in range(1, int(total_trials) + 1):
+        if remain <= 0:
+            phase_safe = not phase_safe
+            if phase_safe:
+                remain = rng.randint(1, max(1, int(round(2.0 * ms)) - 1))
+                safe_durations.append(remain)
+            else:
+                remain = int(danger_block)
+        remain -= 1
+        p = 0.0 if phase_safe else float(danger_prob)
+        if cd > 0:
+            cd -= 1; rested += 1; continue
+        exposures += 1
+        if rng.random() < p:
+            injuries += 1; streak = 0
+            if strategy == "adaptive":
+                base_cd = int(round(min(float(max_cooldown), max(float(min_cooldown), base_cd * float(up)))))
+        else:
+            streak += 1
+            if strategy == "adaptive":
+                base_cd = int(round(max(float(min_cooldown), base_cd * float(down))))
+            if streak >= int(required_consecutive):
+                return {"strategy": strategy, "mean_safe_window": ms, "cleared": True,
+                        "trials_to_clear": trial, "cleared_in_safe_window": bool(phase_safe),
+                        "exposures": exposures, "rested_trials": rested, "injuries": injuries,
+                        "safe_windows_seen": len(safe_durations),
+                        "mean_safe_duration_seen": statistics.mean(safe_durations) if safe_durations else 0.0}
+        cd = base_cd if strategy != "force" else 0
+    return {"strategy": strategy, "mean_safe_window": ms, "cleared": False,
+            "trials_to_clear": None, "cleared_in_safe_window": False,
+            "exposures": exposures, "rested_trials": rested, "injuries": injuries,
+            "safe_windows_seen": len(safe_durations),
+            "mean_safe_duration_seen": statistics.mean(safe_durations) if safe_durations else 0.0}
