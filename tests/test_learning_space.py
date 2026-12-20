@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT))
 from src.L5_cognition.learning_space import (  # noqa: E402
     HashHead, evaluate_head, feature_ids, run_sequential, run_shared_base_adapters,
 )
+from src.L5_cognition.bucket_adapters import run_shared_base_bucket_adapters  # noqa: E402
 
 
 def test_feature_ids_deterministic_and_bounded():
@@ -132,6 +133,20 @@ def test_partial_base_update_records_drop_fields():
     print("       partial-base drop fields", r["forgetting"])
 
 
+def test_hashed_bucket_adapter_learns_and_accounts_bytes():
+    A = [("红色", "", 1), ("蓝色", "", 1), ("绿色", "", 0), ("黄色", "", 0)] * 5
+    B = [("夏天", "", 1), ("春天", "", 1), ("冬天", "", 0), ("秋天", "", 0)] * 5
+    tasks = {"A": {"train": A, "dev": A}, "B": {"train": B, "dev": B}}
+    r = run_shared_base_bucket_adapters(tasks, ["A", "B"], 600, adapter_m=16, epochs=2, lr=0.1,
+                                        adapter_quant="fp16", base_quant="fp16")
+    assert r["mode"] == "shared_base_bucket_adapters"
+    assert r["final"]["A"]["acc"] == 1.0 and r["final"]["B"]["acc"] == 1.0
+    assert r["adapter_bytes"] == 2 * 16 + 4
+    assert r["memory_bytes"] == r["base_bytes"] + r["adapter_bytes"]
+    assert r["forgetting"]["B"]["acc_drop"] <= 0.1
+    print("       bucket adapter bytes", r["adapter_bytes"], "total", r["memory_bytes"])
+
+
 def test_adapter_replay_keeps_epoch_update_budget_and_accounts_buffer():
     A = [("红色", "", 1), ("蓝色", "", 1), ("绿色", "", 0), ("黄色", "", 0)] * 5
     B = [("夏天", "", 1), ("春天", "", 1), ("冬天", "", 0), ("秋天", "", 0)] * 5
@@ -157,5 +172,6 @@ if __name__ == "__main__":
     test_fixed_update_replay_and_protection_accounting()
     test_shared_base_adapters_memory_and_zero_forgetting()
     test_partial_base_update_records_drop_fields()
+    test_hashed_bucket_adapter_learns_and_accounts_bytes()
     test_adapter_replay_keeps_epoch_update_budget_and_accounts_buffer()
-    print("\n8/8 passed")
+    print("\n9/9 passed")
