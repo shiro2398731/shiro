@@ -995,3 +995,13 @@ ADJECTIVES = ("好", "坏", "大", "小", "多", "少", "高", "矮", "长", "�
 def adjectives_in(text: str) -> list[str]:
     key = str(text)
     return [w for w in sorted(ADJECTIVES, key=len, reverse=True) if w in key]
+
+
+RELATION_RE = re.compile(r"(.+?)是(.+?)的(父亲|母亲|老师|学生|朋友|妻子|丈夫|哥哥|姐姐|弟弟|妹妹|儿子|女儿)")
+
+
+def extract_relations(text: str) -> list[dict]:
+    out = []
+    for m in RELATION_RE.finditer(str(text)):
+        out.append({"subject": m.group(1), "object": m.group(2), "relation": m.group(3)})
+    return out

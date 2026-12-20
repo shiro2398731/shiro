@@ -363,6 +363,10 @@ CATALOG = [
      "frozen": "100句形容词词表", "source": "内部词表", "head": "常见性质/状态形容词词表命中",
      "self_contained": True, "metric": "100/100(词表覆盖)", "target": "≥95%",
      "status": "pass", "repro": "tools/adjective_coverage.py"},
+    {"id": "zh_relation_extraction_rules", "family": "relation_extraction_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句‘X是Y的亲属/关系’", "source": "内部规则", "head": "固定关系模板抽主客关系三元组",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/relation_coverage.py"},
 ]
 
 

@@ -88,6 +88,8 @@ def test_service():
     assert r["ok"] and r["particles"] == ["得"]
     r = predict("zh_preposition_rules", "关于这个问题，我们在会上讨论。")
     assert r["ok"] and "关于" in r["prepositions"] and "在" in r["prepositions"] and "于" not in r["prepositions"]
+    r = predict("zh_relation_extraction_rules", "小明是小红的老师。")
+    assert r["ok"] and r["relations"][0]["relation"] == "老师"
     r = predict("zh_person_name_extraction_rules", "他叫张三。")
     assert r["ok"] and r["names"] == ["张三"]
     r = predict("zh_org_place_extraction_rules", "我在北京大学工作。")
