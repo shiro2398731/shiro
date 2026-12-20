@@ -37,6 +37,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     simulate_cue_trust_probe_random_windows,
     simulate_cue_worsening_full_horizon,
     simulate_adaptive_probe_trust,
+    shadow_trust_body_rollout,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -502,6 +503,17 @@ def test_ema_rate_probe_schedule_is_not_better_than_simple_backoff():
     print("EMA rate probe schedule test passed")
 
 
+def test_shadow_trust_body_rollout_invariants():
+    for scenario in ("heal", "worsen"):
+        r = shadow_trust_body_rollout(0.35, 0.0, 1.0, [1.0] * 8, scenario=scenario, steps=240, seed=0)
+        assert r["rest_steps"] + r["novelty_steps"] == 240
+        assert 0.0 <= r["final_energy"] <= 1.0
+        assert 0.0 <= r["final_trust"] <= 1.0
+        assert r["final_interval"] >= 20
+    assert r["scenario"] == "worsen"
+    print("shadow trust body rollout test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -548,4 +560,5 @@ if __name__ == "__main__":
     test_cue_worsening_trust_falls_and_probes_can_keep_hurting()
     test_adaptive_probe_backoff_balances_recovery_and_worsening()
     test_ema_rate_probe_schedule_is_not_better_than_simple_backoff()
+    test_shadow_trust_body_rollout_invariants()
     test_slow_trace_behavior_tradeoff()

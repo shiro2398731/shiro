@@ -2446,3 +2446,104 @@ def simulate_adaptive_probe_trust(mean_safe_window: float = 40, mode: str = "hea
             "injury_bad": injury_bad, "final_trust": trust,
             "final_interval": interval, "probes": probe_count,
             "exposures": exposures, "rested_trials": rested}
+
+
+def shadow_trust_body_rollout(energy: float = 0.5, growth_level: float = 0.0,
+                              tension: float = 1.0,
+                              tension_history: list | None = None,
+                              scenario: str = "heal", steps: int = 240,
+                              seed: int = 0) -> dict:
+    """S2-47 pure helper for the temporary-Stream shadow: real-like initial
+    body numbers drive the homeostatic A/B candidate; external safety cues,
+    trust/probe/backoff decide when exploration B is allowed. Synthetic
+    environment/cues only; NOT live P2; no words/LLM."""
+    import random
+    rng = random.Random(seed)
+    if tension_history:
+        hist = [float(x) for x in tension_history][-64:]
+        med = sorted(hist)[len(hist) // 2]
+        if med > 0:
+            hist_norm = [x / med for x in hist]; cur_norm = float(tension) / med
+        else:
+            hist_norm = [1.0] * len(hist); cur_norm = 1.0
+    else:
+        hist_norm = [float(tension)] * 8; cur_norm = float(tension)
+    state = BodyState(energy=float(energy), tension=cur_norm,
+                      tension_history=hist_norm,
+                      growth=GrowthNeed(level=float(growth_level)))
+    options = make_options()
+    trust = 1.0; trust_threshold = 0.5; interval = 20; initial_interval = 20
+    max_interval = 80; last_probe = -interval; probes = 0
+    novelty = 0; rest_steps = 0; probe_exposures = 0
+    injuries = 0; low_energy = 0; energies = []; tensions = []
+    phase_safe = False; remain = 60
+    mean_safe = 20; danger_block = 30; danger_prob = 0.8
+    for trial in range(1, int(steps) + 1):
+        if remain <= 0:
+            phase_safe = not phase_safe
+            remain = rng.randint(1, max(1, 2 * mean_safe - 1)) if phase_safe else danger_block
+        remain -= 1
+        if scenario == "heal":
+            if trial <= 80:
+                phase_now = False; observed_cue = True; p = 1.0
+            else:
+                phase_now = phase_safe; observed_cue = phase_safe if rng.random() >= 0.1 else (not phase_safe)
+                p = danger_prob
+        elif scenario == "worsen":
+            phase_now = phase_safe
+            if trial <= 80:
+                rel = 0.9
+            elif trial <= 160:
+                rel = 0.9 * (1.0 - (trial - 80) / 80.0)
+            else:
+                rel = 0.0
+            observed_cue = phase_safe if rng.random() < rel else (not phase_safe)
+            p = danger_prob
+        else:
+            raise ValueError(scenario)
+        allow = False
+        is_probe = False
+        if observed_cue:
+            if trust >= trust_threshold:
+                allow = True
+            elif trial - last_probe >= interval:
+                allow = True; is_probe = True; last_probe = trial; probes += 1; probe_exposures += 1
+        if is_probe:
+            opt = options[1]  # a probe must actually test the cue by exposure B
+        elif allow:
+            opt = choose_option(state, options, growth_threshold=0.2)
+        else:
+            opt = options[0]
+        if state.energy <= 0.10:
+            low_energy += 1
+        if opt.key == "B":
+            novelty += 1
+            if (phase_now is False) and rng.random() < p:
+                injuries += 1
+                state.energy = max(0.0, state.energy - 0.24)
+                state.tension += 0.22
+                if observed_cue:
+                    trust = max(0.0, trust * 0.5)
+                    interval = min(max_interval, interval * 2)
+                state.growth.update(state.energy, 0.05, new_region=False, safe_margin=0.05, attempted_leave=False)
+            else:
+                step_environment(state, opt)
+                if observed_cue:
+                    trust = min(1.0, trust + 0.25); interval = initial_interval
+        else:
+            rest_steps += 1
+            step_environment(state, opt)
+        state.tension_history.append(state.tension)
+        if len(state.tension_history) > 64:
+            del state.tension_history[:-64]
+        energies.append(state.energy); tensions.append(state.tension)
+    return {"scenario": scenario, "steps": int(steps),
+            "initial": {"energy": float(energy), "growth_level": float(growth_level),
+                        "tension_norm": cur_norm},
+            "rest_steps": rest_steps, "novelty_steps": novelty,
+            "probes": probes, "probe_exposures": probe_exposures,
+            "injuries": injuries, "low_energy_steps": low_energy,
+            "mean_energy": statistics.mean(energies) if energies else None,
+            "min_energy": min(energies) if energies else None,
+            "final_energy": state.energy, "final_growth": state.growth.pressure,
+            "final_trust": trust, "final_interval": interval}
