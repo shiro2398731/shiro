@@ -628,3 +628,36 @@ def simulate_care_signal_reacquisition(extinct_trials: int = 60,
             "safety_after_reacquisition": v_after_re,
             "novelty_steps": novelty, "mean_tension": statistics.mean(trace),
             "final_tension": state.tension}
+
+
+def simulate_shadow_longrun(energy: float = 0.5, growth_level: float = 0.0,
+                            tension_norm: float = 1.0,
+                            tension_history_norm: list | None = None,
+                            steps: int = 480, seed: int = 0) -> dict:
+    """S2-14: shadow long-run of the homeostatic candidate from real-like
+    initial body numbers. Uses toy A/B options and GrowthNeed; NOT live P2."""
+    state = BodyState(energy=float(energy), tension=float(tension_norm),
+                      tension_history=list(tension_history_norm or [float(tension_norm)] * 8),
+                      growth=GrowthNeed(level=float(growth_level)))
+    options = make_options()
+    counts = {"A": 0, "B": 0}; low_energy = 0; novelty = 0
+    energies = []; tensions = []; growths = []
+    for _ in range(int(steps)):
+        if state.energy <= 0.10:
+            low_energy += 1
+        opt = choose_option(state, options, policy="homeostatic")
+        step_environment(state, opt)
+        counts[opt.key] += 1; novelty += int(opt.novelty > 0)
+        energies.append(state.energy); tensions.append(state.tension)
+        growths.append(state.growth.pressure)
+    return {"steps": int(steps),
+            "initial": {"energy": float(energy), "growth_level": float(growth_level),
+                        "tension_norm": float(tension_norm)},
+            "A_safe_rest_steps": counts["A"], "B_novelty_steps": counts["B"],
+            "novelty_fraction": novelty / max(1, int(steps)),
+            "low_energy_steps": low_energy,
+            "mean_energy": statistics.mean(energies) if energies else None,
+            "mean_tension": statistics.mean(tensions) if tensions else None,
+            "mean_growth": statistics.mean(growths) if growths else None,
+            "final_energy": state.energy, "final_tension": state.tension,
+            "final_growth": state.growth.pressure}

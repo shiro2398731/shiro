@@ -11,6 +11,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     reacquisition_trials_dual, reacquisition_trials_fast, simulate_slow_behavior_tradeoff,
     simulate_slow_danger_tradeoff, simulate_context_safety,
     simulate_context_generalization,
+    simulate_shadow_longrun,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -147,6 +148,15 @@ def test_similarity_generalization_vs_table():
     print("context generalization kernel vs table test passed")
 
 
+def test_shadow_longrun_basic_invariants():
+    r = simulate_shadow_longrun(0.28, 0.0, 1.001, [1.0] * 8, 480, 0)
+    assert r["A_safe_rest_steps"] + r["B_novelty_steps"] == 480
+    assert r["low_energy_steps"] <= 5
+    assert r["novelty_fraction"] < 0.1
+    assert 0.0 <= r["mean_energy"] <= 1.0
+    print("shadow longrun invariants test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -160,4 +170,5 @@ if __name__ == "__main__":
     test_slow_safety_trace_can_delay_avoiding_harmful_cue()
     test_context_sensitive_safety_discriminates_same_caregiver()
     test_similarity_generalization_vs_table()
+    test_shadow_longrun_basic_invariants()
     test_slow_trace_behavior_tradeoff()
