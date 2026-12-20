@@ -65,10 +65,23 @@ class HashHead:
             return float(self.b)
         return float(self.W[np.asarray(ids, dtype=np.intp)].sum() + self.b)
 
-    def update(self, ids: list[int], y: int, lr: float) -> None:
+    def update(self, ids: list[int], y: int, lr: float,
+               protected: np.ndarray | None = None,
+               anchor: np.ndarray | None = None,
+               importance: np.ndarray | None = None,
+               protect_lambda: float = 0.0) -> None:
         g = np.float32(_sigmoid(self.predict(ids)) - int(y))
-        if ids and g != 0.0:
-            self.W[np.asarray(ids, dtype=np.intp)] -= np.float32(lr) * g
+        if ids:
+            arr = np.asarray(ids, dtype=np.intp)
+            if protected is not None:
+                arr = arr[~protected[arr]]
+            if len(arr) and g != 0.0:
+                if anchor is not None and importance is not None and protect_lambda > 0:
+                    gvec = np.float32(g) + np.float32(protect_lambda) * importance[arr] * (self.W[arr] - anchor[arr])
+                    gvec = np.clip(gvec, np.float32(-20.0), np.float32(20.0))
+                    self.W[arr] -= np.float32(lr) * gvec.astype(np.float32)
+                else:
+                    self.W[arr] -= np.float32(lr) * g
         self.b -= np.float32(lr) * g
 
     def nbytes(self) -> int:
@@ -99,12 +112,17 @@ def evaluate_head(head: HashHead, encoded: list[tuple[list[int], int]]) -> dict[
     }
 
 
-def train_epoch(head: HashHead, encoded: list[tuple[list[int], int]], rng: random.Random, lr: float) -> None:
+def train_epoch(head: HashHead, encoded: list[tuple[list[int], int]], rng: random.Random, lr: float,
+                protected: np.ndarray | None = None,
+                anchor: np.ndarray | None = None,
+                importance: np.ndarray | None = None,
+                protect_lambda: float = 0.0) -> None:
     order = list(range(len(encoded)))
     rng.shuffle(order)
     for i in order:
         ids, y = encoded[i]
-        head.update(ids, y, lr)
+        head.update(ids, y, lr, protected=protected, anchor=anchor,
+                    importance=importance, protect_lambda=protect_lambda)
 
 
 def run_sequential(tasks: dict[str, dict[str, list[tuple[Any, Any, int]]]],
@@ -114,7 +132,10 @@ def run_sequential(tasks: dict[str, dict[str, list[tuple[Any, Any, int]]]],
                    epochs: int = 3,
                    lr: float = 0.08,
                    seed: int = 42,
-                   replay_ratio: float = 0.0) -> dict[str, Any]:
+                   replay_ratio: float = 0.0,
+                   fixed_update: bool = False,
+                   protect_mode: str = "none",
+                   protect_lambda: float = 1.0) -> dict[str, Any]:
     """Train tasks in order and record after-every-epoch accuracies.
 
     total_budget is the total number of float32 weight slots for the whole
@@ -130,6 +151,8 @@ def run_sequential(tasks: dict[str, dict[str, list[tuple[Any, Any, int]]]],
         raise ValueError("mode must be shared or dedicated")
     if replay_ratio < 0:
         raise ValueError("replay_ratio must be >= 0")
+    if protect_mode not in ("none", "freeze", "l2"):
+        raise ValueError("protect_mode must be none, freeze or l2")
     order = list(order)
     for name in order:
         if name not in tasks:
@@ -144,6 +167,8 @@ def run_sequential(tasks: dict[str, dict[str, list[tuple[Any, Any, int]]]],
     else:
         heads = {name: HashHead(per_head_dim) for name in order}
     use_replay = bool(replay_ratio > 0 and mode == "shared")
+    if mode != "shared":
+        protect_mode = "none"
 
     encoded: dict[str, dict[str, list[tuple[list[int], int]]]] = {}
     for name in order:
@@ -152,6 +177,11 @@ def run_sequential(tasks: dict[str, dict[str, list[tuple[Any, Any, int]]]],
             "train": encode_dataset(tasks[name]["train"], dim),
             "dev": encode_dataset(tasks[name]["dev"], dim),
         }
+    protected = np.zeros(total_budget, dtype=bool) if (mode == "shared" and protect_mode == "freeze") else None
+    anchor = None
+    importance = None
+    if mode == "shared" and protect_mode == "l2":
+        importance = np.zeros(total_budget, dtype=np.float32)
 
     rng = random.Random(seed)
     seen: list[str] = []
@@ -172,14 +202,24 @@ def run_sequential(tasks: dict[str, dict[str, list[tuple[Any, Any, int]]]],
         seen.append(name)
         active = heads["shared"] if mode == "shared" else heads[name]
         for epoch in range(1, epochs + 1):
-            epoch_data = encoded[name]["train"]
+            train_rows = encoded[name]["train"]
+            epoch_data = train_rows
             if use_replay and replay_raw:
                 replay_encoded = []
                 for raw_rows in replay_raw.values():
                     replay_encoded.extend(encode_dataset(raw_rows, total_budget))
-                epoch_data = epoch_data + replay_encoded
+                if fixed_update:
+                    n_total = len(train_rows)
+                    n_rep = min(len(replay_encoded), int(round(replay_ratio * n_total)))
+                    rep_sample = rng.sample(replay_encoded, n_rep)
+                    new_keep = n_total - n_rep
+                    new_sample = rng.sample(train_rows, min(new_keep, len(train_rows)))
+                    epoch_data = new_sample + rep_sample
+                else:
+                    epoch_data = epoch_data + replay_encoded
             total_updates += len(epoch_data)
-            train_epoch(active, epoch_data, rng, lr)
+            train_epoch(active, epoch_data, rng, lr, protected=protected,
+                        anchor=anchor, importance=importance, protect_lambda=protect_lambda)
             accs: dict[str, float] = {}
             baccs: dict[str, float] = {}
             for t in seen:
@@ -188,6 +228,20 @@ def run_sequential(tasks: dict[str, dict[str, list[tuple[Any, Any, int]]]],
                 accs[t] = float(ev["acc"])
                 baccs[t] = float(ev["bal_acc"])
             curve.append({"after": name, "epoch": epoch, "acc": accs, "bal_acc": baccs})
+        # After the task is learned, protect its used feature slots / anchor
+        if mode == "shared" and protect_mode != "none":
+            if protect_mode == "freeze":
+                for ids, _ in encoded[name]["train"]:
+                    protected[np.asarray(ids, dtype=np.intp)] = True
+            else:
+                cur = heads["shared"]
+                anchor = cur.W.copy()
+                counts = np.zeros(total_budget, dtype=np.float32)
+                for ids, _ in encoded[name]["train"]:
+                    if ids:
+                        np.add.at(counts, np.asarray(ids, dtype=np.intp), 1.0)
+                counts /= max(1, len(encoded[name]["train"]))
+                importance += counts
 
     final: dict[str, dict[str, Any]] = {}
     ref_acc: dict[str, float] = {}
@@ -214,6 +268,11 @@ def run_sequential(tasks: dict[str, dict[str, list[tuple[Any, Any, int]]]],
     replay_buffer_bytes = len(pickle.dumps(replay_raw, protocol=4)) if replay_raw else 0
     replay_buffer_rows = sum(len(v) for v in replay_raw.values())
     head_bytes = int(sum(h.nbytes() for h in heads.values()))
+    protection_bytes = 0
+    if protected is not None:
+        protection_bytes = int(protected.nbytes)
+    elif anchor is not None and importance is not None:
+        protection_bytes = int(anchor.nbytes + importance.nbytes)
     return {
         "mode": mode,
         "total_budget_slots": total_budget,
@@ -222,7 +281,11 @@ def run_sequential(tasks: dict[str, dict[str, list[tuple[Any, Any, int]]]],
         "replay_ratio": float(replay_ratio) if use_replay else 0.0,
         "replay_buffer_rows": replay_buffer_rows,
         "replay_buffer_bytes": replay_buffer_bytes,
-        "total_memory_bytes": head_bytes + replay_buffer_bytes,
+        "fixed_update": bool(fixed_update),
+        "protect_mode": protect_mode,
+        "protect_lambda": float(protect_lambda) if protect_mode == "l2" else 0.0,
+        "protection_bytes": protection_bytes,
+        "total_memory_bytes": head_bytes + replay_buffer_bytes + protection_bytes,
         "total_updates": total_updates,
         "epochs": epochs,
         "lr": lr,

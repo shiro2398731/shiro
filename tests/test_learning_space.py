@@ -66,9 +66,29 @@ def test_replay_buffer_accounting_and_extra_updates():
           rep["total_updates"], "vs", base["total_updates"])
 
 
+def test_fixed_update_replay_and_protection_accounting():
+    A = [("红色", "", 1), ("蓝色", "", 1), ("绿色", "", 0), ("黄色", "", 0)] * 5
+    B = [("夏天", "", 1), ("春天", "", 1), ("冬天", "", 0), ("秋天", "", 0)] * 5
+    tasks = {"A": {"train": A, "dev": A}, "B": {"train": B, "dev": B}}
+    base = run_sequential(tasks, ["A", "B"], 600, mode="shared", epochs=2, lr=0.1)
+    fixed = run_sequential(tasks, ["A", "B"], 600, mode="shared", epochs=2, lr=0.1,
+                           replay_ratio=0.5, fixed_update=True)
+    assert fixed["total_updates"] == base["total_updates"]
+    assert fixed["replay_buffer_rows"] > 0
+    assert fixed["fixed_update"] is True
+    fr = run_sequential(tasks, ["A", "B"], 600, mode="shared", epochs=1, lr=0.1, protect_mode="freeze")
+    l2 = run_sequential(tasks, ["A", "B"], 600, mode="shared", epochs=1, lr=0.1, protect_mode="l2", protect_lambda=1.0)
+    assert fr["protect_mode"] == "freeze" and fr["protection_bytes"] == 600
+    assert l2["protect_mode"] == "l2" and l2["protection_bytes"] == 2 * 4 * 600
+    assert fr["total_memory_bytes"] == fr["memory_bytes"] + fr["protection_bytes"]
+    print("       fixed-update/protection accounting", fixed["total_updates"],
+          fr["protection_bytes"], l2["protection_bytes"])
+
+
 if __name__ == "__main__":
     test_feature_ids_deterministic_and_bounded()
     test_head_learns_separable_small_task()
     test_dedicated_old_task_has_zero_drop_and_memory_equal_budget()
     test_replay_buffer_accounting_and_extra_updates()
-    print("\n4/4 passed")
+    test_fixed_update_replay_and_protection_accounting()
+    print("\n5/5 passed")
