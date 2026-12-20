@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT))
 
 from src.L5_cognition.terrain import Attractor, StateSpace  # noqa: E402
 from src.L5_cognition.memory_research import (  # noqa: E402
-    enforce_members_protected_tier, enforce_members_recency,
+    enforce_members_protected_floor, enforce_members_protected_tier, enforce_members_recency,
     fold_to_capacity_curve, fold_to_capacity_tiered,
 )
 
@@ -52,15 +52,17 @@ def main():
               ("current_cleanup+curve", 12000, "recency", "curve"),
               ("current_cleanup+tiered25", 12000, "recency", "tiered25")]
     for budget in (9000, 6000):
-        for cleanup in ("recency", "protected25"):
+        for cleanup in ("recency", "protected25", "protected_floor4"):
             for fold in ("recency", "curve", "tiered25"):
                 combos.append((f"B{budget}_{cleanup}_{fold}", budget, cleanup, fold))
     for label, budget, cleanup, fold in combos:
         ss = make_space(payload)
         if cleanup == "recency":
             enforce_members_recency(ss, budget)
-        else:
+        elif cleanup == "protected25":
             enforce_members_protected_tier(ss, budget, 0.25, 2)
+        else:
+            enforce_members_protected_floor(ss, budget, 0.25, 4)
         members_after_cleanup = sum(len(a.members) for a in ss.attractors())
         members_after_fold = None
         peaks = np.asarray([a._peak_surprise for a in ss.attractors()])
@@ -87,6 +89,7 @@ def main():
             "high10_kept_with_members": len(high10 & kept_with_members),
             "high25_n": len(high25), "high25_kept_body": len(high25 & kept),
             "high25_kept_with_members": len(high25 & kept_with_members),
+            "ordinary_with_members": len(kept_with_members - high25),
         }
         out["rows"].append(row)
         print(f"{label:28s} after={len(kept):4d} high10_body={row['high10_kept_body']:3d}/{len(high10)} "
