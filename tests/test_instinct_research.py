@@ -17,6 +17,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     simulate_conflict_probe,
     simulate_risky_probe,
     simulate_risk_learning,
+    simulate_cue_fear,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -227,6 +228,16 @@ def test_risk_learner_retries_after_environment_becomes_safe():
     print("risk learning retry test passed")
 
 
+def test_cue_fear_is_specific_not_generalized():
+    specific = [simulate_cue_fear("cue_specific", seed=s) for s in range(10)]
+    gen = [simulate_cue_fear("generalized", seed=s) for s in range(10)]
+    def m(rows, k): return sum(r[k] for r in rows) / len(rows)
+    assert m(specific, "approach_B") > m(gen, "approach_B")
+    assert m(specific, "final_fear_B") < m(gen, "final_fear_B")
+    assert m(specific, "final_fear_A") > m(specific, "final_fear_B")
+    print("cue-specific fear test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -247,4 +258,5 @@ if __name__ == "__main__":
     test_conflict_probe_resolves_safe_but_not_unsafe_environment()
     test_risky_probe_risk_aware_avoids_more_injury()
     test_risk_learner_retries_after_environment_becomes_safe()
+    test_cue_fear_is_specific_not_generalized()
     test_slow_trace_behavior_tradeoff()

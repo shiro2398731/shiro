@@ -1073,3 +1073,58 @@ def simulate_risk_learning(strategy: str = "risk_learner", seed: int = 0,
             "min_energy": min(x["energy"] for x in trace) if trace else None,
             "mean_energy_danger": statistics.mean(x["energy"] for x in trace[:int(switch_step)]),
             "mean_energy_safe": statistics.mean(x["energy"] for x in trace[int(switch_step):]) if trace[int(switch_step):] else None}
+
+
+def simulate_cue_fear(strategy: str = "cue_specific", seed: int = 0,
+                      steps: int = 240, danger_steps: int = 100,
+                      injury_prob: float = 0.5, fear_threshold: float = 0.5,
+                      fear_decay: float = 0.01) -> dict:
+    """S2-21: cue-specific avoidance memory vs generalized fear.
+    Two contexts A/B alternate. A is temporarily dangerous (injury prob) for
+    danger_steps, then safe; B always safe. Approaching a cue with fear >=
+    threshold is avoided. Cue-specific learning updates the approached cue only;
+    generalized learning raises fear for both cues after any injury.
+    Toy only; no words/LLM."""
+    import random
+    rng = random.Random(seed)
+    fear = {"A": 0.0, "B": 0.0}
+    injuries = 0; avoid_A = 0; avoid_B = 0; appr_A = 0; appr_B = 0
+    inj_A_danger = 0; inj_A_safe = 0
+    for step in range(int(steps)):
+        cue = "A" if rng.random() < 0.5 else "B"
+        dangerous = (cue == "A" and step < int(danger_steps))
+        f = max(fear["A"], fear["B"]) if strategy == "generalized" else fear[cue]
+        if strategy not in ("cue_specific", "generalized"):
+            raise ValueError(strategy)
+        if f >= fear_threshold:
+            if cue == "A": avoid_A += 1
+            else: avoid_B += 1
+        else:
+            if cue == "A": appr_A += 1
+            else: appr_B += 1
+            injured = dangerous and (rng.random() < float(injury_prob))
+            if injured:
+                injuries += 1
+                if step < int(danger_steps): inj_A_danger += 1
+                else: inj_A_safe += 1
+                if strategy == "cue_specific":
+                    fear["A"] += 0.5 * (1.0 - fear["A"])
+                else:
+                    for c in fear:
+                        fear[c] += 0.5 * (1.0 - fear[c])
+            else:
+                # safe exposure lowers fear for the approached cue
+                if strategy == "cue_specific":
+                    fear[cue] += 0.08 * (0.0 - fear[cue])
+                else:
+                    # generalized fear also lowers on a safe exposure (both cues)
+                    for c in fear:
+                        fear[c] += 0.08 * (0.0 - fear[c])
+        for c in fear:
+            fear[c] = max(0.0, fear[c] * (1.0 - float(fear_decay)))
+    return {"strategy": strategy, "steps": int(steps), "danger_steps": int(danger_steps),
+            "injuries": injuries, "injuries_A_danger": inj_A_danger,
+            "injuries_A_safe": inj_A_safe,
+            "approach_A": appr_A, "approach_B": appr_B,
+            "avoid_A": avoid_A, "avoid_B": avoid_B,
+            "final_fear_A": fear["A"], "final_fear_B": fear["B"]}
