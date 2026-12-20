@@ -7,7 +7,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.instinct_research import (  # noqa: E402
-    BodyState, GrowthNeed, Option, SafetyCueLearner, choose_option,
+    BodyState, DualTraceSafetyLearner, GrowthNeed, Option, SafetyCueLearner, choose_option,
+    reacquisition_trials_dual, reacquisition_trials_fast,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -94,6 +95,19 @@ def test_reacquisition_returns_trust_and_exploration():
     print("care signal reacquisition toy test passed")
 
 
+def test_slow_trace_speeds_trust_return_without_slowing_extinction():
+    f = reacquisition_trials_fast(60)
+    d = reacquisition_trials_dual(60)
+    assert d["fast_after_extinction"] < 0.1  # fast behavior still distrusts
+    assert d["slow_after_extinction"] > 0.2
+    assert d["reacquire_trials_to_target"] < f["reacquire_trials_to_target"]
+    l = DualTraceSafetyLearner()
+    for _ in range(180): l.observe(1.0)
+    for _ in range(60): l.observe(0.0)
+    assert l.fast < 0.1 and l.slow > 0.2
+    print("dual-trace slow safety test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -102,3 +116,4 @@ if __name__ == "__main__":
     test_care_signal_predictability_with_fixed_total_care()
     test_extinction_reduces_safety_and_secure_base_exploration()
     test_reacquisition_returns_trust_and_exploration()
+    test_slow_trace_speeds_trust_return_without_slowing_extinction()

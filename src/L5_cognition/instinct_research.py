@@ -143,6 +143,64 @@ class SafetyCueLearner:
         return max(cues, key=lambda c: (self.value.get(str(c), 0.0), str(c)))
 
 
+class DualTraceSafetyLearner:
+    """S2-8 candidate: fast behavior value (used immediately) + slow latent
+    safety trace that accelerates *positive* reacquisition, while extinction
+    of the fast value stays fast. No words/LLM."""
+
+    def __init__(self, alpha_fast: float = 0.05, alpha_slow: float = 0.005,
+                 boost: float = 2.0, max_alpha: float = 0.5):
+        self.alpha_fast = float(alpha_fast)
+        self.alpha_slow = float(alpha_slow)
+        self.boost = float(boost)
+        self.max_alpha = float(max_alpha)
+        self.fast = 0.0
+        self.slow = 0.0
+
+    def observe(self, outcome: float) -> dict:
+        y = float(outcome)
+        a = self.alpha_fast
+        if y > 0 and self.slow > self.fast:
+            a = min(self.max_alpha, a * (1.0 + self.boost * (self.slow - self.fast)))
+        self.fast += a * (y - self.fast)
+        self.slow += self.alpha_slow * (y - self.slow)
+        return {"fast": self.fast, "slow": self.slow, "alpha_used": a}
+
+
+def reacquisition_trials_fast(extinct_trials: int = 60, alpha: float = 0.05,
+                              target: float = 0.75) -> dict:
+    """Reference: single fast delta trace, learn 180 care, extinguish, re-learn."""
+    l = SafetyCueLearner(("S1",), alpha=alpha)
+    for _ in range(180):
+        l.observe("S1", 1.0)
+    for _ in range(int(extinct_trials)):
+        l.observe("S1", 0.0)
+    v_ext = l.value["S1"]
+    k = 0
+    while l.value["S1"] < target and k < 500:
+        l.observe("S1", 1.0); k += 1
+    return {"extinct_trials": int(extinct_trials), "safety_after_extinction": v_ext,
+            "reacquire_trials_to_target": k, "safety_after": l.value["S1"]}
+
+
+def reacquisition_trials_dual(extinct_trials: int = 60, alpha_fast: float = 0.05,
+                              alpha_slow: float = 0.005, boost: float = 2.0,
+                              target: float = 0.75) -> dict:
+    """S2-8 dual-trace candidate: fast behavior + slow latent trace."""
+    l = DualTraceSafetyLearner(alpha_fast, alpha_slow, boost)
+    for _ in range(180):
+        l.observe(1.0)
+    for _ in range(int(extinct_trials)):
+        l.observe(0.0)
+    fast_ext = l.fast; slow_ext = l.slow
+    k = 0
+    while l.fast < target and k < 500:
+        l.observe(1.0); k += 1
+    return {"extinct_trials": int(extinct_trials),
+            "fast_after_extinction": fast_ext, "slow_after_extinction": slow_ext,
+            "reacquire_trials_to_target": k, "fast_after": l.fast, "slow_after": l.slow}
+
+
 def simulate_separation(pretrain: bool = True, absent: bool = False, steps: int = 60,
                         caregiver: str = "A", other: str = "B", alpha: float = 0.25) -> dict:
     """Toy caregiver-conditioning simulation.
