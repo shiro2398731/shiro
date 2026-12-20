@@ -2091,6 +2091,7 @@ def simulate_cue_trust_probe_random_windows(mean_safe_window: float = 40,
                                             probe_interval: int = 20,
                                             false_cue_end: int = 300,
                                             cue_noise_after: float = 0.1,
+                                            heal_span: int = 0,
                                             trust_init: float = 1.0,
                                             trust_threshold: float = 0.5,
                                             trust_loss_mult: float = 0.5,
@@ -2121,6 +2122,7 @@ def simulate_cue_trust_probe_random_windows(mean_safe_window: float = 40,
     probe_count = 0
     injuries = 0; false_safe_injuries = 0
     false_block_injuries = 0; post_block_injuries = 0
+    transition_injuries = 0
     streak = 0; exposures = 0; rested = 0
     phase_safe = False; remain = int(initial_danger)
     for trial in range(1, int(total_trials) + 1):
@@ -2133,7 +2135,11 @@ def simulate_cue_trust_probe_random_windows(mean_safe_window: float = 40,
             observed_cue = True
             p = float(false_block_danger_prob)
         else:
-            observed_cue = phase_safe if rng.random() >= cn else (not phase_safe)
+            if int(heal_span) > 0 and trial <= int(false_cue_end) + int(heal_span):
+                rel = (1.0 - cn) * float(trial - int(false_cue_end)) / float(heal_span)
+                observed_cue = phase_safe if rng.random() < rel else (not phase_safe)
+            else:
+                observed_cue = phase_safe if rng.random() >= cn else (not phase_safe)
             p = 0.0 if phase_safe else float(danger_prob)
         allow = False
         if observed_cue:
@@ -2156,6 +2162,8 @@ def simulate_cue_trust_probe_random_windows(mean_safe_window: float = 40,
                 false_block_injuries += 1
             else:
                 post_block_injuries += 1
+                if int(heal_span) > 0 and trial <= int(false_cue_end) + int(heal_span):
+                    transition_injuries += 1
             if observed_cue:
                 false_safe_injuries += 1
                 trust = max(0.0, trust * float(trust_loss_mult))
@@ -2169,19 +2177,23 @@ def simulate_cue_trust_probe_random_windows(mean_safe_window: float = 40,
             if streak >= int(required_consecutive):
                 return {"strategy": "cue_trust_probe", "mean_safe_window": ms,
                         "probe_interval": ci, "false_cue_end": int(false_cue_end),
-                        "cue_noise_after": cn, "cleared": True, "trials_to_clear": trial,
+                        "cue_noise_after": cn, "heal_span": int(heal_span),
+                        "cleared": True, "trials_to_clear": trial,
                         "exposures": exposures, "injuries": injuries,
                         "false_safe_injuries": false_safe_injuries,
                         "false_block_injuries": false_block_injuries,
+                        "transition_injuries": transition_injuries,
                         "post_block_injuries": post_block_injuries,
                         "final_trust": trust, "probes": probe_count,
                         "rested_trials": rested}
     return {"strategy": "cue_trust_probe", "mean_safe_window": ms,
             "probe_interval": ci, "false_cue_end": int(false_cue_end),
-            "cue_noise_after": cn, "cleared": False, "trials_to_clear": None,
+            "cue_noise_after": cn, "heal_span": int(heal_span),
+            "cleared": False, "trials_to_clear": None,
             "exposures": exposures, "injuries": injuries,
             "false_safe_injuries": false_safe_injuries,
             "false_block_injuries": false_block_injuries,
+            "transition_injuries": transition_injuries,
             "post_block_injuries": post_block_injuries,
             "final_trust": trust, "probes": probe_count,
             "rested_trials": rested}

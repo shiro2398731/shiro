@@ -454,6 +454,16 @@ def test_trust_probes_escape_lock_in_without_many_false_block_injuries():
     print("trust probe escape test passed")
 
 
+def test_trust_probes_follow_gradual_cue_recovery():
+    rows = [simulate_cue_trust_probe_random_windows(20, probe_interval=20, heal_span=300, seed=s)
+            for s in range(30)]
+    cleared = [r for r in rows if r["cleared"]]
+    assert len(cleared) >= 25
+    assert sum(r["final_trust"] for r in cleared) / max(1, len(cleared)) > 0.6
+    assert sum(r["transition_injuries"] for r in rows) / len(rows) < 20
+    print("gradual cue recovery trust probe test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -496,4 +506,5 @@ if __name__ == "__main__":
     test_persistent_false_cue_still_hurts_even_with_adaptive_confirmation()
     test_cue_trust_drops_under_persistent_false_cue_and_limits_injuries()
     test_trust_probes_escape_lock_in_without_many_false_block_injuries()
+    test_trust_probes_follow_gradual_cue_recovery()
     test_slow_trace_behavior_tradeoff()
