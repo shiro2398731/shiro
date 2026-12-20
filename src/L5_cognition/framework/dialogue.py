@@ -16,6 +16,13 @@ from src.L6_expression.learned import LanguageLearner, tokens
 
 PROBE_MARKER = "#probe#"
 STOP_TOKENS = set("吗了呀的在我你他她它们是不也就都还又很太这个嘛呢吧啊好")
+# Safety bounds against runaway repeated self-output corrupting dialogue memory
+# (observed 2026-12-20: 193 identical 3.4M-char turns + last_output froze P2 in
+# goal_phrase/select_goal_text). Normal spoken turns are short (~12 chars).
+MAX_SPOKEN_TEXT_CHARS = 512
+MAX_HEARD_TEXT_CHARS = 4096
+MAX_STORED_TURN_TEXT_CHARS = 4096
+MAX_GOAL_PHRASE_INPUT_CHARS = 4096
 
 
 def clean_candidate(text: str | None, max_repeat: int = 2,
@@ -873,7 +880,10 @@ class DialogueMemory:
     @staticmethod
     @staticmethod
     def goal_phrase(text: str, max_chars: int = 18) -> str:
-        parts = [p.strip() for p in str(text or "").split(" / ") if p.strip()]
+        raw = str(text or "")
+        if len(raw) > MAX_GOAL_PHRASE_INPUT_CHARS:
+            raw = raw[:MAX_GOAL_PHRASE_INPUT_CHARS]
+        parts = [p.strip() for p in raw.split(" / ") if p.strip()]
         meta = ("我在把", "我正在", "我把", "我刚", "我放弃",
                 "我想把", "我在做")
         for phrase in reversed(parts):
@@ -950,6 +960,8 @@ class DialogueMemory:
     def _append(self, row: dict) -> None:
         row = dict(row)
         row.setdefault("t", datetime.now(timezone.utc).isoformat())
+        if isinstance(row.get("text"), str) and len(row["text"]) > MAX_STORED_TURN_TEXT_CHARS:
+            row["text"] = row["text"][:MAX_STORED_TURN_TEXT_CHARS]
         if len(self.turns) >= self.capacity:
             rows = list(self.turns)
             # Salience-first eviction; keep high-salience early turns.
@@ -978,6 +990,8 @@ class DialogueMemory:
 
     def heard(self, text: str, context: dict | None = None) -> None:
         self.last_heard = str(text or "").strip()
+        if len(self.last_heard) > MAX_HEARD_TEXT_CHARS:
+            self.last_heard = self.last_heard[:MAX_HEARD_TEXT_CHARS]
         if self.last_heard:
             row = {"role": "heard", "text": self.last_heard}
             row.update(context or {})
@@ -985,6 +999,8 @@ class DialogueMemory:
 
     def spoke(self, text: str, context: dict | None = None) -> None:
         self.last_output = str(text or "").strip()
+        if len(self.last_output) > MAX_SPOKEN_TEXT_CHARS:
+            self.last_output = self.last_output[:MAX_SPOKEN_TEXT_CHARS]
         if self.last_output:
             row = {"role": "said", "text": self.last_output}
             row.update(context or {})
@@ -1294,10 +1310,16 @@ class DialogueMemory:
     @classmethod
     def from_dict(cls, data: dict) -> "DialogueMemory":
         obj = cls()
-        obj.turns = deque((data.get("turns") or [])[-obj.capacity:],
+        safe_turns = []
+        for row in (data.get("turns") or [])[-obj.capacity:]:
+            r = dict(row) if isinstance(row, dict) else row
+            if isinstance(r, dict) and isinstance(r.get("text"), str) and len(r["text"]) > MAX_STORED_TURN_TEXT_CHARS:
+                r["text"] = r["text"][:MAX_STORED_TURN_TEXT_CHARS]
+            safe_turns.append(r)
+        obj.turns = deque(safe_turns,
                           maxlen=obj.capacity)
         obj.last_heard = str(data.get("last_heard", ""))
-        obj.last_output = str(data.get("last_output", ""))
+        obj.last_output = str(data.get("last_output", ""))[:MAX_SPOKEN_TEXT_CHARS]
         obj.last_source = str(data.get("last_source", ""))
         obj.continuity = str(data.get("continuity", ""))
         obj.evicted = int(data.get("evicted", 0))
