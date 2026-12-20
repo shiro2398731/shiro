@@ -16,7 +16,8 @@ from src.L5_cognition.terrain import Attractor, StateSpace  # noqa: E402
 from src.L5_cognition.memory_research import (  # noqa: E402
     compact_region_record, complete_region_record, fold_to_capacity_curve,
     enforce_members_protected_floor, enforce_members_protected_tier, enforce_members_recency,
-    fold_to_capacity_tiered, forgetting_scores, retention_summary, select_diverse_members,
+    fold_to_capacity_tiered, fold_to_capacity_tiered_score,
+    forgetting_scores, retention_summary, select_diverse_members,
 )
 from src.common.external_memory import ExternalMemory  # noqa: E402
 
@@ -186,6 +187,20 @@ def test_member_floor_keeps_two_for_high_and_spares_ordinary():
     print("       floor4: high keeps 4 each within budget")
 
 
+def test_tiered_score_protects_by_cumulative_importance():
+    before = [{"uid": i + 1, "_peak_surprise": 9.0 if i < 5 else 0.1,
+               "dt": 900 if i < 5 else 100 + 25 * i, "assigned": 100 if i < 5 else 1}
+              for i in range(20)]
+    ss, _ = _space()
+    fold_to_capacity_tiered_score(ss, lambda: 1000 * len(ss.attractors()),
+                                  budget_bytes=5_000, protected_fraction=0.25,
+                                  score_fn=lambda a: a._peak_surprise * max(1, a._assigned))
+    summary = retention_summary(before, ss)
+    assert summary["high_retention"] == 1.0, summary
+    assert 1 <= len(ss.attractors()) <= 5
+    print("       score-tiered protection keeps 5/5 high-by-assigned at 25% budget")
+
+
 if __name__ == "__main__":
     for fn in (test_curve_score_protects_old_high_surprise,
                test_capacity_curve_keeps_high_surprise_where_recency_folds_them,
@@ -195,6 +210,7 @@ if __name__ == "__main__":
                test_compact_region_record_caps_members_and_keeps_peak,
                test_tiered_protection_keeps_top_surprise_tier_at_extreme_budget,
                test_member_cleanup_protects_high_surprise_members,
-               test_member_floor_keeps_two_for_high_and_spares_ordinary):
+               test_member_floor_keeps_two_for_high_and_spares_ordinary,
+               test_tiered_score_protects_by_cumulative_importance):
         fn()
-    print("\n9/9 passed")
+    print("\n10/10 passed")

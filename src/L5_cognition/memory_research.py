@@ -162,6 +162,40 @@ def fold_to_capacity_tiered(space: Any, measure, budget_bytes: int,
     return removed
 
 
+def fold_to_capacity_tiered_score(space: Any, measure, budget_bytes: int,
+                                  protected_fraction: float = 0.25,
+                                  score_fn: Callable[[Any], float] | None = None) -> int:
+    """Candidate tiered fold where the protected tier is chosen by an arbitrary
+    importance score_fn instead of current peak alone (e.g. cumulative
+    importance = peak * log1p(assigned) or peak * assigned, or age-weighted).
+    Same capacity/minimum-one/batching/external-memory rules.
+    """
+    if not (0.0 <= protected_fraction <= 1.0):
+        raise ValueError("protected_fraction must be in [0,1]")
+    if score_fn is None:
+        score_fn = lambda a: float(getattr(a, "_peak_surprise", 0.0))
+    n = len(space._attractors)
+    protected_uids = set()
+    if n and protected_fraction > 0:
+        k = max(1, int(round(n * protected_fraction)))
+        ranked = sorted(space._attractors,
+                        key=lambda a: (-float(score_fn(a)), int(getattr(a, "uid", 0))))
+        protected_uids = {int(getattr(a, "uid", 0)) for a in ranked[:k]}
+    removed = 0
+    while len(space._attractors) > 1 and float(measure()) > float(budget_bytes):
+        batch = max(1, len(space._attractors) // FOLD_BATCH_DIVISOR)
+        scores = forgetting_scores(space)
+        cand = [i for i, a in enumerate(space._attractors)
+                if int(getattr(a, "uid", 0)) not in protected_uids]
+        if not cand:
+            cand = list(range(len(space._attractors)))
+        ids = sorted(cand, key=lambda i: (-scores[i], i))[:batch]
+        removed += space.apply_fold(ids)
+        if space.journal is not None:
+            space.journal.append_fold(ids)
+    return removed
+
+
 def enforce_members_recency(space: Any, max_total_members: int) -> int:
     """Research mirror of current StateSpace._enforce_total_members:
     clear members from least-recently-seen regions (can empty them)."""
