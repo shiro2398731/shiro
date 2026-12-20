@@ -8,7 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.instinct_research import (  # noqa: E402
     BodyState, DualTraceSafetyLearner, GrowthNeed, Option, SafetyCueLearner, choose_option,
-    reacquisition_trials_dual, reacquisition_trials_fast,
+    reacquisition_trials_dual, reacquisition_trials_fast, simulate_slow_behavior_tradeoff,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -108,6 +108,15 @@ def test_slow_trace_speeds_trust_return_without_slowing_extinction():
     print("dual-trace slow safety test passed")
 
 
+def test_slow_trace_behavior_tradeoff():
+    fast = simulate_slow_behavior_tradeoff(0.0, 60)
+    slow = simulate_slow_behavior_tradeoff(1.0, 60)
+    assert slow["trials_to_below_gate"] > fast["trials_to_below_gate"]
+    assert slow["reacquire_trials_to_gate"] < fast["reacquire_trials_to_gate"]
+    assert slow["behavior_after_extinction"] > fast["behavior_after_extinction"]
+    print("slow-trace behavior tradeoff test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -117,3 +126,4 @@ if __name__ == "__main__":
     test_extinction_reduces_safety_and_secure_base_exploration()
     test_reacquisition_returns_trust_and_exploration()
     test_slow_trace_speeds_trust_return_without_slowing_extinction()
+    test_slow_trace_behavior_tradeoff()

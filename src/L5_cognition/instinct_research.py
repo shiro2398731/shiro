@@ -201,6 +201,42 @@ def reacquisition_trials_dual(extinct_trials: int = 60, alpha_fast: float = 0.05
             "reacquire_trials_to_target": k, "fast_after": l.fast, "slow_after": l.slow}
 
 
+def simulate_slow_behavior_tradeoff(weight_slow: float = 0.0,
+                                    extinct_trials: int = 60,
+                                    gate: float = 0.75) -> dict:
+    """S2-9 candidate: behavior safety B = clip(fast + weight_slow*slow).
+    Measure how many absent-care trials until B drops below gate, and how many
+    care-return trials until B reaches gate, after `extinct_trials` absence.
+    Toy only; no words/LLM."""
+    l = DualTraceSafetyLearner()
+    for _ in range(180):
+        l.observe(1.0)
+    # extinction to below gate
+    k_ext = 0
+    while min(1.0, l.fast + weight_slow * l.slow) >= gate and k_ext < 500:
+        l.observe(0.0); k_ext += 1
+    after_first_gate = {"fast": l.fast, "slow": l.slow,
+                        "behavior": min(1.0, l.fast + weight_slow * l.slow)}
+    # continue extinction to requested total
+    remaining = max(0, int(extinct_trials) - k_ext)
+    for _ in range(remaining):
+        l.observe(0.0)
+    fast_ext, slow_ext = l.fast, l.slow
+    beh_ext = min(1.0, fast_ext + weight_slow * slow_ext)
+    # reacquire
+    k_re = 0
+    while min(1.0, l.fast + weight_slow * l.slow) < gate and k_re < 500:
+        l.observe(1.0); k_re += 1
+    return {"weight_slow": float(weight_slow), "extinct_trials_total": int(extinct_trials),
+            "trials_to_below_gate": k_ext,
+            "fast_at_below_gate": after_first_gate["fast"],
+            "slow_at_below_gate": after_first_gate["slow"],
+            "fast_after_extinction": fast_ext, "slow_after_extinction": slow_ext,
+            "behavior_after_extinction": beh_ext,
+            "reacquire_trials_to_gate": k_re,
+            "fast_after_reacquire": l.fast, "slow_after_reacquire": l.slow}
+
+
 def simulate_separation(pretrain: bool = True, absent: bool = False, steps: int = 60,
                         caregiver: str = "A", other: str = "B", alpha: float = 0.25) -> dict:
     """Toy caregiver-conditioning simulation.
