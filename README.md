@@ -84,3 +84,11 @@ project_gate = no_allowed_source
 - `src/L5_cognition/zh_rules.py`（中文数字/日期/否定词规则）
 - `src/L5_cognition/task_service.py` 新增 csl_keyword_verification / idiom_definition_retrieval / idiom_chain / zh_number_date_rules / zh_negation_rules
 - 全量测试 182/0。
+
+
+## 阶段G规则/词典覆盖（2026-12-20）
+
+- 能力表：`docs/2026-12-20_capability_catalog.md`（75项：66通过/9未达）
+- 家族摘要：`docs/2026-12-20_coverage_summary.md`
+- 规则覆盖：`docs/2026-12-20_stage_f_coverage.md`；覆盖脚本自审计：`tools/audit_coverage.py`
+- 全量最近：184/0。规则/词典/表层项不冒充推理；LLM不参与认知，只语言输出。
