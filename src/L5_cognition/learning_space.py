@@ -333,7 +333,8 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
                              epochs: int = 3,
                              lr: float = 0.08,
                              seed: int = 42,
-                             base_lr_ratio: float = 0.0) -> dict[str, Any]:
+                             base_lr_ratio: float = 0.0,
+                             replay_ratio: float = 0.0) -> dict[str, Any]:
     """Freeze a shared base learned on order[0]; each later task gets a sparse
     top-k feature-slot residual adapter. Later adapters cannot overwrite old
     ones because the base is frozen and adapters are task-specific.
@@ -349,6 +350,8 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
         raise ValueError("bad budget/adapter_k")
     if base_lr_ratio < 0:
         raise ValueError("base_lr_ratio must be >= 0")
+    if replay_ratio < 0:
+        raise ValueError("replay_ratio must be >= 0")
     dim = int(total_budget)
     encoded = {name: {"train": encode_dataset(tasks[name]["train"], dim),
                        "dev": encode_dataset(tasks[name]["dev"], dim)} for name in order}
@@ -356,11 +359,14 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
     rng = random.Random(seed)
     curve: list[dict[str, Any]] = []
     seen: list[str] = []
+    replay_raw: dict[str, list[tuple[Any, Any, int]]] = {}
+    total_updates = 0
     # first task: shared base, no adapter
     first = order[0]
     seen.append(first)
     for epoch in range(1, epochs + 1):
         train_epoch(base, encoded[first]["train"], rng, lr)
+        total_updates += len(encoded[first]["train"])
         ev = evaluate_head(base, encoded[first]["dev"])
         curve.append({"after": first, "epoch": epoch,
                       "acc": {first: float(ev["acc"])},
@@ -368,6 +374,17 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
     # each later task: sparse top-k residual adapter on the frozen base
     adapters: dict[str, dict[str, Any]] = {}
     for name in order[1:]:
+        old_names = list(seen)
+        if replay_ratio > 0:
+            m = int(round(replay_ratio * len(tasks[name]["train"])))
+            for old in old_names:
+                if old in replay_raw:
+                    continue
+                pool = tasks[old]["train"]
+                kbuf = min(m, len(pool))
+                idx = (random.Random(seed * 1009 + sum(map(ord, old))).sample(range(len(pool)), kbuf)
+                       if kbuf else [])
+                replay_raw[old] = [pool[i] for i in idx]
         seen.append(name)
         counts = np.zeros(dim, dtype=np.float32)
         for ids, _ in encoded[name]["train"]:
@@ -380,22 +397,47 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
         delta = np.zeros(dim, dtype=np.float32)
         delta_b = np.float32(0.0)
         for epoch in range(1, epochs + 1):
-            order_idx = list(range(len(encoded[name]["train"])))
-            rng.shuffle(order_idx)
-            for i in order_idx:
-                ids, y = encoded[name]["train"][i]
-                g = np.float32(_sigmoid(_adapter_logit(base, delta, delta_b, ids)) - int(y))
-                if ids:
-                    arr = np.asarray(ids, dtype=np.intp)
-                    arr = arr[mask[arr]]
-                    if len(arr) and g != 0.0:
-                        delta[arr] -= np.float32(lr) * g
-                delta_b -= np.float32(lr) * g
-                if base_lr_ratio > 0 and g != 0.0:
+            epoch_rows: list[tuple[str, list[int], int]] = [(name, ids, y) for ids, y in encoded[name]["train"]]
+            if replay_ratio > 0 and replay_raw:
+                replay_enc = []
+                for old, raw_rows in replay_raw.items():
+                    replay_enc.extend((old, ids, y) for ids, y in encode_dataset(raw_rows, dim))
+                n_total = len(encoded[name]["train"])
+                n_rep = min(len(replay_enc), int(round(replay_ratio * n_total)))
+                rep_sample = rng.sample(replay_enc, n_rep)
+                new_keep = n_total - n_rep
+                new_idx = rng.sample(range(n_total), min(new_keep, n_total))
+                epoch_rows = [(name, encoded[name]["train"][i][0], encoded[name]["train"][i][1])
+                              for i in new_idx] + rep_sample
+            rng.shuffle(epoch_rows)
+            total_updates += len(epoch_rows)
+            for src, ids, y in epoch_rows:
+                if src == name:
+                    g = np.float32(_sigmoid(_adapter_logit(base, delta, delta_b, ids)) - int(y))
                     if ids:
                         arr = np.asarray(ids, dtype=np.intp)
-                        base.W[arr] -= np.float32(lr * base_lr_ratio) * g
-                    base.b -= np.float32(lr * base_lr_ratio) * g
+                        arr = arr[mask[arr]]
+                        if len(arr) and g != 0.0:
+                            delta[arr] -= np.float32(lr) * g
+                    delta_b -= np.float32(lr) * g
+                    if base_lr_ratio > 0 and g != 0.0:
+                        if ids:
+                            arr = np.asarray(ids, dtype=np.intp)
+                            base.W[arr] -= np.float32(lr * base_lr_ratio) * g
+                        base.b -= np.float32(lr * base_lr_ratio) * g
+                else:
+                    # Replay rows update only the shared base (if unfrozen);
+                    # old task adapters remain untouched.
+                    if base_lr_ratio <= 0:
+                        continue
+                    old_ad = adapters.get(src)
+                    logit = (_adapter_logit(base, old_ad["delta"], old_ad["delta_b"], ids)
+                             if old_ad is not None else base.predict(ids))
+                    g_old = np.float32(_sigmoid(logit) - int(y))
+                    if ids and g_old != 0.0:
+                        arr = np.asarray(ids, dtype=np.intp)
+                        base.W[arr] -= np.float32(lr * base_lr_ratio) * g_old
+                    base.b -= np.float32(lr * base_lr_ratio) * g_old
             accs: dict[str, float] = {}
             baccs: dict[str, float] = {}
             for t in seen:
@@ -432,6 +474,9 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
         }
     # k weights(float32)+k indices(uint32)+bias(float32) per adapter
     adapter_bytes = sum(int(4 * ad["k"] + 4 * ad["k"] + 4) for ad in adapters.values())
+    replay_buffer_bytes = len(pickle.dumps(replay_raw, protocol=4)) if replay_raw else 0
+    replay_buffer_rows = sum(len(v) for v in replay_raw.values())
+    memory_bytes = base.nbytes() + adapter_bytes
     return {
         "mode": "shared_base_adapters",
         "total_budget_slots": dim,
@@ -439,8 +484,12 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
         "adapter_k": int(adapter_k),
         "adapter_bytes": adapter_bytes,
         "base_lr_ratio": float(base_lr_ratio),
-        "memory_bytes": base.nbytes() + adapter_bytes,
-        "total_memory_bytes": base.nbytes() + adapter_bytes,
+        "replay_ratio": float(replay_ratio),
+        "replay_buffer_rows": replay_buffer_rows,
+        "replay_buffer_bytes": replay_buffer_bytes,
+        "total_updates": total_updates,
+        "memory_bytes": memory_bytes,
+        "total_memory_bytes": memory_bytes + replay_buffer_bytes,
         "epochs": epochs, "lr": lr, "seed": seed, "order": order,
         "counts": {name: {"train": len(tasks[name]["train"]), "dev": len(tasks[name]["dev"])} for name in order},
         "final": final, "forgetting": forgetting, "curve": curve,
