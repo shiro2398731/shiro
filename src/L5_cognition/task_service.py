@@ -53,6 +53,9 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
     if task_id == "zh_pinyin_rules":
         from pypinyin import lazy_pinyin
         return {"ok": bool(text), "task": task_id, "pinyin": lazy_pinyin(str(text))}
+    if task_id == "zh_person_name_extraction_rules":
+        from src.L5_cognition.zh_rules import extract_person_names
+        return {"ok": True, "task": task_id, "names": extract_person_names(text)}
     if task_id == "zh_org_place_extraction_rules":
         from src.L5_cognition.zh_rules import extract_org_place
         return {"ok": True, "task": task_id, "entities": extract_org_place(text)}

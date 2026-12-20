@@ -880,3 +880,10 @@ def extract_org_place(text: str) -> dict:
     return {"orgs": ORG_RE.findall(t), "places": PLACE_RE.findall(t)}
 
 
+
+
+PERSON_RE = re.compile(r"(?:名叫|叫做|姓名是|叫|我是|他是|她是)([\u4e00-\u9fff]{2,4})(?=[，。！？,!.\s]|$)")
+
+
+def extract_person_names(text: str) -> list[str]:
+    return PERSON_RE.findall(str(text))

@@ -319,6 +319,10 @@ CATALOG = [
      "frozen": "100句机构/地点引导句", "source": "内部规则", "head": "介词/后缀正则抽机构、地点",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/org_place_coverage.py"},
+    {"id": "zh_person_name_extraction_rules", "family": "entity_extraction_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句人名引导句", "source": "内部规则", "head": "叫/名叫/姓名是/我是/他是/她是+2–4字名字",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/person_name_coverage.py"},
 ]
 
 
