@@ -347,6 +347,10 @@ CATALOG = [
      "frozen": "100句叹词/拟声词", "source": "内部词表", "head": "叹词/拟声词表层词表",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/interjection_coverage.py"},
+    {"id": "zh_simple_svo_rules", "family": "surface_role_extraction", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句主谓宾模板", "source": "内部规则", "head": "固定主语/动词词表+宾语剩余片段",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/svo_coverage.py"},
 ]
 
 

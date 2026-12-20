@@ -117,6 +117,10 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         from src.L5_cognition.zh_rules import ba_bei_transform
         r = ba_bei_transform(text)
         return {"ok": r is not None, "task": task_id, "transformed": r}
+    if task_id == "zh_simple_svo_rules":
+        from src.L5_cognition.zh_rules import svo_roles
+        r = svo_roles(text)
+        return {"ok": r is not None, "task": task_id, "roles": r}
     if task_id == "zh_ba_bei_roles_rules":
         from src.L5_cognition.zh_rules import ba_bei_roles
         r = ba_bei_roles(text)

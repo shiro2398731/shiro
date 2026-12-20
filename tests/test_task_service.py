@@ -108,6 +108,8 @@ def test_service():
     assert r["ok"] and r["simile_marker"] is True
     r = predict("zh_ba_bei_transform_rules", "小明把书放在桌上。")
     assert r["ok"] and r["transformed"] == "书被小明放在桌上"
+    r = predict("zh_simple_svo_rules", "我吃苹果")
+    assert r["ok"] and r["roles"] == {"subject": "我", "verb": "吃", "object": "苹果"}
     r = predict("zh_ba_bei_roles_rules", "小明把书放在桌上。")
     assert r["ok"] and r["roles"]["agent"] == "小明" and r["roles"]["patient"] == "书"
     r = predict("zh_syntax_marker_rules", "我把书放在桌上。")

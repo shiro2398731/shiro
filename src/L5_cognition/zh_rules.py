@@ -956,3 +956,18 @@ def interjection_onomatopoeia(text: str) -> list[str]:
     if any(w in t for w in INTERJECTIONS): out.append("interjection")
     if any(w in t for w in ONOMATOPOEIA): out.append("onomatopoeia")
     return out
+
+
+SVO_SUBJECTS = ("我们", "你们", "他们", "我", "你", "他", "她", "小猫", "小狗")
+SVO_VERBS = ("喜欢", "吃", "读", "看", "写", "打", "买", "捉", "喝", "开", "做")
+
+
+def svo_roles(text: str):
+    t = str(text).strip().rstrip("。！？")
+    for s in sorted(SVO_SUBJECTS, key=len, reverse=True):
+        if t.startswith(s):
+            rest = t[len(s):]
+            for v in sorted(SVO_VERBS, key=len, reverse=True):
+                if rest.startswith(v) and len(rest) > len(v):
+                    return {"subject": s, "verb": v, "object": rest[len(v):]}
+    return None
