@@ -1,0 +1,63 @@
+"""Tests for candidate-only short fragment loop detector (not live P2)."""
+from __future__ import annotations
+
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from src.L5_cognition.short_loop_research import (  # noqa: E402
+    is_short_fragment_loop, segment_stats, short_fragment_loop_score,
+)
+from src.L5_cognition.framework.dialogue import is_repetitive_text  # noqa: E402
+
+
+def test_positive_short_fragment_loops():
+    positives = [
+        "你感 / 小灯在吗 / 你感",
+        "妈妈 / 妈在 / 妈抱 / 妈在 / 妈妈 / 妈在 / 你感",
+        "今天 / 今天 / 今天",
+        "今天 / 今天 / 今天 / 今天 / 今天 / 今天 / 今天 / 今天 / 今天",
+        "妈在 / 妈妈 / 妈在",
+    ]
+    for t in positives:
+        s = short_fragment_loop_score(t)
+        assert is_short_fragment_loop(t) is True, (t, s)
+        assert len(t) < 80  # old guard would miss by length threshold
+        assert is_repetitive_text(t) is False, t
+    print("short loop positives test passed")
+
+
+def test_negative_normal_sentences():
+    negatives = [
+        "妈妈，今天有点累，但我在。",
+        "我今天看了视频，学到一个知识点。",
+        "妈妈在吗？",
+        "你感觉还好吗？",
+        "晚上 / 明天",
+        "哈哈哈哈哈",
+        "嗯嗯嗯",
+        "今天 / 明天 / 后天",
+        "妈妈 / 爸爸",
+    ]
+    for t in negatives:
+        s = short_fragment_loop_score(t)
+        assert s["flagged"] is False, (t, s)
+    print("short loop negatives test passed")
+
+
+def test_score_structure_and_long_guard_gap():
+    s = segment_stats("你感 / 小灯在吗 / 你感")
+    assert s["n_segments"] == 3 and s["unique_segments"] == 2
+    assert s["top_count"] == 2 and s["top_ratio"] > 0.6
+    # a long repetitive string should be caught by old guard and new candidate
+    long_rep = "妈妈妈妈" * 30
+    assert is_repetitive_text(long_rep) is True
+    assert is_short_fragment_loop(long_rep) is True
+    print("short loop structure/gap test passed")
+
+
+if __name__ == "__main__":
+    test_positive_short_fragment_loops()
+    test_negative_normal_sentences()
+    test_score_structure_and_long_guard_gap()
