@@ -335,7 +335,8 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
                              seed: int = 42,
                              base_lr_ratio: float = 0.0,
                              replay_ratio: float = 0.0,
-                             adapter_quant: str = "none") -> dict[str, Any]:
+                             adapter_quant: str = "none",
+                             base_quant: str = "none") -> dict[str, Any]:
     """Freeze a shared base learned on order[0]; each later task gets a sparse
     top-k feature-slot residual adapter. Later adapters cannot overwrite old
     ones because the base is frozen and adapters are task-specific.
@@ -355,6 +356,8 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
         raise ValueError("replay_ratio must be >= 0")
     if adapter_quant not in ("none", "fp16"):
         raise ValueError("adapter_quant must be none or fp16")
+    if base_quant not in ("none", "fp16"):
+        raise ValueError("base_quant must be none or fp16")
     dim = int(total_budget)
     encoded = {name: {"train": encode_dataset(tasks[name]["train"], dim),
                        "dev": encode_dataset(tasks[name]["dev"], dim)} for name in order}
@@ -462,15 +465,22 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
         else:
             ad = adapters[name]
             final_unquantized[name] = _eval_adapter(base, ad["delta"], ad["delta_b"], encoded[name]["dev"])
-    if adapter_quant == "fp16":
+    if base_quant == "fp16":
+        base_eval = HashHead(dim)
+        base_eval.W = base.W.astype(np.float16).astype(np.float32)
+        base_eval.b = base.b
+    else:
+        base_eval = base
+    if adapter_quant == "fp16" or base_quant == "fp16":
         final: dict[str, dict[str, Any]] = {}
         for name in order:
             if name == first:
-                final[name] = final_unquantized[name]
+                final[name] = evaluate_head(base_eval, encoded[name]["dev"])
             else:
                 ad = adapters[name]
-                dq = ad["delta"].astype(np.float16).astype(np.float32)
-                final[name] = _eval_adapter(base, dq, ad["delta_b"], encoded[name]["dev"])
+                dq = (ad["delta"].astype(np.float16).astype(np.float32)
+                      if adapter_quant == "fp16" else ad["delta"])
+                final[name] = _eval_adapter(base_eval, dq, ad["delta_b"], encoded[name]["dev"])
     else:
         final = final_unquantized
     forgetting = {}
@@ -494,7 +504,8 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
         adapter_bytes = sum(int(4 * ad["k"] + 4 * ad["k"] + 4) for ad in adapters.values())
     replay_buffer_bytes = len(pickle.dumps(replay_raw, protocol=4)) if replay_raw else 0
     replay_buffer_rows = sum(len(v) for v in replay_raw.values())
-    memory_bytes = base.nbytes() + adapter_bytes
+    base_bytes = int(2 * dim + 4) if base_quant == "fp16" else base.nbytes()
+    memory_bytes = base_bytes + adapter_bytes
     return {
         "mode": "shared_base_adapters",
         "total_budget_slots": dim,
@@ -502,6 +513,8 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
         "adapter_k": int(adapter_k),
         "adapter_bytes": adapter_bytes,
         "adapter_quant": adapter_quant,
+        "base_quant": base_quant,
+        "base_bytes": base_bytes,
         "base_lr_ratio": float(base_lr_ratio),
         "replay_ratio": float(replay_ratio),
         "replay_buffer_rows": replay_buffer_rows,
