@@ -35,6 +35,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     simulate_persistent_false_cue_random_windows,
     simulate_cue_trust_random_windows,
     simulate_cue_trust_probe_random_windows,
+    simulate_cue_worsening_full_horizon,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -464,6 +465,15 @@ def test_trust_probes_follow_gradual_cue_recovery():
     print("gradual cue recovery trust probe test passed")
 
 
+def test_cue_worsening_trust_falls_and_probes_can_keep_hurting():
+    probe = [simulate_cue_worsening_full_horizon(20, probe_interval=20, seed=s) for s in range(20)]
+    no_probe = [simulate_cue_worsening_full_horizon(20, probe_interval=10**9, seed=s) for s in range(20)]
+    assert sum(r["final_trust"] for r in probe) / len(probe) < 0.5
+    assert sum(r["injury_bad"] for r in no_probe) == 0
+    assert sum(r["injuries"] for r in probe) > sum(r["injuries"] for r in no_probe)
+    print("cue worsening trust/probe cost test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -507,4 +517,5 @@ if __name__ == "__main__":
     test_cue_trust_drops_under_persistent_false_cue_and_limits_injuries()
     test_trust_probes_escape_lock_in_without_many_false_block_injuries()
     test_trust_probes_follow_gradual_cue_recovery()
+    test_cue_worsening_trust_falls_and_probes_can_keep_hurting()
     test_slow_trace_behavior_tradeoff()

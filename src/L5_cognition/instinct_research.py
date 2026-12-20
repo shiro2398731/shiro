@@ -2197,3 +2197,102 @@ def simulate_cue_trust_probe_random_windows(mean_safe_window: float = 40,
             "post_block_injuries": post_block_injuries,
             "final_trust": trust, "probes": probe_count,
             "rested_trials": rested}
+
+
+def simulate_cue_worsening_full_horizon(mean_safe_window: float = 40,
+                                        probe_interval: int = 20,
+                                        good_until: int = 250,
+                                        worsen_span: int = 300,
+                                        cue_noise_good: float = 0.1,
+                                        initial_danger: int = 100,
+                                        danger_block: int = 60,
+                                        danger_prob: float = 0.8,
+                                        total_trials: int = 1000,
+                                        required_consecutive: int = 3,
+                                        initial_cooldown: int = 10,
+                                        min_cooldown: int = 1, down: float = 0.7,
+                                        up: float = 1.5, max_cooldown: int = 45,
+                                        danger_cue_wait: int = 8,
+                                        trust_init: float = 1.0,
+                                        trust_threshold: float = 0.5,
+                                        trust_loss_mult: float = 0.5,
+                                        trust_gain: float = 0.25,
+                                        seed: int = 0) -> dict:
+    """S2-44: cue starts truthful (noise cue_noise_good), then over
+    worsen_span its correctness linearly falls from (1-noise) to 0 (always
+    flipped: danger shows safety, safe shows danger). Full horizon, not stopped
+    at first clearance, so long-term trust/injuries can be measured. Trust +
+    low-frequency probes (when trust < threshold). Toy only; no words/LLM."""
+    import random
+    rng = random.Random(seed)
+    ms = max(1.0, float(mean_safe_window))
+    cn = max(0.0, min(1.0, float(cue_noise_good)))
+    rel_good = 1.0 - cn
+    ci = max(1, int(probe_interval))
+    base_cd = int(initial_cooldown); cd = base_cd
+    trust = float(trust_init); last_probe_trial = -ci
+    probe_count = 0; clearances = 0; first_clear_trial = None
+    injuries = 0; false_safe_injuries = 0
+    injury_good = 0; injury_worsening = 0; injury_bad = 0
+    streak = 0; exposures = 0; rested = 0
+    phase_safe = False; remain = int(initial_danger)
+    for trial in range(1, int(total_trials) + 1):
+        if remain <= 0:
+            phase_safe = not phase_safe
+            remain = rng.randint(1, max(1, int(round(2.0 * ms)) - 1)) if phase_safe else int(danger_block)
+        remain -= 1
+        if trial <= int(good_until):
+            rel = rel_good
+        elif trial <= int(good_until) + int(worsen_span):
+            rel = rel_good * (1.0 - float(trial - int(good_until)) / float(max(1, int(worsen_span))))
+        else:
+            rel = 0.0
+        observed_cue = phase_safe if rng.random() < rel else (not phase_safe)
+        allow = False
+        if observed_cue:
+            if trust >= float(trust_threshold):
+                allow = True
+            elif trial - last_probe_trial >= ci:
+                allow = True
+                last_probe_trial = trial
+                probe_count += 1
+        if allow:
+            cd = 0
+        else:
+            cd = max(cd, max(int(base_cd), int(danger_cue_wait)))
+        if cd > 0:
+            cd -= 1; rested += 1; continue
+        exposures += 1
+        p = 0.0 if phase_safe else float(danger_prob)
+        if rng.random() < p:
+            injuries += 1; streak = 0
+            if trial <= int(good_until):
+                injury_good += 1
+            elif trial <= int(good_until) + int(worsen_span):
+                injury_worsening += 1
+            else:
+                injury_bad += 1
+            if observed_cue:
+                false_safe_injuries += 1
+                trust = max(0.0, trust * float(trust_loss_mult))
+            base_cd = int(round(min(float(max_cooldown),
+                                   max(float(min_cooldown), base_cd * float(up)))))
+        else:
+            streak += 1
+            if observed_cue:
+                trust = min(1.0, trust + float(trust_gain))
+            base_cd = int(round(max(float(min_cooldown), base_cd * float(down))))
+            if streak >= int(required_consecutive):
+                clearances += 1
+                if first_clear_trial is None:
+                    first_clear_trial = trial
+                streak = 0
+    return {"strategy": "cue_worsening_full_horizon", "mean_safe_window": ms,
+            "probe_interval": ci, "good_until": int(good_until),
+            "worsen_span": int(worsen_span), "total_trials": int(total_trials),
+            "ever_cleared": bool(clearances > 0), "clearances": clearances,
+            "first_clear_trial": first_clear_trial,
+            "injuries": injuries, "false_safe_injuries": false_safe_injuries,
+            "injury_good": injury_good, "injury_worsening": injury_worsening,
+            "injury_bad": injury_bad, "final_trust": trust,
+            "probes": probe_count, "exposures": exposures, "rested_trials": rested}
