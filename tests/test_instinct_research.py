@@ -31,6 +31,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     simulate_cue_window_cap_random_windows,
     simulate_cue_modulated_cooldown_random_windows,
     simulate_cue_verified_cooldown_random_windows,
+    simulate_cue_adaptive_confirmation_random_windows,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -415,6 +416,16 @@ def test_cue_confirmation_reduces_false_safe_injuries():
     print("cue confirmation gate test passed")
 
 
+def test_adaptive_confirmation_balances_speed_and_noise_safety():
+    clean = [simulate_cue_adaptive_confirmation_random_windows(20, cue_noise=0.0, seed=s) for s in range(30)]
+    noisy = [simulate_cue_adaptive_confirmation_random_windows(20, cue_noise=0.2, seed=s) for s in range(30)]
+    assert all(r["cleared"] for r in clean + noisy)
+    assert sum(r["trials_to_clear"] for r in clean) / len(clean) < 130
+    assert sum(r["injuries"] for r in noisy) / len(noisy) < 10
+    assert all(r["false_safe_injuries"] >= 0 for r in noisy)
+    print("adaptive confirmation test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -453,4 +464,5 @@ if __name__ == "__main__":
     test_independent_safety_cue_estimates_window_scale()
     test_cue_modulated_behavior_uses_cue_directly()
     test_cue_confirmation_reduces_false_safe_injuries()
+    test_adaptive_confirmation_balances_speed_and_noise_safety()
     test_slow_trace_behavior_tradeoff()

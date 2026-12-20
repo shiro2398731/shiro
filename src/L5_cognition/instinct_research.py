@@ -1809,3 +1809,89 @@ def simulate_cue_verified_cooldown_random_windows(mean_safe_window: float = 40,
             "rested_trials": rested, "injuries": injuries, "final_base_cd": base_cd,
             "safe_windows_seen": len(safe_durations),
             "mean_safe_duration_seen": statistics.mean(safe_durations) if safe_durations else 0.0}
+
+
+def simulate_cue_adaptive_confirmation_random_windows(mean_safe_window: float = 40,
+                                                      cue_noise: float = 0.0,
+                                                      initial_danger: int = 100,
+                                                      danger_block: int = 60,
+                                                      danger_prob: float = 0.8,
+                                                      total_trials: int = 1500,
+                                                      required_consecutive: int = 3,
+                                                      initial_cooldown: int = 10,
+                                                      min_cooldown: int = 1, down: float = 0.7,
+                                                      up: float = 1.5, max_cooldown: int = 45,
+                                                      danger_cue_wait: int = 8,
+                                                      k_init: int = 1, k_min: int = 1,
+                                                      k_max: int = 3, lower_after_successes: int = 3,
+                                                      seed: int = 0) -> dict:
+    """S2-39: confirmation requirement K adapts to cue reliability: a false-safe
+    injury (observed high cue but injury) raises K immediately (and requires
+    re-confirmation); a run of safe outcomes under high cue lowers K back toward
+    1. Everything else as S2-38. Toy only; no words/LLM."""
+    import random
+    rng = random.Random(seed)
+    ms = max(1.0, float(mean_safe_window))
+    cn = max(0.0, min(1.0, float(cue_noise)))
+    base_cd = int(initial_cooldown); cd = base_cd
+    k_confirm = int(k_init); success_streak = 0; high_streak = 0
+    false_safe_injuries = 0
+    streak = 0; injuries = 0; exposures = 0; rested = 0
+    phase_safe = False; remain = int(initial_danger); safe_durations = []
+    for trial in range(1, int(total_trials) + 1):
+        if remain <= 0:
+            phase_safe = not phase_safe
+            if phase_safe:
+                remain = rng.randint(1, max(1, int(round(2.0 * ms)) - 1))
+                safe_durations.append(remain)
+            else:
+                remain = int(danger_block)
+        remain -= 1
+        observed_cue = phase_safe if rng.random() >= cn else (not phase_safe)
+        if observed_cue:
+            high_streak += 1
+        else:
+            high_streak = 0
+        confirmed = high_streak >= k_confirm
+        if confirmed:
+            cd = 0
+        else:
+            cd = max(cd, max(int(base_cd), int(danger_cue_wait)))
+        if cd > 0:
+            cd -= 1; rested += 1; continue
+        exposures += 1
+        p = 0.0 if phase_safe else float(danger_prob)
+        if rng.random() < p:
+            injuries += 1; streak = 0
+            if observed_cue:
+                false_safe_injuries += 1
+                k_confirm = min(int(k_max), k_confirm + 1)
+                high_streak = 0
+                success_streak = 0
+            base_cd = int(round(min(float(max_cooldown),
+                                   max(float(min_cooldown), base_cd * float(up)))))
+        else:
+            streak += 1
+            if observed_cue:
+                success_streak += 1
+                if success_streak >= int(lower_after_successes):
+                    k_confirm = max(int(k_min), k_confirm - 1)
+                    success_streak = 0
+            base_cd = int(round(max(float(min_cooldown), base_cd * float(down))))
+            if streak >= int(required_consecutive):
+                return {"strategy": "cue_adaptive_confirmation", "mean_safe_window": ms,
+                        "cue_noise": cn, "cleared": True, "trials_to_clear": trial,
+                        "cleared_in_safe_window": bool(phase_safe),
+                        "exposures": exposures, "rested_trials": rested, "injuries": injuries,
+                        "false_safe_injuries": false_safe_injuries,
+                        "final_confirm_k": k_confirm, "final_base_cd": base_cd,
+                        "safe_windows_seen": len(safe_durations),
+                        "mean_safe_duration_seen": statistics.mean(safe_durations) if safe_durations else 0.0}
+    return {"strategy": "cue_adaptive_confirmation", "mean_safe_window": ms,
+            "cue_noise": cn, "cleared": False, "trials_to_clear": None,
+            "cleared_in_safe_window": False, "exposures": exposures,
+            "rested_trials": rested, "injuries": injuries,
+            "false_safe_injuries": false_safe_injuries,
+            "final_confirm_k": k_confirm, "final_base_cd": base_cd,
+            "safe_windows_seen": len(safe_durations),
+            "mean_safe_duration_seen": statistics.mean(safe_durations) if safe_durations else 0.0}
