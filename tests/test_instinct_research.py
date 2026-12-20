@@ -30,6 +30,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     simulate_elapsed_time_cap_random_windows,
     simulate_cue_window_cap_random_windows,
     simulate_cue_modulated_cooldown_random_windows,
+    simulate_cue_verified_cooldown_random_windows,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -406,6 +407,14 @@ def test_cue_modulated_behavior_uses_cue_directly():
     print("cue-modulated behavior test passed")
 
 
+def test_cue_confirmation_reduces_false_safe_injuries():
+    one = [simulate_cue_verified_cooldown_random_windows(20, cue_noise=0.2, confirm_steps=1, seed=s) for s in range(30)]
+    three = [simulate_cue_verified_cooldown_random_windows(20, cue_noise=0.2, confirm_steps=3, seed=s) for s in range(30)]
+    assert sum(r["injuries"] for r in three) < sum(r["injuries"] for r in one)
+    assert all(r["cleared"] for r in three)
+    print("cue confirmation gate test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -443,4 +452,5 @@ if __name__ == "__main__":
     test_elapsed_interval_cap_adapts_to_window_scale()
     test_independent_safety_cue_estimates_window_scale()
     test_cue_modulated_behavior_uses_cue_directly()
+    test_cue_confirmation_reduces_false_safe_injuries()
     test_slow_trace_behavior_tradeoff()
