@@ -1,0 +1,198 @@
+"""Internal continual-learning primitives for the shared-capacity / forgetting study.
+
+Everything here is a small, self-contained hashed-character logistic head.
+No external LLM, no pretrained task head, no task-specific magic features.
+The same feature hashing namespace is deliberately shared across tasks so that
+sequential learning can interfere in the shared-head condition.
+"""
+from __future__ import annotations
+
+import math
+import random
+import zlib
+from typing import Any, Iterable
+
+import numpy as np
+
+DEFAULT_DIM = 16384
+
+
+def grams(s: Any) -> set[str]:
+    s = str(s).strip()
+    return {s[i:i + n] for n in (1, 2, 3) for i in range(len(s) - n + 1)}
+
+
+def feature_ids(a: Any, b: Any, dim: int = DEFAULT_DIM) -> list[int]:
+    """Deterministic hashed char n-gram feature ids in [0, dim)."""
+    ga, gb = grams(a), grams(b)
+    keys: set[str] = set()
+    for g in ga:
+        keys.add("a:" + g)
+    for g in gb:
+        keys.add("b:" + g)
+    for g in gb - ga:
+        keys.add("only:" + g)
+    for g in ga & gb:
+        keys.add("both:" + g)
+    keys.add("ov:" + str(int(10 * len(ga & gb) / max(1, len(gb)))))
+    keys.add("len:" + str(int(5 * len(str(b)) / max(1, len(str(a))))))
+    return sorted({zlib.crc32(k.encode("utf-8")) % int(dim) for k in keys})
+
+
+def encode_dataset(rows: Iterable[tuple[Any, Any, int]], dim: int) -> list[tuple[list[int], int]]:
+    return [(feature_ids(a, b, dim), int(y)) for a, b, y in rows]
+
+
+def _sigmoid(z: float) -> float:
+    if z < -20.0:
+        return 0.0
+    if z > 20.0:
+        return 1.0
+    return 1.0 / (1.0 + math.exp(-z))
+
+
+class HashHead:
+    """A single logistic readout over the shared hashed feature space."""
+
+    def __init__(self, dim: int):
+        self.dim = int(dim)
+        self.W = np.zeros(self.dim, dtype=np.float32)
+        self.b = np.float32(0.0)
+
+    def predict(self, ids: list[int]) -> float:
+        if not ids:
+            return float(self.b)
+        return float(self.W[np.asarray(ids, dtype=np.intp)].sum() + self.b)
+
+    def update(self, ids: list[int], y: int, lr: float) -> None:
+        g = np.float32(_sigmoid(self.predict(ids)) - int(y))
+        if ids and g != 0.0:
+            self.W[np.asarray(ids, dtype=np.intp)] -= np.float32(lr) * g
+        self.b -= np.float32(lr) * g
+
+    def nbytes(self) -> int:
+        return int(self.W.nbytes + self.b.nbytes)
+
+
+def evaluate_head(head: HashHead, encoded: list[tuple[list[int], int]]) -> dict[str, float | int]:
+    correct = 0
+    tp = tn = fp = fn = 0
+    for ids, y in encoded:
+        pred = 1 if head.predict(ids) > 0 else 0
+        correct += int(pred == y)
+        tp += int(pred == 1 and y == 1)
+        tn += int(pred == 0 and y == 0)
+        fp += int(pred == 1 and y == 0)
+        fn += int(pred == 0 and y == 1)
+    n = len(encoded)
+    recalls = []
+    if tp + fn:
+        recalls.append(tp / (tp + fn))
+    if tn + fp:
+        recalls.append(tn / (tn + fp))
+    return {
+        "n": n,
+        "acc": correct / max(1, n),
+        "bal_acc": sum(recalls) / len(recalls) if recalls else 0.0,
+        "confusion": {"tp": tp, "tn": tn, "fp": fp, "fn": fn},
+    }
+
+
+def train_epoch(head: HashHead, encoded: list[tuple[list[int], int]], rng: random.Random, lr: float) -> None:
+    order = list(range(len(encoded)))
+    rng.shuffle(order)
+    for i in order:
+        ids, y = encoded[i]
+        head.update(ids, y, lr)
+
+
+def run_sequential(tasks: dict[str, dict[str, list[tuple[Any, Any, int]]]],
+                   order: list[str] | tuple[str, ...],
+                   total_budget: int,
+                   mode: str = "shared",
+                   epochs: int = 3,
+                   lr: float = 0.08,
+                   seed: int = 42) -> dict[str, Any]:
+    """Train tasks in order and record after-every-epoch accuracies.
+
+    total_budget is the total number of float32 weight slots for the whole
+    sequence.  shared = one head of total_budget.  dedicated = len(order)
+    independent heads, each total_budget // len(order).
+    """
+    if mode not in ("shared", "dedicated"):
+        raise ValueError("mode must be shared or dedicated")
+    order = list(order)
+    for name in order:
+        if name not in tasks:
+            raise KeyError(name)
+    total_budget = int(total_budget)
+    if total_budget < len(order):
+        raise ValueError("total_budget must be >= number of tasks")
+    per_head_dim = total_budget if mode == "shared" else total_budget // len(order)
+
+    if mode == "shared":
+        heads: dict[str, HashHead] = {"shared": HashHead(total_budget)}
+    else:
+        heads = {name: HashHead(per_head_dim) for name in order}
+
+    encoded: dict[str, dict[str, list[tuple[list[int], int]]]] = {}
+    for name in order:
+        dim = total_budget if mode == "shared" else per_head_dim
+        encoded[name] = {
+            "train": encode_dataset(tasks[name]["train"], dim),
+            "dev": encode_dataset(tasks[name]["dev"], dim),
+        }
+
+    rng = random.Random(seed)
+    seen: list[str] = []
+    curve: list[dict[str, Any]] = []
+    for name in order:
+        seen.append(name)
+        active = heads["shared"] if mode == "shared" else heads[name]
+        for epoch in range(1, epochs + 1):
+            train_epoch(active, encoded[name]["train"], rng, lr)
+            accs: dict[str, float] = {}
+            baccs: dict[str, float] = {}
+            for t in seen:
+                head = heads["shared"] if mode == "shared" else heads[t]
+                ev = evaluate_head(head, encoded[t]["dev"])
+                accs[t] = float(ev["acc"])
+                baccs[t] = float(ev["bal_acc"])
+            curve.append({"after": name, "epoch": epoch, "acc": accs, "bal_acc": baccs})
+
+    final: dict[str, dict[str, Any]] = {}
+    ref_acc: dict[str, float] = {}
+    ref_bacc: dict[str, float] = {}
+    for name in order:
+        head = heads["shared"] if mode == "shared" else heads[name]
+        final[name] = evaluate_head(head, encoded[name]["dev"])
+        # Reference = performance right after the final epoch on this task.
+        point = next(c for c in reversed(curve) if c["after"] == name)
+        ref_acc[name] = point["acc"][name]
+        ref_bacc[name] = point["bal_acc"][name]
+
+    forgetting: dict[str, dict[str, float]] = {}
+    for name in order:
+        forgetting[name] = {
+            "acc_ref_after_learning": ref_acc[name],
+            "acc_final": final[name]["acc"],
+            "acc_drop": ref_acc[name] - final[name]["acc"],
+            "bal_acc_ref_after_learning": ref_bacc[name],
+            "bal_acc_final": final[name]["bal_acc"],
+            "bal_acc_drop": ref_bacc[name] - final[name]["bal_acc"],
+        }
+
+    return {
+        "mode": mode,
+        "total_budget_slots": total_budget,
+        "per_head_dim": per_head_dim,
+        "memory_bytes": int(sum(h.nbytes() for h in heads.values())),
+        "epochs": epochs,
+        "lr": lr,
+        "seed": seed,
+        "order": order,
+        "counts": {name: {"train": len(tasks[name]["train"]), "dev": len(tasks[name]["dev"])} for name in order},
+        "final": final,
+        "forgetting": forgetting,
+        "curve": curve,
+    }

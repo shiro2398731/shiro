@@ -1,0 +1,58 @@
+"""Tests for the internal shared-capacity / forgetting primitives."""
+from __future__ import annotations
+
+import pathlib
+import sys
+
+import numpy as np
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from src.L5_cognition.learning_space import (  # noqa: E402
+    HashHead, evaluate_head, feature_ids, run_sequential,
+)
+
+
+def test_feature_ids_deterministic_and_bounded():
+    a = feature_ids("我喜欢读书", "我爱看书", 128)
+    b = feature_ids("我喜欢读书", "我爱看书", 128)
+    assert a == b and a and all(0 <= i < 128 for i in a)
+    assert len(a) == len(set(a))
+    print("       feature_ids deterministic/unique/in-range")
+
+
+def test_head_learns_separable_small_task():
+    rows = [("很好很好", "", 1)] * 25 + [("很差很差", "", 0)] * 25
+    head = HashHead(64)
+    enc = [(feature_ids(a, b, 64), y) for a, b, y in rows]
+    before = evaluate_head(head, enc)["acc"]
+    # a few direct updates on the repeated examples
+    for _ in range(8):
+        for ids, y in enc:
+            head.update(ids, y, 0.2)
+    after = evaluate_head(head, enc)["acc"]
+    assert after > before and after >= 0.95, (before, after)
+    print("       head learns separable tiny task", before, "->", after)
+
+
+def test_dedicated_old_task_has_zero_drop_and_memory_equal_budget():
+    A = [("红色", "", 1)] * 10 + [("绿色", "", 0)] * 10
+    B = [("夏天", "", 1)] * 10 + [("冬天", "", 0)] * 10
+    tasks = {"A": {"train": A, "dev": A}, "B": {"train": B, "dev": B}}
+    s = run_sequential(tasks, ["A", "B"], 600, mode="shared", epochs=2, lr=0.1)
+    d = run_sequential(tasks, ["A", "B"], 600, mode="dedicated", epochs=2, lr=0.1)
+    assert s["memory_bytes"] == 4 * 600 + 4
+    assert d["memory_bytes"] == 2 * (4 * 300 + 4)
+    # dedicated heads are independent: old task accuracy after B's epochs equals after A
+    assert d["forgetting"]["A"]["acc_drop"] == 0.0
+    assert len(d["curve"]) == 4 and d["curve"][-1]["after"] == "B"
+    assert "A" in d["curve"][-1]["acc"] and "B" in d["curve"][-1]["acc"]
+    print("       dedicated memory/drop/curve checks", s["memory_bytes"], d["memory_bytes"])
+
+
+if __name__ == "__main__":
+    test_feature_ids_deterministic_and_bounded()
+    test_head_learns_separable_small_task()
+    test_dedicated_old_task_has_zero_drop_and_memory_equal_budget()
+    print("\n3/3 passed")
