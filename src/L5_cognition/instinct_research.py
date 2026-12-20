@@ -1188,3 +1188,32 @@ def simulate_fear_generalization(mode: str = "kernel", sigma: float = 0.25,
                      "avoid": fval >= float(threshold)})
     return {"mode": mode, "sigma": float(sigma), "threshold": float(threshold),
             "rows": rows}
+
+
+def simulate_fear_extinction(exposures: int = 0, eta: float = 0.3,
+                             sigma: float = 0.25, amplitude: float = 0.8,
+                             threshold: float = 0.4) -> dict:
+    """S2-23: one injury at A=(0,0) creates a kernel fear field (S2-22);
+    safe exposures at near_A=(0.1,0) reduce fear locally (and some spillover to
+    A/neighbouring points). Reports fear/avoid decisions after k exposures.
+    Toy only; no words/LLM."""
+    import math
+    points = {"A_actual_injury": (0.0, 0.0), "near_A_exposure": (0.1, 0.0),
+              "middle": (0.5, 0.0), "B_safe": (1.0, 0.0), "far_novel": (0.0, 3.0)}
+    injury = (0.0, 0.0); exposure_x = (0.1, 0.0)
+    s2 = max(1e-12, sigma * sigma)
+    def k(x, loc): return math.exp(-sum((a - b) ** 2 for a, b in zip(x, loc)) / (2.0 * s2))
+    fears = {}
+    for name, x in points.items():
+        fears[name] = amplitude * k(x, injury)
+    for _ in range(int(exposures)):
+        for name, x in points.items():
+            # safe exposure reduces fear with local generalization; a weak
+            # global extinction floor is applied only locally (kernel).
+            fears[name] = max(0.0, fears[name] * (1.0 - float(eta) * k(x, exposure_x)))
+    return {"exposures": int(exposures), "eta": float(eta), "sigma": float(sigma),
+            "threshold": float(threshold),
+            "points": {name: {"fear": float(fears[name]),
+                              "avoid": bool(fears[name] >= threshold)}
+                       for name in points},
+            "A_still_dangerous_note": "A injury is NOT removed; only exposure at near_A occurred"}
