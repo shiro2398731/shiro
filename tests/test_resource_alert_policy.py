@@ -6,7 +6,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from tools.stage_ii_resource_observe import compute_alert  # noqa: E402
+from tools.stage_ii_resource_observe import append_watch_log, compute_alert, watch_summary  # noqa: E402
 
 
 def test_alert_green_warning_critical_boundaries():
@@ -26,5 +26,25 @@ def test_alert_green_warning_critical_boundaries():
     print("alert policy boundary test passed")
 
 
+def test_watch_summary_and_append_log():
+    import tempfile
+    from pathlib import Path
+    out = {"time": "2026-12-21T00:00:00", "alert": compute_alert(11.0, 9.0, True),
+           "p2_health": {"ok": True, "modules_ok": True},
+           "dialogue_status": {"active_goal_text": "x", "active_goal_source": "memory",
+                               "goal_idle_s": 1, "goal_total": 2, "evicted": 3, "recalls": 4,
+                               "archive_recalls": 4, "memory_reinforcements": 5,
+                               "goal_sources_window": {"memory": 1}, "last_output": "hello",
+                               "last_candidate": None, "last_source": "withheld",
+                               "last_ready": False, "semantic_available": False}}
+    row = watch_summary(out)
+    assert row["alert"] == "warning" and row["active_goal_text"] == "x" and row["evicted"] == 3
+    p = Path(tempfile.mkdtemp()) / "watch.jsonl"
+    append_watch_log(out, p); append_watch_log(out, p)
+    assert len(p.read_text(encoding="utf-8").splitlines()) == 2
+    print("watch summary append-log test passed")
+
+
 if __name__ == "__main__":
     test_alert_green_warning_critical_boundaries()
+    test_watch_summary_and_append_log()

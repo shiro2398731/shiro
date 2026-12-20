@@ -31,6 +31,35 @@ def compute_alert(p2_ws_gb, os_free_gb, health_ok):
                            "critical": "ws>=16GB or osfree<=4GB or health not ok"}}
 
 
+def watch_summary(out: dict) -> dict:
+    """Compact structured row for the read-only watch time series."""
+    st = out.get("dialogue_status") or {}
+    return {"time": out.get("time"),
+            "alert": (out.get("alert") or {}).get("level"),
+            "reasons": (out.get("alert") or {}).get("reasons", []),
+            "p2_ws_gb": (out.get("alert") or {}).get("p2_ws_gb"),
+            "os_free_gb": (out.get("alert") or {}).get("os_free_gb"),
+            "health_ok": (out.get("p2_health") or {}).get("ok"),
+            "modules_ok": (out.get("p2_health") or {}).get("modules_ok"),
+            "active_goal_text": st.get("active_goal_text"),
+            "active_goal_source": st.get("active_goal_source"),
+            "goal_idle_s": st.get("goal_idle_s"), "goal_total": st.get("goal_total"),
+            "goal_sources_window": st.get("goal_sources_window"),
+            "recalls": st.get("recalls"), "archive_recalls": st.get("archive_recalls"),
+            "memory_reinforcements": st.get("memory_reinforcements"),
+            "evicted": st.get("evicted"), "last_output": (st.get("last_output") or "")[:120],
+            "last_candidate": st.get("last_candidate"), "last_source": st.get("last_source"),
+            "last_ready": st.get("last_ready"), "semantic_available": st.get("semantic_available")}
+
+
+def append_watch_log(out: dict, path: pathlib.Path | None = None) -> pathlib.Path:
+    p = path or (ROOT / "data/experiments/p2_watch_log.jsonl")
+    p.parent.mkdir(parents=True, exist_ok=True)
+    with p.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(watch_summary(out), ensure_ascii=False) + "\n")
+    return p
+
+
 def ps_json(command: str):
     r = subprocess.run(["powershell", "-NoProfile", "-Command", command],
                        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
@@ -116,6 +145,7 @@ def main():
     osfree = (osmem or {}).get("free_gb") if isinstance(osmem, dict) else None
     health_ok = bool(out["p2_health"].get("ok")) and bool(out["p2_health"].get("modules_ok"))
     out["alert"] = compute_alert(max_ws, osfree, health_ok)
+    append_watch_log(out)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(out, ensure_ascii=False, indent=2))
