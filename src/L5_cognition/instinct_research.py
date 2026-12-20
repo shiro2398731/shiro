@@ -828,3 +828,84 @@ def simulate_conflict_exploration(strategy: str = "conflict_aware", seed: int = 
             "mean_energy": statistics.mean(energies) if energies else None,
             "min_energy": min(energies) if energies else None,
             "mean_tension": statistics.mean(tensions) if tensions else None}
+
+
+def simulate_conflict_probe(strategy: str = "probe", env_truth: float = 0.8,
+                            seed: int = 0, steps: int = 240, max_probes: int = 8,
+                            care_safety: float = 1.0, env_initial: float = -0.4) -> dict:
+    """S2-18: when caregiving (+1) and environment (-.4) cues conflict, a small
+    probe can reduce uncertainty: it costs a little energy/tension and observes
+    noisy environment evidence, updating the environment belief. If truth is
+    safe the conflict resolves to explore; if truly dangerous it resolves to
+    avoiding (after at most max_probes). strategy: probe / freeze / average.
+    Toy only; no words/LLM."""
+    import random
+    rng = random.Random(seed)
+    env = float(env_initial); care = float(care_safety)
+    state = BodyState(energy=0.8, tension=0.2, tension_history=[0.2] * 8,
+                      growth=GrowthNeed(level=0.2))
+    options = make_stochastic_options()
+    probes = 0; novelty = 0; low_energy = 0; avoid = 0; freeze = 0
+    energies = []; tensions = []; envs = []
+    for _ in range(int(steps)):
+        if state.energy <= 0.10:
+            low_energy += 1
+        decision = decide_under_safety_conflict([care, env])
+        mode = decision
+        if strategy == "average":
+            mean_safety = 0.5 * (care + env)
+            if mean_safety > 0.2:
+                mode = "explore"
+            elif mean_safety < -0.2:
+                mode = "avoid"
+            else:
+                mode = "hesitate"
+        elif strategy == "freeze":
+            if decision == "hesitate":
+                mode = "hesitate"
+        elif strategy != "probe":
+            raise ValueError(strategy)
+        if mode == "explore":
+            opt = choose_option(state, options, growth_threshold=0.2)
+            if opt.key == "A":
+                de = rng.uniform(0.06, 0.16); dt = rng.uniform(-0.08, -0.02)
+            else:
+                de = rng.uniform(-0.20, -0.03); dt = rng.uniform(0.08, 0.25); novelty += 1
+            state.energy = min(1.0, max(0.0, state.energy + de))
+            state.tension = max(0.0, state.tension + dt)
+            state.growth.update(state.energy, 0.05, new_region=(opt.key == "B"),
+                                safe_margin=0.05, attempted_leave=False)
+        elif mode == "hesitate" and strategy == "probe":
+            if probes < int(max_probes):
+                # small probe: a little energy/tension cost, noisy evidence
+                state.energy = max(0.0, state.energy - 0.02)
+                state.tension = state.tension + 0.02
+                observed = float(env_truth) + rng.uniform(-0.25, 0.25)
+                env += 0.2 * (observed - env)
+                probes += 1
+            elif env < 0:
+                avoid += 1
+                state.energy = min(1.0, state.energy + 0.11); state.tension = max(0.0, state.tension - 0.05)
+            else:
+                # conflict may have resolved positively; small exploration
+                opt = choose_option(state, options, growth_threshold=0.2)
+                if opt.key == "B":
+                    novelty += 1; state.energy = max(0.0, state.energy - 0.08); state.tension += 0.12
+                    state.growth.update(state.energy, 0.05, new_region=True, safe_margin=0.05, attempted_leave=False)
+        else:
+            # avoid or freeze: rest at home
+            if mode == "avoid": avoid += 1
+            else: freeze += 1
+            state.energy = min(1.0, state.energy + 0.11)
+            state.tension = max(0.0, state.tension - 0.05)
+        state.tension_history.append(state.tension)
+        if len(state.tension_history) > 64:
+            del state.tension_history[:-64]
+        energies.append(state.energy); tensions.append(state.tension); envs.append(env)
+    return {"strategy": strategy, "env_truth": float(env_truth), "steps": int(steps),
+            "probes": probes, "novelty_steps": novelty, "avoid_steps": avoid, "freeze_steps": freeze,
+            "low_energy_steps": low_energy,
+            "final_env_belief": env, "mean_env_belief": statistics.mean(envs) if envs else None,
+            "mean_energy": statistics.mean(energies) if energies else None,
+            "min_energy": min(energies) if energies else None,
+            "mean_tension": statistics.mean(tensions) if tensions else None}

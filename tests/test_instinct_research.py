@@ -14,6 +14,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     simulate_shadow_longrun, simulate_stochastic_homeostasis,
     simulate_safety_modulated_exploration,
     decide_under_safety_conflict, simulate_conflict_exploration,
+    simulate_conflict_probe,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -191,6 +192,19 @@ def test_conflicting_safety_cues_cause_hesitation():
     print("safety conflict hesitation test passed")
 
 
+def test_conflict_probe_resolves_safe_but_not_unsafe_environment():
+    safe = simulate_conflict_probe("probe", 0.8, seed=0)
+    danger = simulate_conflict_probe("probe", -0.8, seed=0)
+    freeze = simulate_conflict_probe("freeze", 0.8, seed=0)
+    avg_danger = simulate_conflict_probe("average", -0.8, seed=0)
+    assert safe["probes"] > 0 and danger["probes"] > 0
+    assert safe["novelty_steps"] > danger["novelty_steps"]
+    assert freeze["novelty_steps"] == 0 and freeze["probes"] == 0
+    assert danger["final_env_belief"] < safe["final_env_belief"]
+    assert avg_danger["novelty_steps"] > danger["novelty_steps"]
+    print("conflict probe test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -208,4 +222,5 @@ if __name__ == "__main__":
     test_stochastic_homeostasis_threshold_tradeoff()
     test_safety_modulates_exploration_threshold()
     test_conflicting_safety_cues_cause_hesitation()
+    test_conflict_probe_resolves_safe_but_not_unsafe_environment()
     test_slow_trace_behavior_tradeoff()
