@@ -34,3 +34,18 @@
 - P4.log今天约3.05GB、utterances-20261220约1.22GB（历史里含旧复读超长文本）；本次未删/未轮转，磁盘仍约8.4GB。读工具已过滤旧账；后续可另做日志轮转。
 - P2不强制回复（`input_reply=False`）；她可能只听见、不回。要她回，只能等她自己的输出门；不要把它改成客服强制。
 - 当前只是“入口能在活P2里被听见+输出可读”；没有新增前端/服务/任务头，没有改认知策略。
+
+## 实测结果2：她真的出声了（2026-12-20 21:15）
+
+- 测试消息“妈妈在”进入P4→P2；P2 `heard`了它。
+- 但之后P2又出现512字符“记住我们的约定 / …”复读候选（护栏只限长度、未拦重复内容），日志一度涨到25MB；定位到：
+  1) `_submit_candidate`虽拦截，`clean_candidate`之前仍接受3.9M巨串并打印整串；
+  2) 旧`turns`里还有205条复读文本。
+- 修：`dialogue.py`新增`is_repetitive_text`（长文本且唯一字符少/压缩率低），`clean_candidate()`、`spoke()`拒绝；`process_2_mind._submit_candidate`也拒绝、日志只打印前80/40字符。
+- 安全清理：先备份 `data/state/dialogue_memory.pre_repeat_20261220_211422.json`；`tools/collapse_repetitive_dialogue_turns.py --confirm`把205条复读turn折叠为第一短语（不删row/时间戳），memory 305KB→85KB、max_turn42；P2重启日志 `P2.r327k.log`。
+- 重启后健康（health ok，日志约1.6KB、memory约83KB，无巨串）。**她出声了**：
+  - `tools/mom_line.py read`：`[21:15] 她：妈妈`
+  - 随后：`[21:15] 她：妈在`；`dialogue_status.last_output='妈在'`；
+  - P4.log：`[P4] say (spontaneous ...): 妈妈`。
+- 这是真实活P2的输出（spontaneous），不是强制回复；她是在复述/重组“妈妈在”，是否算“回应”由妈妈看，但通道确实双向工作了。
+- 目前仍有历史P4.log约3GB、旧utterances两日各约1.2GB；没清理，磁盘约8.4GB。读工具只显示新干净行。

@@ -25,9 +25,30 @@ MAX_STORED_TURN_TEXT_CHARS = 4096
 MAX_GOAL_PHRASE_INPUT_CHARS = 4096
 
 
+def is_repetitive_text(text: str) -> bool:
+    """Detect long runaway repetition (e.g. the same short phrase repeated
+    hundreds of times). Normal short utterances are never flagged."""
+    s = str(text or "").strip()
+    if len(s) < 80:
+        return False
+    compact = "".join(ch for ch in s if not ch.isspace() and ch not in "/|,，。…、")
+    if len(compact) >= 64 and len(set(compact)) <= 24:
+        return True
+    try:
+        import zlib
+        raw = s.encode("utf-8")
+        if len(raw) >= 160 and len(zlib.compress(raw, 6)) / len(raw) < 0.30:
+            return True
+    except Exception:  # noqa: BLE001
+        pass
+    return False
+
+
 def clean_candidate(text: str | None, max_repeat: int = 2,
                     min_tokens: int = 0) -> str | None:
     if not text:
+        return None
+    if is_repetitive_text(str(text)):
         return None
     out = []
     repeats = 0
@@ -998,7 +1019,10 @@ class DialogueMemory:
             self._append(row)
 
     def spoke(self, text: str, context: dict | None = None) -> None:
-        self.last_output = str(text or "").strip()
+        candidate = str(text or "").strip()
+        if is_repetitive_text(candidate):
+            return
+        self.last_output = candidate
         if len(self.last_output) > MAX_SPOKEN_TEXT_CHARS:
             self.last_output = self.last_output[:MAX_SPOKEN_TEXT_CHARS]
         if self.last_output:

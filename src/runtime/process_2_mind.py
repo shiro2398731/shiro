@@ -62,7 +62,7 @@ from src.L5_cognition.framework.legacy_adapter import (
 )
 from src.L5_cognition.framework.dialogue import (
     DialogueMemory, OutputGate, PROBE_MARKER, SpontaneityPolicy,
-    clean_candidate,
+    clean_candidate, is_repetitive_text,
     self_candidate_ok,
 )
 from src.L5_cognition.action import NAMES as ACTION_NAMES
@@ -893,6 +893,10 @@ def main() -> int:
             print("[P2] candidate suppressed: only preset/self-narrative text",
                   flush=True)
             return
+        if is_repetitive_text(candidate):
+            print(f"[P2] repetitive candidate suppressed: "
+                  f"len={len(candidate)} head={candidate[:40]!r}", flush=True)
+            return
         if str(origin) == "memory":
             hist = [str(t) for t in dialogue_memory.self_output_history]
             if any(h and (h in candidate or candidate in h) for h in hist):
@@ -1220,7 +1224,7 @@ def main() -> int:
             if probe:
                 print("[P2] probe input: memory/language unchanged", flush=True)
             if candidate:
-                print(f"[P2] candidate: {candidate!r} "
+                print(f"[P2] candidate: {candidate[:80]!r} "
                       f"source={status.get('last_source', '?')} "
                       f"ready={ready is not None}", flush=True)
             fresh.set()
@@ -1535,7 +1539,7 @@ def main() -> int:
                         framework_output.tick()
                         _publish_framework_result()
                         print(f"[P2] internal RECALL action -> memory output: "
-                              f"{ready!r}", flush=True)
+                              f"{str(ready)[:80]!r}", flush=True)
             if (autonomy and viability["ok"] and not got
                     and self_sequence["remaining"] > 0
                     and time.monotonic() >= self_sequence["next"]):
@@ -1568,7 +1572,7 @@ def main() -> int:
                         _submit_candidate(ready, origin="memory")
                         framework_output.tick()
                         _publish_framework_result()
-                        print(f"[P2] self-sequence output: {ready!r} "
+                        print(f"[P2] self-sequence output: {str(ready)[:80]!r} "
                               f"(remaining={self_sequence['remaining']})",
                               flush=True)
             if (outcome_probe["pending"] is False
@@ -1881,7 +1885,7 @@ def main() -> int:
                     _submit_candidate(ready, origin="spontaneous")
                     framework_output.tick()
                     _publish_framework_result()
-                    print(f"[P2] spontaneous candidate: {ready!r}", flush=True)
+                    print(f"[P2] spontaneous candidate: {str(ready)[:80]!r}", flush=True)
             try:
                 shadow.tick()
                 clock_event = framework_output.enqueue_clock(time.monotonic())
@@ -2338,4 +2342,3 @@ def _supervised() -> int:
 if __name__ == "__main__":
     import sys
     sys.exit(_supervised())
-
