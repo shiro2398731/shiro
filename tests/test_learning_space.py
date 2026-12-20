@@ -97,6 +97,13 @@ def test_shared_base_adapters_memory_and_zero_forgetting():
     assert r["final"]["A"]["acc"] == 1.0 and r["final"]["B"]["acc"] == 1.0
     assert len(r["curve"]) == 4 and r["curve"][-1]["after"] == "B"
     print("       shared-base adapter accounting", r["memory_bytes"], r["adapter_bytes"])
+    q = run_shared_base_adapters(tasks, ["A", "B"], 600, adapter_k=10, epochs=2, lr=0.1,
+                                 adapter_quant="fp16")
+    assert q["adapter_quant"] == "fp16"
+    assert q["adapter_bytes"] == 2 * 10 + 2 * 10 + 4
+    assert q["final"]["B"]["acc"] == 1.0
+    assert q["total_memory_bytes"] < r["total_memory_bytes"]
+    print("       fp16 adapter bytes", q["adapter_bytes"], "vs fp32", r["adapter_bytes"])
 
 
 def test_partial_base_update_records_drop_fields():

@@ -334,7 +334,8 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
                              lr: float = 0.08,
                              seed: int = 42,
                              base_lr_ratio: float = 0.0,
-                             replay_ratio: float = 0.0) -> dict[str, Any]:
+                             replay_ratio: float = 0.0,
+                             adapter_quant: str = "none") -> dict[str, Any]:
     """Freeze a shared base learned on order[0]; each later task gets a sparse
     top-k feature-slot residual adapter. Later adapters cannot overwrite old
     ones because the base is frozen and adapters are task-specific.
@@ -352,6 +353,8 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
         raise ValueError("base_lr_ratio must be >= 0")
     if replay_ratio < 0:
         raise ValueError("replay_ratio must be >= 0")
+    if adapter_quant not in ("none", "fp16"):
+        raise ValueError("adapter_quant must be none or fp16")
     dim = int(total_budget)
     encoded = {name: {"train": encode_dataset(tasks[name]["train"], dim),
                        "dev": encode_dataset(tasks[name]["dev"], dim)} for name in order}
@@ -452,13 +455,24 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
             curve.append({"after": name, "epoch": epoch, "acc": accs, "bal_acc": baccs})
         adapters[name] = {"delta": delta, "delta_b": delta_b,
                           "selected": selected, "k": k, "mask": mask}
-    final: dict[str, dict[str, Any]] = {}
+    final_unquantized: dict[str, dict[str, Any]] = {}
     for name in order:
         if name == first:
-            final[name] = evaluate_head(base, encoded[name]["dev"])
+            final_unquantized[name] = evaluate_head(base, encoded[name]["dev"])
         else:
             ad = adapters[name]
-            final[name] = _eval_adapter(base, ad["delta"], ad["delta_b"], encoded[name]["dev"])
+            final_unquantized[name] = _eval_adapter(base, ad["delta"], ad["delta_b"], encoded[name]["dev"])
+    if adapter_quant == "fp16":
+        final: dict[str, dict[str, Any]] = {}
+        for name in order:
+            if name == first:
+                final[name] = final_unquantized[name]
+            else:
+                ad = adapters[name]
+                dq = ad["delta"].astype(np.float16).astype(np.float32)
+                final[name] = _eval_adapter(base, dq, ad["delta_b"], encoded[name]["dev"])
+    else:
+        final = final_unquantized
     forgetting = {}
     for name in order:
         point = next(c for c in reversed(curve) if c["after"] == name)
@@ -472,8 +486,12 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
             "bal_acc_final": float(final[name]["bal_acc"]),
             "bal_acc_drop": float(ref_bacc - final[name]["bal_acc"]),
         }
-    # k weights(float32)+k indices(uint32)+bias(float32) per adapter
-    adapter_bytes = sum(int(4 * ad["k"] + 4 * ad["k"] + 4) for ad in adapters.values())
+    # sparse serialized adapter bytes (bias stays float32)
+    if adapter_quant == "fp16":
+        index_bytes = 2 if dim <= 65536 else 4
+        adapter_bytes = sum(int(2 * ad["k"] + index_bytes * ad["k"] + 4) for ad in adapters.values())
+    else:
+        adapter_bytes = sum(int(4 * ad["k"] + 4 * ad["k"] + 4) for ad in adapters.values())
     replay_buffer_bytes = len(pickle.dumps(replay_raw, protocol=4)) if replay_raw else 0
     replay_buffer_rows = sum(len(v) for v in replay_raw.values())
     memory_bytes = base.nbytes() + adapter_bytes
@@ -483,6 +501,7 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
         "per_head_dim": dim,
         "adapter_k": int(adapter_k),
         "adapter_bytes": adapter_bytes,
+        "adapter_quant": adapter_quant,
         "base_lr_ratio": float(base_lr_ratio),
         "replay_ratio": float(replay_ratio),
         "replay_buffer_rows": replay_buffer_rows,
@@ -492,6 +511,7 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
         "total_memory_bytes": memory_bytes + replay_buffer_bytes,
         "epochs": epochs, "lr": lr, "seed": seed, "order": order,
         "counts": {name: {"train": len(tasks[name]["train"]), "dev": len(tasks[name]["dev"])} for name in order},
-        "final": final, "forgetting": forgetting, "curve": curve,
+        "final": final, "final_unquantized": final_unquantized,
+        "forgetting": forgetting, "curve": curve,
         "adapters": {name: {"k": ad["k"]} for name, ad in adapters.items()},
     }
