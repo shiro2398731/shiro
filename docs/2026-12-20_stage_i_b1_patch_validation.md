@@ -45,6 +45,16 @@ baseline_original_members NoneType
 - 8成员Dummy append→4个代表成员、member_count=4/member_samples=8；2成员保持2；旧格式记录仍可读。
 - 临时补丁仍**未应用**到仓库；`git apply --check --ignore-space-change`通过。cap4的JSON规模参考：早先compact r4约6.8MB/523区（峰值保存、字段略不同，量级）。
 
+## 真实live成员形状验证（`tools/stage_i_b1_real_shadow.py`）
+
+在临时副本应用B1补丁，把临时l5里**524个有成员的真实区域**（真实mu/scale/peak、deque成员）逐个append到临时JSONL：
+
+- 追加/读回：**524/524**；JSONL **6,900,878B ≈ 6.58MB**（均13,170B/条）；
+- peak存在524/524；members非空524/524；max成员数=4（cap4全通过）；均3.98代表/区；
+- 原始成员总数12,004通过 `member_samples` 保留（max64/区）；schema_version全=2；
+- 对比：如果不cap4全量members约30.7MB；cap4后6.58MB（省约4.7倍），也远小于旧16826条笔记本45MB；未来只对真正被折区写，不是所有524区每次写。
+- 全程临时副本；仓库`src/common/external_memory.py`未改、P2未重启。
+
 ## 待妈妈批准后的步骤
 
 1. 应用补丁：`git apply --ignore-space-change --whitespace=nowarn docs/2026-12-20_stage_i_b1_candidate.patch`（仓库core.autocrlf=true；普通apply可能EOL失败）；
