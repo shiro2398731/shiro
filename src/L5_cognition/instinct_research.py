@@ -334,3 +334,60 @@ def simulate_care_signal_extinction(predictability: float = 1.0,
             "safety_S1_after_extinction": v1_after,
             "safety_S0": v0, "novelty_steps": novelty,
             "mean_tension": statistics.mean(trace), "final_tension": state.tension}
+
+
+def delta_trials_to_threshold(initial: float, target: float = 0.75,
+                              alpha: float = 0.05) -> int:
+    """Trials of outcome=1 needed for a delta learner from initial to target."""
+    import math
+    initial = max(0.0, min(0.999999, float(initial)))
+    target = max(initial, min(0.999999, float(target)))
+    if target <= initial:
+        return 0
+    return int(math.ceil(math.log((1.0 - target) / (1.0 - initial)) / math.log(1.0 - float(alpha))))
+
+
+def simulate_care_signal_reacquisition(extinct_trials: int = 60,
+                                        reacquire_trials: int = 20,
+                                        seed: int = 0, pretrain: int = 180,
+                                        total_care: int = 90, test_steps: int = 120,
+                                        alpha: float = 0.05,
+                                        explore_gate: float = 0.75) -> dict:
+    """S2-7: after extinction, caregiver care returns for S1; measure re-trust
+    and secure-base exploration. Simple delta learner; no extra savings term."""
+    import random
+    rng = random.Random(seed)
+    n = int(pretrain); half = n // 2
+    signals = [1] * half + [0] * (n - half); rng.shuffle(signals)
+    n1 = sum(signals); n0 = n - n1
+    idx1 = [i for i, s in enumerate(signals) if s == 1]; rng.shuffle(idx1)
+    idx0 = [i for i, s in enumerate(signals) if s == 0]; rng.shuffle(idx0)
+    cared = set(idx1[:min(n1, int(total_care))]) | set(idx0[:max(0, int(total_care) - min(n1, int(total_care)))])
+    learner = SafetyCueLearner(("S1", "S0"), alpha=alpha)
+    for i, s in enumerate(signals):
+        learner.observe("S1" if s else "S0", 1.0 if i in cared else 0.0)
+    v_before_ext = learner.value["S1"]; v0 = learner.value["S0"]
+    for _ in range(int(extinct_trials)):
+        learner.observe("S1", 0.0)
+    v_after_ext = learner.value["S1"]
+    for _ in range(int(reacquire_trials)):
+        learner.observe("S1", 1.0)
+    v_after_re = learner.value["S1"]
+    state = BodyState(energy=0.6, tension=0.55, tension_history=[0.55] * 8,
+                      growth=GrowthNeed(level=0.5))
+    options = make_options(); novelty = 0; trace = []
+    for _ in range(int(test_steps)):
+        s = 1 if rng.random() < 0.5 else 0
+        v = v_after_re if s else v0
+        state.tension = max(0.0, state.tension + 0.04 * (0.5 - v))
+        if v >= explore_gate and state.energy > 0.10 and state.growth.pressure > 0.6:
+            opt = options[1]; novelty += 1
+        else:
+            opt = options[0]
+        step_environment(state, opt); trace.append(state.tension)
+    return {"extinct_trials": int(extinct_trials), "reacquire_trials": int(reacquire_trials),
+            "safety_before_extinction": v_before_ext,
+            "safety_after_extinction": v_after_ext,
+            "safety_after_reacquisition": v_after_re,
+            "novelty_steps": novelty, "mean_tension": statistics.mean(trace),
+            "final_tension": state.tension}

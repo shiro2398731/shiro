@@ -9,7 +9,8 @@ sys.path.insert(0, str(ROOT))
 from src.L5_cognition.instinct_research import (  # noqa: E402
     BodyState, GrowthNeed, Option, SafetyCueLearner, choose_option,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
-    simulate_caregiving_style, simulate_separation,
+    simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
+    delta_trials_to_threshold,
 )
 
 
@@ -83,6 +84,16 @@ def test_extinction_reduces_safety_and_secure_base_exploration():
     print("care signal extinction toy test passed")
 
 
+def test_reacquisition_returns_trust_and_exploration():
+    low = simulate_care_signal_reacquisition(60, 0, seed=0)
+    high = simulate_care_signal_reacquisition(60, 40, seed=0)
+    assert low["safety_after_reacquisition"] < 0.1
+    assert high["safety_after_reacquisition"] > 0.75
+    assert high["novelty_steps"] > low["novelty_steps"]
+    assert delta_trials_to_threshold(0.0) > 0
+    print("care signal reacquisition toy test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -90,3 +101,4 @@ if __name__ == "__main__":
     test_caregiving_style_changes_safety_and_secure_base_exploration()
     test_care_signal_predictability_with_fixed_total_care()
     test_extinction_reduces_safety_and_secure_base_exploration()
+    test_reacquisition_returns_trust_and_exploration()
