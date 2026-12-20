@@ -234,3 +234,57 @@ def simulate_caregiving_style(reliability: float = 1.0, seed: int = 0,
             "approach_steps": approach, "low_energy_steps": low_energy,
             "mean_tension": statistics.mean(trace), "final_tension": state.tension,
             "final_energy": state.energy, "final_growth": state.growth.pressure}
+
+
+def simulate_care_signal(predictability: float = 1.0, seed: int = 0,
+                         pretrain: int = 180, total_care: int = 90,
+                         test_steps: int = 120, alpha: float = 0.05,
+                         explore_gate: float = 0.75) -> dict:
+    """S2-5: hold TOTAL caregiving fixed; vary only how well a *signal* predicts
+    care. Two context cues S1/S0 are learned by delta rule; high learned safety
+    in S1 permits secure-base exploration of a novel option. Toy only."""
+    import random
+    rng = random.Random(seed)
+    p = max(0.0, min(1.0, float(predictability)))
+    n = int(pretrain)
+    # balanced signal occurrences
+    half = n // 2
+    signals = [1] * half + [0] * (n - half)
+    rng.shuffle(signals)
+    n1 = sum(signals); n0 = n - n1
+    # choose cared trials with *exact total*; care rate for S1 is .5+.5p
+    k1 = int(round(n1 * (0.5 + 0.5 * p)))
+    k0 = int(total_care) - k1
+    k0 = max(0, min(n0, k0)); k1 = int(total_care) - k0
+    k1 = max(0, min(n1, k1))
+    idx1 = [i for i, s in enumerate(signals) if s == 1]; rng.shuffle(idx1)
+    idx0 = [i for i, s in enumerate(signals) if s == 0]; rng.shuffle(idx0)
+    cared = set(idx1[:k1]) | set(idx0[:k0])
+    learner = SafetyCueLearner(("S1", "S0"), alpha=alpha)
+    for i, s in enumerate(signals):
+        learner.observe("S1" if s else "S0", 1.0 if i in cared else 0.0)
+    v1 = learner.value["S1"]; v0 = learner.value["S0"]
+    state = BodyState(energy=0.6, tension=0.55, tension_history=[0.55] * 8,
+                      growth=GrowthNeed(level=0.5))
+    options = make_options()
+    novelty = 0; approach_s1 = 0; trace = []
+    for _ in range(int(test_steps)):
+        s = 1 if rng.random() < 0.5 else 0
+        v = v1 if s else v0
+        # felt safety: expected care above .5 soothes, below .5 raises tension
+        state.tension = max(0.0, state.tension + 0.04 * (0.5 - v))
+        if s == 1 and v > 0.5 and state.tension > 0.2:
+            approach_s1 += 1
+        if v >= explore_gate and state.energy > 0.10 and state.growth.pressure > 0.6:
+            opt = options[1]; novelty += 1
+        else:
+            opt = options[0]
+        step_environment(state, opt)
+        trace.append(state.tension)
+    return {"predictability": p, "total_care": len(cared),
+            "signal_S1_n": n1, "signal_S0_n": n0,
+            "care_given_S1": k1, "care_given_S0": k0,
+            "learned_safety_S1": v1, "learned_safety_S0": v0,
+            "safety_gap": v1 - v0,
+            "novelty_steps": novelty, "approach_s1_steps": approach_s1,
+            "mean_tension": statistics.mean(trace), "final_tension": state.tension}
