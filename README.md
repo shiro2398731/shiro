@@ -92,3 +92,11 @@ project_gate = no_allowed_source
 - 家族摘要：`docs/2026-12-20_coverage_summary.md`
 - 规则覆盖：`docs/2026-12-20_stage_f_coverage.md`；覆盖脚本自审计：`tools/audit_coverage.py`
 - 全量最近：184/0。规则/词典/表层项不冒充推理；LLM不参与认知，只语言输出。
+
+
+## 阶段H收束（2026-12-20）
+
+- 主题：学习空间共享容量与遗忘（内部模型，不用LLM/外部任务头）；
+- 总表/边界/复现：`docs/2026-12-20_stage_h_final.md`；各轮文档 `docs/2026-12-20_stage_h_*.md`；
+- 推荐配置：冻结共享底座 + 每任务top-k稀疏适配器 + fp16/int8量化；中/大预算比专用头更省，drop=0由架构保证；
+- 记住：冻结底座+适配器的drop=0不是“共享更新不忘”；纯shared仍会忘；回放/保护区有代价；均未注册服务头。
