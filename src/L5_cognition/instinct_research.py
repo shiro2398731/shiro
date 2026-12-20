@@ -1272,3 +1272,47 @@ def simulate_evidence_threshold(required_consecutive: int = 1,
     return {"required_consecutive": k, "danger_prob": p, "cleared": False,
             "trials_to_clear": None, "injuries_before_clear": injuries,
             "safe_observations": safe_obs}
+
+
+def simulate_evidence_with_avoidance(strategy: str = "rest_retry",
+                                     required_consecutive: int = 3,
+                                     danger_prob: float = 0.2,
+                                     cooldown: int = 10,
+                                     max_trials: int = 100,
+                                     seed: int = 0) -> dict:
+    """S2-27: need K consecutive safe observations to clear fear, but an injury
+    can trigger avoidance/rest instead of forced exposure.
+    strategy: force (no rest), stop (never retry after injury), rest_retry (rest
+    for `cooldown` trials after injury, then retry). Toy only; no words/LLM."""
+    import random
+    rng = random.Random(seed)
+    k = max(1, int(required_consecutive)); p = max(0.0, min(1.0, float(danger_prob)))
+    streak = 0; injuries = 0; exposures = 0; rested = 0
+    cd = 0; stopped = False
+    for trial in range(1, int(max_trials) + 1):
+        if cd > 0:
+            cd -= 1; rested += 1
+            continue
+        if stopped:
+            rested += 1
+            continue
+        exposures += 1
+        if rng.random() < p:
+            injuries += 1; streak = 0
+            if strategy == "stop":
+                stopped = True
+            elif strategy == "rest_retry":
+                cd = int(cooldown)
+            elif strategy != "force":
+                raise ValueError(strategy)
+        else:
+            streak += 1
+            if streak >= k:
+                return {"strategy": strategy, "required_consecutive": k,
+                        "danger_prob": p, "cooldown": int(cooldown),
+                        "cleared": True, "trials_to_clear": trial,
+                        "exposures": exposures, "rested_trials": rested,
+                        "injuries": injuries}
+    return {"strategy": strategy, "required_consecutive": k, "danger_prob": p,
+            "cooldown": int(cooldown), "cleared": False, "trials_to_clear": None,
+            "exposures": exposures, "rested_trials": rested, "injuries": injuries}

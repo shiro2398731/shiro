@@ -22,6 +22,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     simulate_fear_extinction,
     simulate_verified_exposure,
     simulate_evidence_threshold,
+    simulate_evidence_with_avoidance,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -292,6 +293,19 @@ def test_trust_needs_consecutive_safe_evidence():
     print("evidence reliability threshold test passed")
 
 
+def test_evidence_with_avoidance_rest_reduces_injuries():
+    force_rows = [simulate_evidence_with_avoidance("force", 3, 0.5, 0, 100, s) for s in range(50)]
+    rest_rows = [simulate_evidence_with_avoidance("rest_retry", 3, 0.5, 15, 100, s) for s in range(50)]
+    force = {"injuries": sum(r["injuries"] for r in force_rows) / 50}
+    rest = {"injuries": sum(r["injuries"] for r in rest_rows) / 50,
+            "rested_trials": sum(r["rested_trials"] for r in rest_rows) / 50}
+    stop = simulate_evidence_with_avoidance("stop", 3, 0.5, 0, 100, 0)
+    assert rest["injuries"] < force["injuries"]
+    assert rest["rested_trials"] > 0 and stop["injuries"] <= 1
+    assert simulate_evidence_with_avoidance("rest_retry", 3, 0.0, 15, 100, 0)["trials_to_clear"] == 3
+    print("evidence avoidance integration test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -318,4 +332,5 @@ if __name__ == "__main__":
     test_narrow_exposure_kernel_spares_the_true_danger()
     test_evidence_gated_extinction_does_not_clear_unverified_A()
     test_trust_needs_consecutive_safe_evidence()
+    test_evidence_with_avoidance_rest_reduces_injuries()
     test_slow_trace_behavior_tradeoff()
