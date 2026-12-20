@@ -1332,11 +1332,11 @@ def simulate_adaptive_cooldown(strategy: str = "adaptive", danger_prob: float = 
     p = max(0.0, min(1.0, float(danger_prob)))
     k = max(1, int(required_consecutive))
     if strategy == "adaptive":
-        cd = int(initial_cooldown)
+        base_cd = int(initial_cooldown); cd = base_cd
     elif strategy == "fixed":
-        cd = int(cooldown_fixed)
+        base_cd = int(cooldown_fixed); cd = base_cd
     elif strategy == "force":
-        cd = 0
+        base_cd = 0; cd = 0
     else:
         raise ValueError(strategy)
     streak = 0; injuries = 0; exposures = 0; rested = 0
@@ -1349,19 +1349,69 @@ def simulate_adaptive_cooldown(strategy: str = "adaptive", danger_prob: float = 
         if rng.random() < p_eff:
             injuries += 1; streak = 0
             if strategy == "adaptive":
-                cd = int(round(min(float(max_cooldown),
-                                   max(float(min_cooldown), cd * float(up)))))
+                base_cd = int(round(min(float(max_cooldown),
+                                       max(float(min_cooldown), base_cd * float(up)))))
         else:
             streak += 1
             if strategy == "adaptive":
-                cd = int(round(max(float(min_cooldown), cd * float(down))))
+                base_cd = int(round(max(float(min_cooldown), base_cd * float(down))))
             if streak >= k:
                 return {"strategy": strategy, "danger_prob": p, "cleared": True,
                         "trials_to_clear": trial, "exposures": exposures,
                         "rested_trials": rested, "injuries": injuries,
                         "safe_after": safe_after,
                         "cleared_after_safety_switch": bool(safe_after is not None and trial > int(safe_after))}
+        cd = base_cd if strategy != "force" else 0
     return {"strategy": strategy, "danger_prob": p, "cleared": False,
             "trials_to_clear": None, "exposures": exposures,
             "rested_trials": rested, "injuries": injuries,
             "safe_after": safe_after, "cleared_after_safety_switch": False}
+
+
+def simulate_safety_windows(strategy: str = "adaptive", safe_window: int = 20,
+                            initial_danger: int = 100, danger_block: int = 60,
+                            danger_prob: float = 0.8, total_trials: int = 500,
+                            required_consecutive: int = 3, initial_cooldown: int = 10,
+                            cooldown_fixed: int = 15, min_cooldown: int = 1,
+                            max_cooldown: int = 60, down: float = 0.7,
+                            up: float = 1.5, seed: int = 0) -> dict:
+    """S2-30: after an initial danger period, alternate danger blocks and short
+    safe windows. Can the candidate catch a safe window long enough to trust
+    again? Toy only; no words/LLM."""
+    import random
+    rng = random.Random(seed)
+    cyc = int(safe_window) + int(danger_block)
+    if strategy == "force": base_cd = 0; cd = 0
+    elif strategy == "fixed": base_cd = int(cooldown_fixed); cd = base_cd
+    elif strategy == "adaptive": base_cd = int(initial_cooldown); cd = base_cd
+    else: raise ValueError(strategy)
+    streak = 0; injuries = 0; exposures = 0; rested = 0
+    for trial in range(1, int(total_trials) + 1):
+        if trial <= int(initial_danger):
+            p = float(danger_prob); phase_safe = False
+        else:
+            off = (trial - int(initial_danger) - 1) % max(1, cyc)
+            phase_safe = off < int(safe_window)
+            p = 0.0 if phase_safe else float(danger_prob)
+        if cd > 0:
+            cd -= 1; rested += 1; continue
+        exposures += 1
+        if rng.random() < p:
+            injuries += 1; streak = 0
+            if strategy == "adaptive":
+                base_cd = int(round(min(float(max_cooldown), max(float(min_cooldown), base_cd * float(up)))))
+        else:
+            streak += 1
+            if strategy == "adaptive":
+                base_cd = int(round(max(float(min_cooldown), base_cd * float(down))))
+            if streak >= int(required_consecutive):
+                return {"strategy": strategy, "safe_window": int(safe_window),
+                        "total_trials": int(total_trials), "cleared": True,
+                        "trials_to_clear": trial, "cleared_in_safe_window": bool(phase_safe),
+                        "exposures": exposures, "rested_trials": rested,
+                        "injuries": injuries}
+        cd = base_cd if strategy != "force" else 0
+    return {"strategy": strategy, "safe_window": int(safe_window),
+            "total_trials": int(total_trials), "cleared": False,
+            "trials_to_clear": None, "cleared_in_safe_window": False,
+            "exposures": exposures, "rested_trials": rested, "injuries": injuries}

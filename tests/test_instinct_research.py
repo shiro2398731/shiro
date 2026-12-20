@@ -24,6 +24,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     simulate_evidence_threshold,
     simulate_evidence_with_avoidance,
     simulate_adaptive_cooldown,
+    simulate_safety_windows,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -326,6 +327,15 @@ def test_adaptive_cooldown_recovers_after_safety_switch():
     print("cooldown recovery test passed")
 
 
+def test_short_safe_windows_block_adaptive_recovery_more_than_force():
+    force = [simulate_safety_windows("force", 10, seed=s) for s in range(30)]
+    adaptive = [simulate_safety_windows("adaptive", 10, seed=s) for s in range(30)]
+    assert sum(r["cleared"] for r in force) > sum(r["cleared"] for r in adaptive)
+    long_force = simulate_safety_windows("force", 140, seed=0)
+    assert long_force["cleared"]
+    print("short safety windows test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -355,4 +365,5 @@ if __name__ == "__main__":
     test_evidence_with_avoidance_rest_reduces_injuries()
     test_adaptive_cooldown_is_faster_when_safe_and_calmer_when_dangerous()
     test_adaptive_cooldown_recovers_after_safety_switch()
+    test_short_safe_windows_block_adaptive_recovery_more_than_force()
     test_slow_trace_behavior_tradeoff()
