@@ -59,3 +59,10 @@
 - 不急着一次改三处。建议先：**记忆记录器补peak+schema + 影子/只读验证**，并把`_peak_surprise`与质心存全；成员存储按预算选高惊讶区存≤2–4个diverse，但先别接回忆。
 - 清理/折叠硬保护与多线索回忆需要妈妈/设计明确取舍后再动手，且要有备份/回滚/影子模式。
 - 她的长期生命比一次优化重要；研究可以继续，活体先稳住。
+
+## 补充（2026-12-20晚后期研究）
+
+- 平衡清理候选 **protected_floor4**：真实B6000下高惊讶有成员34（同protected25全留）、普通区有成员249（>protected25 189、recency214）；总成员≤6000。推荐默认清理候选（floor2更省但不够k4）。见`stage_i_member_floor.md`。
+- 存储量化：**mu/scale用fp32，成员存相对mu的offset fp16**（不要绝对fp16！live绝对值可达52k，绝对fp16会毁掉门控）；k4多线索下top1 99.59%、T1.5/T2门控100%精确不降；491条k4记录payload约0.754MB。见`stage_i_compact_quantization.md`。
+- 真实快照组合影子：B6000 **floor4清理+tiered25折**：高10%218/218在身体、带成员34、高25%546/546在身体、普通区有成员249。见`stage_i_shadow_combined.md`。
+- 推荐组合：`protected_floor4 + tiered25 + 补peak记录器(mu fp32+成员offset fp16) + 同驻居多线索k4（先只读影子）`；仍需妈妈确认后按B1→影子→B2→B3→B4顺序小步实施。
