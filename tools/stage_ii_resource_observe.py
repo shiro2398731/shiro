@@ -87,6 +87,29 @@ def main():
                                 "mtime": datetime.datetime.fromtimestamp((state / "dialogue_archive.jsonl").stat().st_mtime).isoformat(timespec="seconds")},
            "dialogue_archive_index": {"size_mib": round((state / "dialogue_archive_index.json").stat().st_size / 1024**2, 2),
                                       "mtime": datetime.datetime.fromtimestamp((state / "dialogue_archive_index.json").stat().st_mtime).isoformat(timespec="seconds")}}
+    ds_path = state / "dialogue_status.json"
+    if ds_path.exists():
+        try:
+            ds = json.loads(ds_path.read_text(encoding="utf-8"))
+            lg = ds.get("last_goal") or {}
+            out["dialogue_status"] = {
+                "active_goal_text": ds.get("active_goal_text"),
+                "active_goal_source": ds.get("active_goal_source"),
+                "active_goal_attempts": ds.get("active_goal_attempts"),
+                "goal_total": ds.get("goal_total"), "goal_idle_s": ds.get("goal_idle_s"),
+                "goal_sources_window": ds.get("goal_sources_window"),
+                "recalls": ds.get("recalls"), "archive_recalls": ds.get("archive_recalls"),
+                "memory_reinforcements": ds.get("memory_reinforcements"),
+                "evicted": ds.get("evicted"), "turns": ds.get("turns"),
+                "last_goal": {k: lg.get(k) for k in ("text", "source", "reward", "success", "need_delta",
+                                                      "prediction_error", "attempts", "action", "need_resolved", "created")},
+                "last_candidate": ds.get("last_candidate"), "last_source": ds.get("last_source"),
+                "last_ready": ds.get("last_ready"), "semantic_available": ds.get("semantic_available"),
+                "last_recall": str(ds.get("last_recall", ""))[:200],
+                "last_output": str(ds.get("last_output", ""))[:200],
+            }
+        except Exception as e:
+            out["dialogue_status"] = {"error": str(e)}
     p2ws = [p.get("working_set_gb", 0.0) for p in wanted
             if "process_2_mind" in p.get("cmd", "") and p.get("working_set_gb", 0.0) > 0.1]
     max_ws = max(p2ws) if p2ws else None
