@@ -16,8 +16,13 @@ from .terrain import FOLD_BATCH_DIVISOR, MIN_ASSIGN_FOR_INTERVAL
 def complete_region_record(attractor: Any) -> dict[str, Any]:
     """Research-only full notebook record: unlike the live ExternalMemory.append
     today, keep peak surprise and all member states (deque -> list of lists)."""
+    def _get(name: str, default=None):
+        if isinstance(attractor, dict):
+            return attractor.get(name, default)
+        return getattr(attractor, name, default)
+
     def _scalar(name: str, default=None):
-        v = getattr(attractor, name, default)
+        v = _get(name, default)
         if v is None:
             return None
         if isinstance(v, (int,)) and name in ("uid", "_assigned", "_born_step", "_last_seen_step"):
@@ -27,26 +32,55 @@ def complete_region_record(attractor: Any) -> dict[str, Any]:
         except (TypeError, ValueError):
             return v
 
-    members = getattr(attractor, "members", None)
+    members = _get("members", None)
     if members is None:
         mem_list: list[list[float]] = []
     else:
         mem_list = [np.asarray(m, dtype=float).tolist() for m in members]
-    mu = getattr(attractor, "mu", None)
+    mu = _get("mu", None)
     return {
-        "uid": int(getattr(attractor, "uid", 0)),
-        "_assigned": int(getattr(attractor, "_assigned", 0)),
-        "amp": float(getattr(attractor, "amp", 0.0)),
-        "_born_step": int(getattr(attractor, "_born_step", 0)),
-        "_last_seen_step": int(getattr(attractor, "_last_seen_step", 0)),
+        "uid": int(_get("uid", 0)),
+        "_assigned": int(_get("_assigned", 0)),
+        "amp": float(_get("amp", 0.0)),
+        "_born_step": int(_get("_born_step", 0)),
+        "_last_seen_step": int(_get("_last_seen_step", 0)),
         "_decay_factor": _scalar("_decay_factor"),
-        "born_t": getattr(attractor, "born_t", None),
-        "_peak_surprise": float(getattr(attractor, "_peak_surprise", 0.0)),
+        "born_t": _get("born_t", None),
+        "_peak_surprise": float(_get("_peak_surprise", 0.0)),
         "mu": np.asarray(mu, dtype=float).tolist() if mu is not None else None,
         "scale": _scalar("scale"),
         "members": mem_list,
         "member_count": len(mem_list),
     }
+
+
+def select_diverse_members(members: list[Any], max_members: int = 4) -> list[list[float]]:
+    """Choose <=max_members representatives: medoid, then farthest-point sampling.
+    Deterministic; ties broken by original index. Pure list[list[float]] output."""
+    mats = [np.asarray(m, dtype=float).ravel() for m in members]
+    if not mats or max_members <= 0:
+        return []
+    arr = np.asarray(mats, dtype=float)
+    n = len(arr)
+    r = min(int(max_members), n)
+    # pairwise Euclidean distances
+    d = np.sqrt(((arr[:, None, :] - arr[None, :, :]) ** 2).sum(2))
+    chosen = [int(np.argmin(d.sum(1)))]
+    while len(chosen) < r:
+        cand = [i for i in range(n) if i not in chosen]
+        far = max(cand, key=lambda i: (min(float(d[i, c]) for c in chosen), -i))
+        chosen.append(far)
+    return [arr[i].tolist() for i in chosen]
+
+
+def compact_region_record(attractor: Any, max_members: int = 4) -> dict[str, Any]:
+    """Research candidate for live notebook: peak + summary + at most max_members
+    diverse representative members (not all deque members)."""
+    rec = complete_region_record(attractor)
+    rec["members"] = select_diverse_members(rec.get("members") or [], max_members)
+    rec["member_count"] = len(rec["members"])
+    rec["member_sampling"] = f"diverse_top{int(max_members)}"
+    return rec
 
 
 def forgetting_scores(space: Any, now: int | None = None) -> list[float]:

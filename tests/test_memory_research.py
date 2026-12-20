@@ -14,7 +14,8 @@ sys.path.insert(0, str(ROOT))
 
 from src.L5_cognition.terrain import Attractor, StateSpace  # noqa: E402
 from src.L5_cognition.memory_research import (  # noqa: E402
-    complete_region_record, fold_to_capacity_curve, forgetting_scores, retention_summary,
+    compact_region_record, complete_region_record, fold_to_capacity_curve,
+    forgetting_scores, retention_summary, select_diverse_members,
 )
 from src.common.external_memory import ExternalMemory  # noqa: E402
 
@@ -106,11 +107,29 @@ def test_complete_region_record_keeps_peak_and_members_roundtrip():
     print("       complete record keeps peak + deque members through JSON")
 
 
+def test_compact_region_record_caps_members_and_keeps_peak():
+    a = Attractor(mu=np.arange(8, dtype=float), amp=0.5, scale=2.0)
+    a.uid = 18
+    a._peak_surprise = 0.25
+    members = [np.zeros(8), np.ones(8), np.full(8, 2.0), np.full(8, 3.0), np.full(8, 4.0)]
+    a.members = deque(members, maxlen=64)
+    rec = compact_region_record(a, max_members=2)
+    assert rec["_peak_surprise"] == 0.25 and rec["uid"] == 18
+    assert rec["member_count"] == 2 and len(rec["members"]) == 2
+    assert rec["member_sampling"] == "diverse_top2"
+    assert json.loads(json.dumps(rec))["member_count"] == 2
+    # deterministic selection, and max_members>=all returns all
+    assert select_diverse_members(members, 2) == rec["members"]
+    assert len(select_diverse_members(rec["members"], 10)) == 2
+    print("       compact record: peak kept, members capped to 2 diverse")
+
+
 if __name__ == "__main__":
     for fn in (test_curve_score_protects_old_high_surprise,
                test_capacity_curve_keeps_high_surprise_where_recency_folds_them,
                test_curve_policy_leaves_one_region_on_absurd_budget,
                test_forgetting_scores_len_and_finite,
-               test_complete_region_record_keeps_peak_and_members_roundtrip):
+               test_complete_region_record_keeps_peak_and_members_roundtrip,
+               test_compact_region_record_caps_members_and_keeps_peak):
         fn()
-    print("\n5/5 passed")
+    print("\n6/6 passed")
