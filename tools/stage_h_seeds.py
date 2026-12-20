@@ -20,6 +20,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--budgets", default="12288,49152")
     ap.add_argument("--seeds", default="1,2,3,4,5")
+    ap.add_argument("--methods", default="shared,dedicated,adapters_fp16,adapters_int8")
     ap.add_argument("--k", type=int, default=1024)
     ap.add_argument("--epochs", type=int, default=3)
     ap.add_argument("--lr", type=float, default=0.08)
@@ -29,7 +30,7 @@ def main():
     results = []
     for budget in [int(x) for x in a.budgets.split(",")]:
         for seed in [int(x) for x in a.seeds.split(",")]:
-            for method in ("shared", "dedicated", "adapters_fp16", "adapters_int8"):
+            for method in a.methods.split(","):
                 if method in ("shared", "dedicated"):
                     r = run_sequential(tasks, ORDER, budget, mode=method, epochs=a.epochs,
                                        lr=a.lr, seed=seed)
@@ -66,6 +67,7 @@ def main():
     pathlib.Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     pathlib.Path(a.out).write_text(json.dumps({"config": {"k": a.k, "epochs": a.epochs, "lr": a.lr,
                                                            "order": ORDER, "n_train": 3000,
+                                                           "methods": a.methods,
                                                            "n_dev": 776, "seeds": a.seeds},
                                                  "summary": summary, "results": results},
                                                 ensure_ascii=False, indent=2), encoding="utf-8")
