@@ -317,6 +317,15 @@ def test_adaptive_cooldown_is_faster_when_safe_and_calmer_when_dangerous():
     print("adaptive cooldown test passed")
 
 
+def test_adaptive_cooldown_recovers_after_safety_switch():
+    force = simulate_adaptive_cooldown("force", 0.8, max_trials=240, seed=0, safe_after=100)
+    adaptive = simulate_adaptive_cooldown("adaptive", 0.8, max_trials=240, seed=0, safe_after=100)
+    assert force["cleared"]
+    assert adaptive["cleared"]
+    assert adaptive["trials_to_clear"] >= force["trials_to_clear"]
+    print("cooldown recovery test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -345,4 +354,5 @@ if __name__ == "__main__":
     test_trust_needs_consecutive_safe_evidence()
     test_evidence_with_avoidance_rest_reduces_injuries()
     test_adaptive_cooldown_is_faster_when_safe_and_calmer_when_dangerous()
+    test_adaptive_cooldown_recovers_after_safety_switch()
     test_slow_trace_behavior_tradeoff()

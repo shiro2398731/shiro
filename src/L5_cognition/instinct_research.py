@@ -1323,7 +1323,7 @@ def simulate_adaptive_cooldown(strategy: str = "adaptive", danger_prob: float = 
                                cooldown_fixed: int = 15, min_cooldown: int = 1,
                                max_cooldown: int = 60, down: float = 0.7,
                                up: float = 1.5, max_trials: int = 200,
-                               seed: int = 0) -> dict:
+                               seed: int = 0, safe_after: int | None = None) -> dict:
     """S2-28: after an injury rest longer; after a safe exposure rest shorter
     (gradual desensitization). Compare adaptive / fixed cooldown / force.
     Need K consecutive safe observations to clear. Toy only; no words/LLM."""
@@ -1345,7 +1345,8 @@ def simulate_adaptive_cooldown(strategy: str = "adaptive", danger_prob: float = 
             cd -= 1; rested += 1
             continue
         exposures += 1
-        if rng.random() < p:
+        p_eff = 0.0 if (safe_after is not None and trial > int(safe_after)) else p
+        if rng.random() < p_eff:
             injuries += 1; streak = 0
             if strategy == "adaptive":
                 cd = int(round(min(float(max_cooldown),
@@ -1357,7 +1358,10 @@ def simulate_adaptive_cooldown(strategy: str = "adaptive", danger_prob: float = 
             if streak >= k:
                 return {"strategy": strategy, "danger_prob": p, "cleared": True,
                         "trials_to_clear": trial, "exposures": exposures,
-                        "rested_trials": rested, "injuries": injuries}
+                        "rested_trials": rested, "injuries": injuries,
+                        "safe_after": safe_after,
+                        "cleared_after_safety_switch": bool(safe_after is not None and trial > int(safe_after))}
     return {"strategy": strategy, "danger_prob": p, "cleared": False,
             "trials_to_clear": None, "exposures": exposures,
-            "rested_trials": rested, "injuries": injuries}
+            "rested_trials": rested, "injuries": injuries,
+            "safe_after": safe_after, "cleared_after_safety_switch": False}
