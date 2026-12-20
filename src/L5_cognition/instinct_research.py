@@ -268,6 +268,53 @@ def simulate_slow_danger_tradeoff(weight_slow: float = 0.0,
             "min_behavior": min(trace) if trace else before}
 
 
+def simulate_context_safety(context_sensitive: bool = True, seed: int = 0,
+                            pretrain: int = 240, test_trials: int = 120,
+                            alpha: float = 0.1) -> dict:
+    """S2-11: same caregiver cue A is soothing (+1) in a safe context and
+    harmful (-1) in a danger context; B is neutral in both. A context-sensitive
+    delta learner should approach A only in safe context; a context-blind cue
+    learner pools the two outcomes. Toy only; no words/LLM."""
+    import random
+    rng = random.Random(seed)
+    keys = (("safe:A", "safe:B", "danger:A", "danger:B") if context_sensitive
+            else ("safe:A", "danger:A"))
+    # For blind learner reserve two common keys; observe outcomes pooled on A.
+    learner = SafetyCueLearner(keys, alpha=alpha)
+    for _ in range(int(pretrain)):
+        ctx = "safe" if rng.random() < 0.5 else "danger"
+        outcome_a = 1.0 if ctx == "safe" else -1.0
+        if context_sensitive:
+            learner.observe(f"{ctx}:A", outcome_a); learner.observe(f"{ctx}:B", 0.0)
+        else:
+            learner.observe("safe:A", outcome_a)  # pooled A (both contexts)
+    if context_sensitive:
+        v = {c: learner.value[f"{c}:A"] for c in ("safe", "danger")}
+    else:
+        pooled = learner.value["safe:A"]
+        v = {"safe": pooled, "danger": pooled}
+    # test: choose A (cue) if its expected safety > .2; avoid if < -.2;
+    # in the ambiguous middle choose B as a neutral alternative.
+    stats = {"safe_approach_A": 0, "danger_avoid_A": 0, "danger_approach_A": 0, "safe_avoid_A": 0}
+    for _ in range(int(test_trials)):
+        ctx = "safe" if rng.random() < 0.5 else "danger"
+        choice_A = v[ctx] > 0.2
+        if ctx == "safe":
+            stats["safe_approach_A" if choice_A else "safe_avoid_A"] += 1
+        else:
+            stats["danger_approach_A" if choice_A else "danger_avoid_A"] += 1
+    n_safe = stats["safe_approach_A"] + stats["safe_avoid_A"]
+    n_danger = stats["danger_approach_A"] + stats["danger_avoid_A"]
+    accuracy = 0.5 * ((stats["safe_approach_A"] / max(1, n_safe)) +
+                      (stats["danger_avoid_A"] / max(1, n_danger)))
+    return {"context_sensitive": bool(context_sensitive),
+            "learned_A_safe": v["safe"], "learned_A_danger": v["danger"],
+            "context_gap": v["safe"] - v["danger"],
+            "safe_approach_rate": stats["safe_approach_A"] / max(1, n_safe),
+            "danger_avoid_rate": stats["danger_avoid_A"] / max(1, n_danger),
+            "context_discrimination_accuracy": accuracy}
+
+
 def simulate_separation(pretrain: bool = True, absent: bool = False, steps: int = 60,
                         caregiver: str = "A", other: str = "B", alpha: float = 0.25) -> dict:
     """Toy caregiver-conditioning simulation.
