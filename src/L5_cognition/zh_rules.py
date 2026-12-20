@@ -909,3 +909,11 @@ def prepositions(text: str) -> list[str]:
             out.append(w)
             t = t.replace(w, "")
     return sorted(out, key=lambda w: orig.find(w))
+
+
+STRUCTURAL_PARTICLES = ("的", "地", "得")
+
+
+def structural_particles(text: str) -> list[str]:
+    t = str(text)
+    return [w for w in STRUCTURAL_PARTICLES if w in t]

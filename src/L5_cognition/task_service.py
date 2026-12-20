@@ -53,6 +53,9 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
     if task_id == "zh_pinyin_rules":
         from pypinyin import lazy_pinyin
         return {"ok": bool(text), "task": task_id, "pinyin": lazy_pinyin(str(text))}
+    if task_id == "zh_structural_particle_rules":
+        from src.L5_cognition.zh_rules import structural_particles
+        return {"ok": True, "task": task_id, "particles": structural_particles(text)}
     if task_id == "zh_preposition_rules":
         from src.L5_cognition.zh_rules import prepositions
         return {"ok": True, "task": task_id, "prepositions": prepositions(text)}

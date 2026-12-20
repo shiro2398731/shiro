@@ -331,6 +331,10 @@ CATALOG = [
      "frozen": "100句含介词", "source": "内部词表", "head": "在/从/到/对/给/把/通过/关于 等表层识别",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/preposition_coverage.py"},
+    {"id": "zh_structural_particle_rules", "family": "function_word_lexicon", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句含的/地/得", "source": "内部词表", "head": "结构助词 的/地/得 表层检测",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/structural_particle_coverage.py"},
 ]
 
 
