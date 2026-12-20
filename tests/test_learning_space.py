@@ -111,6 +111,13 @@ def test_shared_base_adapters_memory_and_zero_forgetting():
     assert bq["memory_bytes"] == bq["base_bytes"] + bq["adapter_bytes"]
     assert bq["final"]["A"]["acc"] == 1.0 and bq["final"]["B"]["acc"] == 1.0
     print("       fp16 base bytes", bq["base_bytes"], "total", bq["memory_bytes"])
+    iq = run_shared_base_adapters(tasks, ["A", "B"], 600, adapter_k=10, epochs=2, lr=0.1,
+                                  adapter_quant="int8", base_quant="int8")
+    assert iq["base_quant"] == "int8" and iq["adapter_quant"] == "int8"
+    assert iq["base_bytes"] == 600 + 8
+    assert iq["adapter_bytes"] == 10 + 2 * 10 + 8
+    assert iq["final"]["A"]["acc"] == 1.0 and iq["final"]["B"]["acc"] == 1.0
+    print("       int8 base+adapter bytes", iq["base_bytes"], iq["adapter_bytes"])
 
 
 def test_partial_base_update_records_drop_fields():

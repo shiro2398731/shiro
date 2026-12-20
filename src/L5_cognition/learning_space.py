@@ -354,10 +354,10 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
         raise ValueError("base_lr_ratio must be >= 0")
     if replay_ratio < 0:
         raise ValueError("replay_ratio must be >= 0")
-    if adapter_quant not in ("none", "fp16"):
-        raise ValueError("adapter_quant must be none or fp16")
-    if base_quant not in ("none", "fp16"):
-        raise ValueError("base_quant must be none or fp16")
+    if adapter_quant not in ("none", "fp16", "int8"):
+        raise ValueError("adapter_quant must be none, fp16 or int8")
+    if base_quant not in ("none", "fp16", "int8"):
+        raise ValueError("base_quant must be none, fp16 or int8")
     dim = int(total_budget)
     encoded = {name: {"train": encode_dataset(tasks[name]["train"], dim),
                        "dev": encode_dataset(tasks[name]["dev"], dim)} for name in order}
@@ -469,17 +469,33 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
         base_eval = HashHead(dim)
         base_eval.W = base.W.astype(np.float16).astype(np.float32)
         base_eval.b = base.b
+    elif base_quant == "int8":
+        base_eval = HashHead(dim)
+        scale = float(np.max(np.abs(base.W))) / 127.0
+        if scale <= 0:
+            scale = 1.0
+        q = np.clip(np.rint(base.W / scale), -127, 127).astype(np.int8)
+        base_eval.W = (q.astype(np.float32) * scale)
+        base_eval.b = base.b
     else:
         base_eval = base
-    if adapter_quant == "fp16" or base_quant == "fp16":
+    if adapter_quant != "none" or base_quant != "none":
         final: dict[str, dict[str, Any]] = {}
         for name in order:
             if name == first:
                 final[name] = evaluate_head(base_eval, encoded[name]["dev"])
             else:
                 ad = adapters[name]
-                dq = (ad["delta"].astype(np.float16).astype(np.float32)
-                      if adapter_quant == "fp16" else ad["delta"])
+                if adapter_quant == "fp16":
+                    dq = ad["delta"].astype(np.float16).astype(np.float32)
+                elif adapter_quant == "int8":
+                    ascale = float(np.max(np.abs(ad["delta"]))) / 127.0
+                    if ascale <= 0:
+                        ascale = 1.0
+                    aq = np.clip(np.rint(ad["delta"] / ascale), -127, 127).astype(np.int8)
+                    dq = (aq.astype(np.float32) * ascale)
+                else:
+                    dq = ad["delta"]
                 final[name] = _eval_adapter(base_eval, dq, ad["delta_b"], encoded[name]["dev"])
     else:
         final = final_unquantized
@@ -500,11 +516,20 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
     if adapter_quant == "fp16":
         index_bytes = 2 if dim <= 65536 else 4
         adapter_bytes = sum(int(2 * ad["k"] + index_bytes * ad["k"] + 4) for ad in adapters.values())
+    elif adapter_quant == "int8":
+        index_bytes = 2 if dim <= 65536 else 4
+        # int8 weights + index + float32 scale + float32 bias
+        adapter_bytes = sum(int(ad["k"] + index_bytes * ad["k"] + 8) for ad in adapters.values())
     else:
         adapter_bytes = sum(int(4 * ad["k"] + 4 * ad["k"] + 4) for ad in adapters.values())
     replay_buffer_bytes = len(pickle.dumps(replay_raw, protocol=4)) if replay_raw else 0
     replay_buffer_rows = sum(len(v) for v in replay_raw.values())
-    base_bytes = int(2 * dim + 4) if base_quant == "fp16" else base.nbytes()
+    if base_quant == "fp16":
+        base_bytes = int(2 * dim + 4)
+    elif base_quant == "int8":
+        base_bytes = int(dim + 8)  # int8 weights + float32 scale + float32 bias
+    else:
+        base_bytes = base.nbytes()
     memory_bytes = base_bytes + adapter_bytes
     return {
         "mode": "shared_base_adapters",
