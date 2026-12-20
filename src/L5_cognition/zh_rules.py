@@ -987,3 +987,11 @@ VERBS = set(SVO_VERBS) | {"走", "跑", "喝", "听", "说", "学习", "工作",
 def verbs_in(text: str) -> list[str]:
     key = str(text)
     return [w for w in sorted(VERBS, key=len, reverse=True) if w in key]
+
+
+ADJECTIVES = ("好", "坏", "大", "小", "多", "少", "高", "矮", "长", "短", "快", "慢", "新", "旧", "冷", "热", "漂亮", "干净", "聪明", "认真", "开心", "快乐", "安静", "热闹", "重要", "简单", "困难", "美丽", "温暖", "可爱", "甜", "苦", "香", "臭")
+
+
+def adjectives_in(text: str) -> list[str]:
+    key = str(text)
+    return [w for w in sorted(ADJECTIVES, key=len, reverse=True) if w in key]

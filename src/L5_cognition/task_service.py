@@ -56,6 +56,9 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
     if task_id == "zh_interjection_onomatopoeia_rules":
         from src.L5_cognition.zh_rules import interjection_onomatopoeia
         return {"ok": True, "task": task_id, "categories": interjection_onomatopoeia(text)}
+    if task_id == "zh_adjective_rules":
+        from src.L5_cognition.zh_rules import adjectives_in
+        return {"ok": True, "task": task_id, "adjectives": adjectives_in(text)}
     if task_id == "zh_verb_rules":
         from src.L5_cognition.zh_rules import verbs_in
         return {"ok": True, "task": task_id, "verbs": verbs_in(text)}

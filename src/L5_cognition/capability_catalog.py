@@ -359,6 +359,10 @@ CATALOG = [
      "frozen": "100句动词词表", "source": "内部词表", "head": "动作/心理/状态动词词表命中",
      "self_contained": True, "metric": "100/100(词表覆盖)", "target": "≥95%",
      "status": "pass", "repro": "tools/verb_coverage.py"},
+    {"id": "zh_adjective_rules", "family": "function_word_lexicon", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句形容词词表", "source": "内部词表", "head": "常见性质/状态形容词词表命中",
+     "self_contained": True, "metric": "100/100(词表覆盖)", "target": "≥95%",
+     "status": "pass", "repro": "tools/adjective_coverage.py"},
 ]
 
 
