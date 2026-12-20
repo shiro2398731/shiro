@@ -2547,3 +2547,61 @@ def shadow_trust_body_rollout(energy: float = 0.5, growth_level: float = 0.0,
             "min_energy": min(energies) if energies else None,
             "final_energy": state.energy, "final_growth": state.growth.pressure,
             "final_trust": trust, "final_interval": interval}
+
+
+class TrustProbePolicy:
+    """Consolidated S2-51 candidate-only policy (no words/LLM, never live P2).
+
+    Trust in an externally observed safety cue:
+      - safe outcome on an exploration with observed cue: trust += gain, interval reset
+      - injury on an exploration with observed cue: trust *= loss_mult, interval *= backoff
+      - resting / A does not update trust (a rest does not verify the cue)
+
+    allows(observed_cue, trial) returns (allow, is_probe):
+      - if trust >= threshold and cue high: allow normal homeostatic choice
+      - if trust < threshold and cue high and interval elapsed: is_probe=True
+        (caller must make an actual test exposure B, not rest)
+      - otherwise: no exposure; rest/avoid.
+    """
+
+    def __init__(self, trust_init: float = 1.0, trust_threshold: float = 0.5,
+                 trust_loss_mult: float = 0.5, trust_gain: float = 0.25,
+                 initial_interval: int = 20, max_interval: int = 80,
+                 backoff: float = 2.0, min_interval: int = 5):
+        self.trust = max(0.0, min(1.0, float(trust_init)))
+        self.trust_threshold = float(trust_threshold)
+        self.trust_loss_mult = float(trust_loss_mult)
+        self.trust_gain = float(trust_gain)
+        self.initial_interval = max(1, int(initial_interval))
+        self.min_interval = max(1, int(min_interval))
+        self.max_interval = max(self.initial_interval, int(max_interval))
+        self.backoff = float(backoff)
+        self.interval = self.initial_interval
+        self.last_probe_trial = -self.interval
+        self.probes = 0
+
+    def allows(self, observed_cue: bool, trial: int):
+        trial = int(trial)
+        if not observed_cue:
+            return (False, False)
+        if self.trust >= self.trust_threshold:
+            return (True, False)
+        if trial - self.last_probe_trial >= self.interval:
+            self.last_probe_trial = trial
+            self.probes += 1
+            return (True, True)
+        return (False, False)
+
+    def observe_outcome(self, observed_cue: bool, explored: bool,
+                        injured: bool) -> None:
+        # Only a real exploration under a high cue is evidence about that cue.
+        if not (observed_cue and explored):
+            return
+        if injured:
+            self.trust = max(0.0, self.trust * self.trust_loss_mult)
+            self.interval = int(round(min(float(self.max_interval),
+                                          max(float(self.min_interval),
+                                              self.interval * self.backoff))))
+        else:
+            self.trust = min(1.0, self.trust + self.trust_gain)
+            self.interval = self.initial_interval

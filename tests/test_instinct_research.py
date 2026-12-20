@@ -38,6 +38,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     simulate_cue_worsening_full_horizon,
     simulate_adaptive_probe_trust,
     shadow_trust_body_rollout,
+    TrustProbePolicy,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -514,6 +515,35 @@ def test_shadow_trust_body_rollout_invariants():
     print("shadow trust body rollout test passed")
 
 
+def test_trust_probe_policy_interface_and_invariants():
+    p = TrustProbePolicy()
+    assert p.allows(True, 1) == (True, False)
+    assert p.allows(False, 2) == (False, False)
+    # resting / non-exploration must not verify the cue
+    p.observe_outcome(True, explored=False, injured=False)
+    assert p.trust == 1.0
+    # first false-safe injury: trust halves to exactly threshold (.5), still allowed
+    p.observe_outcome(True, explored=True, injured=True)
+    assert p.trust == 0.5 and p.interval == 40
+    assert p.allows(True, 10) == (True, False)
+    # second injury: trust .25 < threshold, interval 80; must wait for a probe
+    p.observe_outcome(True, explored=True, injured=True)
+    assert p.trust == 0.25 and p.interval == 80
+    assert p.allows(True, 10) == (False, False)
+    assert p.allows(True, 59) == (False, False)  # elapsed 79 < 80
+    assert p.allows(True, 60) == (True, True)
+    assert p.allows(True, 61) == (False, False)
+    # safe probing raises trust and resets interval
+    p.observe_outcome(True, explored=True, injured=False)
+    assert p.trust == 0.5 and p.interval == 20
+    assert p.allows(True, 62) == (True, False)  # trust>=.5 now
+    # cap and floor
+    for _ in range(30):
+        p.observe_outcome(True, explored=True, injured=True)
+    assert p.interval == 80 and p.trust < 1e-6
+    print("trust probe policy interface test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -561,4 +591,5 @@ if __name__ == "__main__":
     test_adaptive_probe_backoff_balances_recovery_and_worsening()
     test_ema_rate_probe_schedule_is_not_better_than_simple_backoff()
     test_shadow_trust_body_rollout_invariants()
+    test_trust_probe_policy_interface_and_invariants()
     test_slow_trace_behavior_tradeoff()
