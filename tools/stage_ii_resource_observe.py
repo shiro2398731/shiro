@@ -12,6 +12,25 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "data/experiments/stage_ii_resource_observe.json"
 
 
+def compute_alert(p2_ws_gb, os_free_gb, health_ok):
+    """Read-only alert classification for P2 resource observation."""
+    reasons = []
+    if not health_ok:
+        reasons.append("p2_health_not_ok")
+    if p2_ws_gb is not None and p2_ws_gb >= 16.0:
+        reasons.append("p2_ws>=16GB")
+    if os_free_gb is not None and os_free_gb <= 4.0:
+        reasons.append("os_free<=4GB")
+    level = "critical" if reasons else "green"
+    if level != "critical":
+        if (p2_ws_gb is not None and p2_ws_gb >= 10.0) or (os_free_gb is not None and os_free_gb <= 8.0):
+            level = "warning"; reasons.append("p2_ws>=10GB_or_os_free<=8GB")
+    return {"level": level, "p2_ws_gb": p2_ws_gb, "os_free_gb": os_free_gb,
+            "health_ok": bool(health_ok), "reasons": reasons,
+            "thresholds": {"warning": "ws>=10GB or osfree<=8GB",
+                           "critical": "ws>=16GB or osfree<=4GB or health not ok"}}
+
+
 def ps_json(command: str):
     r = subprocess.run(["powershell", "-NoProfile", "-Command", command],
                        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
@@ -73,20 +92,7 @@ def main():
     max_ws = max(p2ws) if p2ws else None
     osfree = (osmem or {}).get("free_gb") if isinstance(osmem, dict) else None
     health_ok = bool(out["p2_health"].get("ok")) and bool(out["p2_health"].get("modules_ok"))
-    reasons = []
-    if not health_ok:
-        reasons.append("p2_health_not_ok")
-    if max_ws is not None and max_ws >= 16.0:
-        reasons.append("p2_ws>=16GB")
-    if osfree is not None and osfree <= 4.0:
-        reasons.append("os_free<=4GB")
-    level = "critical" if reasons else "green"
-    if level != "critical":
-        if (max_ws is not None and max_ws >= 10.0) or (osfree is not None and osfree <= 8.0):
-            level = "warning"; reasons.append("p2_ws>=10GB_or_os_free<=8GB")
-    out["alert"] = {"level": level, "p2_ws_gb": max_ws, "os_free_gb": osfree,
-                    "health_ok": health_ok, "reasons": reasons,
-                    "thresholds": {"warning": "ws>=10GB or osfree<=8GB", "critical": "ws>=16GB or osfree<=4GB or health not ok"}}
+    out["alert"] = compute_alert(max_ws, osfree, health_ok)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(out, ensure_ascii=False, indent=2))
