@@ -34,6 +34,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     simulate_cue_adaptive_confirmation_random_windows,
     simulate_persistent_false_cue_random_windows,
     simulate_cue_trust_random_windows,
+    simulate_cue_trust_probe_random_windows,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -444,6 +445,15 @@ def test_cue_trust_drops_under_persistent_false_cue_and_limits_injuries():
     print("cue trust false-cue test passed")
 
 
+def test_trust_probes_escape_lock_in_without_many_false_block_injuries():
+    base = [simulate_cue_trust_random_windows(20, seed=s) for s in range(20)]
+    probe = [simulate_cue_trust_probe_random_windows(20, probe_interval=20, seed=s) for s in range(20)]
+    assert sum(r["cleared"] for r in base) == 0
+    assert sum(r["cleared"] for r in probe) >= 15
+    assert sum(r["false_block_injuries"] for r in probe) / len(probe) < 50
+    print("trust probe escape test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -485,4 +495,5 @@ if __name__ == "__main__":
     test_adaptive_confirmation_balances_speed_and_noise_safety()
     test_persistent_false_cue_still_hurts_even_with_adaptive_confirmation()
     test_cue_trust_drops_under_persistent_false_cue_and_limits_injuries()
+    test_trust_probes_escape_lock_in_without_many_false_block_injuries()
     test_slow_trace_behavior_tradeoff()
