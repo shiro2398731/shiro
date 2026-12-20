@@ -51,8 +51,24 @@ def test_dedicated_old_task_has_zero_drop_and_memory_equal_budget():
     print("       dedicated memory/drop/curve checks", s["memory_bytes"], d["memory_bytes"])
 
 
+def test_replay_buffer_accounting_and_extra_updates():
+    A = [("红色", "", 1)] * 10 + [("绿色", "", 0)] * 10
+    B = [("夏天", "", 1)] * 10 + [("冬天", "", 0)] * 10
+    tasks = {"A": {"train": A, "dev": A}, "B": {"train": B, "dev": B}}
+    base = run_sequential(tasks, ["A", "B"], 600, mode="shared", epochs=2, lr=0.1)
+    rep = run_sequential(tasks, ["A", "B"], 600, mode="shared", epochs=2, lr=0.1, replay_ratio=0.5)
+    assert rep["replay_buffer_rows"] > 0
+    assert rep["replay_buffer_bytes"] > 0
+    assert rep["total_memory_bytes"] == rep["memory_bytes"] + rep["replay_buffer_bytes"]
+    assert rep["total_updates"] > base["total_updates"]
+    assert base["replay_buffer_rows"] == 0 and base["total_memory_bytes"] == base["memory_bytes"]
+    print("       replay accounting", rep["replay_buffer_rows"], rep["replay_buffer_bytes"],
+          rep["total_updates"], "vs", base["total_updates"])
+
+
 if __name__ == "__main__":
     test_feature_ids_deterministic_and_bounded()
     test_head_learns_separable_small_task()
     test_dedicated_old_task_has_zero_drop_and_memory_equal_budget()
-    print("\n3/3 passed")
+    test_replay_buffer_accounting_and_extra_updates()
+    print("\n4/4 passed")

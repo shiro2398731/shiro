@@ -8,6 +8,7 @@ sequential learning can interfere in the shared-head condition.
 from __future__ import annotations
 
 import math
+import pickle
 import random
 import zlib
 from typing import Any, Iterable
@@ -112,15 +113,23 @@ def run_sequential(tasks: dict[str, dict[str, list[tuple[Any, Any, int]]]],
                    mode: str = "shared",
                    epochs: int = 3,
                    lr: float = 0.08,
-                   seed: int = 42) -> dict[str, Any]:
+                   seed: int = 42,
+                   replay_ratio: float = 0.0) -> dict[str, Any]:
     """Train tasks in order and record after-every-epoch accuracies.
 
     total_budget is the total number of float32 weight slots for the whole
     sequence.  shared = one head of total_budget.  dedicated = len(order)
     independent heads, each total_budget // len(order).
+
+    replay_ratio > 0 is only meaningful for a shared head: before learning a
+    new task, a fixed replay buffer of round(replay_ratio * n_new) training
+    rows per old task is kept. Every later epoch mixes those rows into the
+    gradient step list (extra compute). Models never see dev/frozen rows.
     """
     if mode not in ("shared", "dedicated"):
         raise ValueError("mode must be shared or dedicated")
+    if replay_ratio < 0:
+        raise ValueError("replay_ratio must be >= 0")
     order = list(order)
     for name in order:
         if name not in tasks:
@@ -134,6 +143,7 @@ def run_sequential(tasks: dict[str, dict[str, list[tuple[Any, Any, int]]]],
         heads: dict[str, HashHead] = {"shared": HashHead(total_budget)}
     else:
         heads = {name: HashHead(per_head_dim) for name in order}
+    use_replay = bool(replay_ratio > 0 and mode == "shared")
 
     encoded: dict[str, dict[str, list[tuple[list[int], int]]]] = {}
     for name in order:
@@ -146,11 +156,30 @@ def run_sequential(tasks: dict[str, dict[str, list[tuple[Any, Any, int]]]],
     rng = random.Random(seed)
     seen: list[str] = []
     curve: list[dict[str, Any]] = []
+    replay_raw: dict[str, list[tuple[Any, Any, int]]] = {}
+    total_updates = 0
     for name in order:
+        if use_replay:
+            m = int(round(replay_ratio * len(tasks[name]["train"])))
+            for old in seen:
+                if old in replay_raw:
+                    continue
+                pool = tasks[old]["train"]
+                k = min(m, len(pool))
+                idx = (random.Random(seed * 1009 + sum(map(ord, old))).sample(range(len(pool)), k)
+                       if k else [])
+                replay_raw[old] = [pool[i] for i in idx]
         seen.append(name)
         active = heads["shared"] if mode == "shared" else heads[name]
         for epoch in range(1, epochs + 1):
-            train_epoch(active, encoded[name]["train"], rng, lr)
+            epoch_data = encoded[name]["train"]
+            if use_replay and replay_raw:
+                replay_encoded = []
+                for raw_rows in replay_raw.values():
+                    replay_encoded.extend(encode_dataset(raw_rows, total_budget))
+                epoch_data = epoch_data + replay_encoded
+            total_updates += len(epoch_data)
+            train_epoch(active, epoch_data, rng, lr)
             accs: dict[str, float] = {}
             baccs: dict[str, float] = {}
             for t in seen:
@@ -182,11 +211,19 @@ def run_sequential(tasks: dict[str, dict[str, list[tuple[Any, Any, int]]]],
             "bal_acc_drop": ref_bacc[name] - final[name]["bal_acc"],
         }
 
+    replay_buffer_bytes = len(pickle.dumps(replay_raw, protocol=4)) if replay_raw else 0
+    replay_buffer_rows = sum(len(v) for v in replay_raw.values())
+    head_bytes = int(sum(h.nbytes() for h in heads.values()))
     return {
         "mode": mode,
         "total_budget_slots": total_budget,
         "per_head_dim": per_head_dim,
-        "memory_bytes": int(sum(h.nbytes() for h in heads.values())),
+        "memory_bytes": head_bytes,
+        "replay_ratio": float(replay_ratio) if use_replay else 0.0,
+        "replay_buffer_rows": replay_buffer_rows,
+        "replay_buffer_bytes": replay_buffer_bytes,
+        "total_memory_bytes": head_bytes + replay_buffer_bytes,
+        "total_updates": total_updates,
         "epochs": epochs,
         "lr": lr,
         "seed": seed,
