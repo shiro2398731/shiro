@@ -1,0 +1,98 @@
+"""Isolated tests for living-memory capacity policies (no live P2/terrain edits)."""
+from __future__ import annotations
+
+import pathlib
+import sys
+import tempfile
+
+import numpy as np
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from src.L5_cognition.terrain import Attractor, StateSpace  # noqa: E402
+from src.L5_cognition.memory_research import (  # noqa: E402
+    fold_to_capacity_curve, forgetting_scores, retention_summary,
+)
+from src.common.external_memory import ExternalMemory  # noqa: E402
+
+
+def _space(now=1000, n=20):
+    ss = StateSpace(dim=8)
+    ss._total_steps = now
+    tmp = tempfile.TemporaryDirectory()
+    ss.external_memory = ExternalMemory(pathlib.Path(tmp.name) / "folded.jsonl")
+    ss._tmp_keep = tmp  # keep the temp dir alive for the test
+    before = []
+    for i in range(n):
+        a = Attractor(mu=np.full(8, 0.1 * i), amp=0.5)
+        a.uid = i + 1
+        a._assigned = 6
+        a._born_step = 0
+        if i < 5:
+            # "刻骨铭心" but old: peak surprise high, last visit long ago
+            a._last_seen_step = 100
+            a._peak_surprise = 10.0
+            dt = now - 100
+        else:
+            a._last_seen_step = now - (100 + 25 * (i - 5))
+            a._peak_surprise = 0.1
+            dt = now - a._last_seen_step
+        ss._attractors.append(a)
+        before.append({"uid": a.uid, "_peak_surprise": a._peak_surprise, "dt": dt, "assigned": a._assigned})
+    return ss, before
+
+
+def test_curve_score_protects_old_high_surprise():
+    ss, before = _space()
+    scores = forgetting_scores(ss)
+    # high-surprise old regions must have lower forget-readiness than ordinary
+    assert max(scores[:5]) < min(scores[5:]), (max(scores[:5]), min(scores[5:]))
+    print("       curve score: high-surprise old regions have lower forget-readiness")
+
+
+def test_capacity_curve_keeps_high_surprise_where_recency_folds_them():
+    before = [{"uid": i + 1, "_peak_surprise": 10.0 if i < 5 else 0.1,
+               "dt": 900 if i < 5 else 100 + 25 * i, "assigned": 6} for i in range(20)]
+    # current policy
+    cur, _ = _space()
+    measure = lambda: 1000 * len(cur.attractors())
+    removed_cur = cur.fold_to_capacity(measure, budget_bytes=10_000)
+    cur_sum = retention_summary(before, cur)
+    # candidate curve policy on a fresh identical space
+    cand, _ = _space()
+    measure2 = lambda: 1000 * len(cand.attractors())
+    removed_cand = fold_to_capacity_curve(cand, measure2, budget_bytes=10_000)
+    cand_sum = retention_summary(before, cand)
+    assert len(cur.attractors()) <= 10 and len(cand.attractors()) <= 10
+    assert len(cur.attractors()) >= 1 and len(cand.attractors()) >= 1
+    assert cand_sum["high_retention"] > cur_sum["high_retention"], (cur_sum, cand_sum)
+    assert cur_sum["high_retention"] == 0.0 and cand_sum["high_retention"] == 1.0, (cur_sum, cand_sum)
+    assert removed_cur == 10 and removed_cand == 10
+    assert len(list(cur.external_memory.read())) == removed_cur
+    assert len(list(cand.external_memory.read())) == removed_cand
+    print("       recency folds high-surprise old regions first; curve keeps all 5",
+          cur_sum["high_retention"], "->", cand_sum["high_retention"])
+
+
+def test_curve_policy_leaves_one_region_on_absurd_budget():
+    ss, _ = _space()
+    removed = fold_to_capacity_curve(ss, lambda: 1000 * len(ss.attractors()), budget_bytes=0)
+    assert len(ss.attractors()) == 1 and removed == 19
+    print("       curve policy also never empties the body")
+
+
+def test_forgetting_scores_len_and_finite():
+    ss, _ = _space()
+    s = forgetting_scores(ss)
+    assert len(s) == 20 and all(np.isfinite(x) and x >= 0 for x in s)
+    print("       forgetting scores finite and aligned to regions")
+
+
+if __name__ == "__main__":
+    for fn in (test_curve_score_protects_old_high_surprise,
+               test_capacity_curve_keeps_high_surprise_where_recency_folds_them,
+               test_curve_policy_leaves_one_region_on_absurd_budget,
+               test_forgetting_scores_len_and_finite):
+        fn()
+    print("\n4/4 passed")
