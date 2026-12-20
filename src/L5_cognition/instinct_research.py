@@ -1248,3 +1248,27 @@ def simulate_verified_exposure(eta: float = 0.3, sigma: float = 0.25,
                               "avoid": bool(fears[name] >= threshold)}
                        for name in points},
             "note": "only directly safe-verified contexts are reduced; A injury memory stays"}
+
+
+def simulate_evidence_threshold(required_consecutive: int = 1,
+                                danger_prob: float = 0.2,
+                                max_trials: int = 100, seed: int = 0) -> dict:
+    """S2-26: an exposure is "safe" with probability 1-danger_prob. Trust is
+    cleared only after K consecutive safe observations without an injury; an
+    injury resets the safe streak. Toy only; no words/LLM."""
+    import random
+    rng = random.Random(seed)
+    k = max(1, int(required_consecutive)); p = max(0.0, min(1.0, float(danger_prob)))
+    streak = 0; injuries = 0; safe_obs = 0
+    for trial in range(1, int(max_trials) + 1):
+        if rng.random() < p:
+            injuries += 1; streak = 0
+        else:
+            safe_obs += 1; streak += 1
+            if streak >= k:
+                return {"required_consecutive": k, "danger_prob": p, "cleared": True,
+                        "trials_to_clear": trial, "injuries_before_clear": injuries,
+                        "safe_observations": safe_obs}
+    return {"required_consecutive": k, "danger_prob": p, "cleared": False,
+            "trials_to_clear": None, "injuries_before_clear": injuries,
+            "safe_observations": safe_obs}

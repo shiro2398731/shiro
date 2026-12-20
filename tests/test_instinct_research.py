@@ -21,6 +21,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     simulate_fear_generalization,
     simulate_fear_extinction,
     simulate_verified_exposure,
+    simulate_evidence_threshold,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -282,6 +283,15 @@ def test_evidence_gated_extinction_does_not_clear_unverified_A():
     print("evidence-gated extinction test passed")
 
 
+def test_trust_needs_consecutive_safe_evidence():
+    assert simulate_evidence_threshold(5, 0.0, 20, 0)["trials_to_clear"] == 5
+    assert simulate_evidence_threshold(1, 0.0, 20, 0)["trials_to_clear"] == 1
+    rows1 = [simulate_evidence_threshold(1, 0.8, 100, s)["cleared"] for s in range(200)]
+    rows5 = [simulate_evidence_threshold(5, 0.8, 100, s)["cleared"] for s in range(200)]
+    assert sum(rows1) > sum(rows5)
+    print("evidence reliability threshold test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -307,4 +317,5 @@ if __name__ == "__main__":
     test_safe_exposure_extinguishes_near_fear_but_also_spills_to_A()
     test_narrow_exposure_kernel_spares_the_true_danger()
     test_evidence_gated_extinction_does_not_clear_unverified_A()
+    test_trust_needs_consecutive_safe_evidence()
     test_slow_trace_behavior_tradeoff()
