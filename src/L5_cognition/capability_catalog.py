@@ -327,6 +327,10 @@ CATALOG = [
      "frozen": "100句含方位词", "source": "内部规则", "head": "上/下/里/外/前/后/左/右/旁边/中间/对面/附近等",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/spatial_coverage.py"},
+    {"id": "zh_preposition_rules", "family": "function_word_lexicon", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句含介词", "source": "内部词表", "head": "在/从/到/对/给/把/通过/关于 等表层识别",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/preposition_coverage.py"},
 ]
 
 

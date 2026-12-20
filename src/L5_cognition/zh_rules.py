@@ -895,3 +895,17 @@ SPATIAL_MARKERS = ("上面", "下面", "里面", "外面", "前面", "后面", "
 def spatial_markers(text: str) -> list[str]:
     t = str(text)
     return [w for w in SPATIAL_MARKERS if w in t]
+
+
+PREPOSITIONS = ("在", "从", "到", "向", "对", "给", "比", "被", "把", "跟", "和", "为", "与", "于", "由", "往", "朝", "通过", "根据", "关于", "按照", "由于")
+
+
+def prepositions(text: str) -> list[str]:
+    orig = str(text)
+    t = orig
+    out = []
+    for w in sorted(PREPOSITIONS, key=len, reverse=True):
+        if w in t:
+            out.append(w)
+            t = t.replace(w, "")
+    return sorted(out, key=lambda w: orig.find(w))
