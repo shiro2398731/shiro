@@ -351,6 +351,10 @@ CATALOG = [
      "frozen": "100句主谓宾模板", "source": "内部规则", "head": "固定主语/动词词表+宾语剩余片段",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/svo_coverage.py"},
+    {"id": "zh_noun_rules", "family": "function_word_lexicon", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100个词表名词", "source": "内部词表", "head": "名词/量词词典+常见人物事物词命中",
+     "self_contained": True, "metric": "100/100(词表覆盖)", "target": "≥95%",
+     "status": "pass", "repro": "tools/noun_coverage.py"},
 ]
 
 

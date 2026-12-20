@@ -971,3 +971,11 @@ def svo_roles(text: str):
                 if rest.startswith(v) and len(rest) > len(v):
                     return {"subject": s, "verb": v, "object": rest[len(v):]}
     return None
+
+
+NOUNS = set(MEASURE_WORDS) | {"老师", "学生", "医生", "妈妈", "爸爸", "朋友", "同学", "孩子", "时间", "天气", "问题", "答案", "故事", "电视", "电脑", "手机", "衣服", "食物", "水果", "动物", "植物", "地方", "事情"}
+
+
+def nouns_in(text: str) -> list[str]:
+    key = str(text)
+    return [w for w in sorted(NOUNS, key=len, reverse=True) if w in key]
