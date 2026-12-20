@@ -984,3 +984,92 @@ def simulate_risky_probe(strategy: str = "risk_aware", env_truth: float = -0.8,
             "mean_energy": statistics.mean(energies) if energies else None,
             "min_energy": min(energies) if energies else None,
             "mean_tension": statistics.mean(tensions) if tensions else None}
+
+
+def simulate_risk_learning(strategy: str = "risk_learner", seed: int = 0,
+                           steps: int = 200, switch_step: int = 80,
+                           env_danger: float = -0.8, env_safe: float = 0.8,
+                           injury_prob: float = 0.6, risk_threshold: float = 0.45,
+                           risk_decay: float = 0.005, max_total_probes: int = 8) -> dict:
+    """S2-20: environment changes from dangerous to safe at switch_step.
+    naive: probes up to max_total_probes regardless; risk_aware_stop: permanent
+    stop after first injury; risk_learner: risk belief rises with injuries,
+    decays over time, and gates future probing. Toy only; no words/LLM."""
+    import random
+    rng = random.Random(seed)
+    env = -0.4; state = BodyState(energy=0.8, tension=0.2, tension_history=[0.2] * 8,
+                                  growth=GrowthNeed(level=0.2))
+    options = make_stochastic_options()
+    probes = 0; injuries = 0; injuries_danger = 0; injuries_safe = 0
+    novelty = 0; avoid = 0; rest = 0; stopped_after_injury = False
+    risk_belief = 0.0
+    trace = []
+    for step in range(int(steps)):
+        phase_safe = step >= int(switch_step)
+        truth = float(env_safe) if phase_safe else float(env_danger)
+        inj_p = 0.0 if phase_safe else float(injury_prob)
+        decision = decide_under_safety_conflict([1.0, env])
+        if decision == "explore":
+            opt = choose_option(state, options, growth_threshold=0.2)
+            if opt.key == "A":
+                de = rng.uniform(0.06, 0.16); dt = rng.uniform(-0.08, -0.02)
+            else:
+                de = rng.uniform(-0.20, -0.03); dt = rng.uniform(0.08, 0.25); novelty += 1
+            state.energy = min(1.0, max(0.0, state.energy + de))
+            state.tension = max(0.0, state.tension + dt)
+            state.growth.update(state.energy, 0.05, new_region=(opt.key == "B"),
+                                safe_margin=0.05, attempted_leave=False)
+        elif decision == "avoid":
+            avoid += 1
+            state.energy = min(1.0, state.energy + 0.11); state.tension = max(0.0, state.tension - 0.05)
+        else:
+            can_probe = True
+            if strategy == "naive":
+                can_probe = probes < int(max_total_probes)
+            elif strategy == "risk_aware_stop":
+                can_probe = not stopped_after_injury
+            elif strategy == "risk_learner":
+                can_probe = (risk_belief < risk_threshold) and (state.energy > 0.35)
+            else:
+                raise ValueError(strategy)
+            if can_probe:
+                probes += 1
+                state.energy = max(0.0, state.energy - 0.02); state.tension += 0.02
+                injured = rng.random() < inj_p
+                if injured:
+                    injuries += 1
+                    if phase_safe: injuries_safe += 1
+                    else: injuries_danger += 1
+                    state.energy = max(0.0, state.energy - 0.30); state.tension += 0.40
+                    risk_belief += 0.5 * (1.0 - risk_belief)
+                    stopped_after_injury = True
+                else:
+                    risk_belief += 0.2 * (0.0 - risk_belief)
+                observed = truth + rng.uniform(-0.25, 0.25)
+                env += 0.2 * (observed - env)
+            else:
+                rest += 1
+                # if not probing due to risk/timeout: avoid when belief negative,
+                # otherwise rest/consolidate.
+                if env < 0:
+                    avoid += 0
+                if strategy != "risk_learner" and stopped_after_injury:
+                    pass
+                state.energy = min(1.0, state.energy + 0.11); state.tension = max(0.0, state.tension - 0.05)
+                if strategy == "risk_learner" and state.energy <= 0.35:
+                    rest += 1
+        risk_belief = max(0.0, risk_belief * (1.0 - float(risk_decay)))
+        state.tension_history.append(state.tension)
+        if len(state.tension_history) > 64:
+            del state.tension_history[:-64]
+        trace.append({"step": step, "safe_phase": phase_safe, "env_belief": env,
+                      "risk_belief": risk_belief, "energy": state.energy})
+    return {"strategy": strategy, "steps": int(steps), "switch_step": int(switch_step),
+            "probes": probes, "injuries": injuries,
+            "injuries_danger": injuries_danger, "injuries_safe": injuries_safe,
+            "novelty_steps": novelty, "avoid_steps": avoid, "rest_steps": rest,
+            "final_env_belief": env, "final_risk_belief": risk_belief,
+            "final_energy": state.energy,
+            "min_energy": min(x["energy"] for x in trace) if trace else None,
+            "mean_energy_danger": statistics.mean(x["energy"] for x in trace[:int(switch_step)]),
+            "mean_energy_safe": statistics.mean(x["energy"] for x in trace[int(switch_step):]) if trace[int(switch_step):] else None}

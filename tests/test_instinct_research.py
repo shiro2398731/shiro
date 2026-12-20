@@ -16,6 +16,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     decide_under_safety_conflict, simulate_conflict_exploration,
     simulate_conflict_probe,
     simulate_risky_probe,
+    simulate_risk_learning,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -216,6 +217,16 @@ def test_risky_probe_risk_aware_avoids_more_injury():
     print("risky probe injury avoidance test passed")
 
 
+def test_risk_learner_retries_after_environment_becomes_safe():
+    stop = simulate_risk_learning("risk_aware_stop", seed=0)
+    learn = simulate_risk_learning("risk_learner", seed=0)
+    assert learn["probes"] > 0 and stop["probes"] > 0
+    assert learn["final_env_belief"] > stop["final_env_belief"]
+    assert learn["novelty_steps"] >= 0 and stop["novelty_steps"] == 0
+    assert learn["injuries_safe"] == 0
+    print("risk learning retry test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -235,4 +246,5 @@ if __name__ == "__main__":
     test_conflicting_safety_cues_cause_hesitation()
     test_conflict_probe_resolves_safe_but_not_unsafe_environment()
     test_risky_probe_risk_aware_avoids_more_injury()
+    test_risk_learner_retries_after_environment_becomes_safe()
     test_slow_trace_behavior_tradeoff()
