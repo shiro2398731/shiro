@@ -74,3 +74,10 @@
 - 混合配额（历史/当前 50/50）：老59.8%、新高20.1，介于两者之间；75/25→老77.7%/新高11.15；25/75→老47.6%/新高26.2。**保护层座位零和，没有同时最大化老与新**；需要妈妈/设计定比例或做时间衰减/自适应配额。
 - 真实监控19:31：总成员12000（从12004被清理回来）、有成员区524（-1），高惊讶前10%仍34/218；P2健康；记录器缺口未变。
 - 推荐组合中的折叠策略也可选“50/50混合配额”而非纯tiered25（更照顾老难忘但普通/新难忘让位）；仍只是研究函数，未接活体。
+
+## B1记录器补丁状态（未应用，已验证）
+
+- 候选补丁 `docs/2026-12-20_stage_i_b1_candidate.patch`：`ExternalMemory.append`加`schema_version=2`、`_peak_surprise`、deque/ndarray→list；并加**diverse代表成员cap4**、`member_count`/`member_samples`/`member_sampling`。
+- 临时副本Dummy验证通过（8成员→4、peak保存、旧记录可读）；临时真实live验证：524个有成员区→临时JSONL **6.58MB**（均13.2KB/条），读回524条全部peak/成员正确、max4；若全量members会30.7MB。仓库`external_memory.py`未改、P2未因此重启。
+- 等妈妈同意后按：apply补丁→加入正式测试→相关/全量回归→影子验证→备份重启P2。
+- 护栏后P2持续稳定：19:36 sample dialogue_memory 276.6KB（没有再次膨胀），health ok；总成员12006（新成员增长中，清理会压回12000）；笔记本缺口未变。见`stage_i_memory_monitor.md`。
