@@ -315,6 +315,10 @@ CATALOG = [
      "frozen": "100句同意/拒绝/不确定", "source": "内部规则", "head": "好的/可以/同意 vs 不行/拒绝 vs 不知道/也许 表层标记",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/response_type_coverage.py"},
+    {"id": "zh_org_place_extraction_rules", "family": "entity_extraction_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句机构/地点引导句", "source": "内部规则", "head": "介词/后缀正则抽机构、地点",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/org_place_coverage.py"},
 ]
 
 

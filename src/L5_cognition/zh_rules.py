@@ -869,3 +869,14 @@ def response_type(text: str) -> str | None:
         if any(w in t for w in RESPONSE_MARKERS[kind]):
             return kind
     return None
+
+
+ORG_RE = re.compile(r"(?:就读于|毕业于|位于|来自|在|是|加入)([\u4e00-\u9fff]{1,7}(?:大学|中学|小学|公司|医院|学校|研究所|集团|中心|银行))")
+PLACE_RE = re.compile(r"(?:位于|来自|住在|在|去|到)([\u4e00-\u9fff]{1,7}(?:省|市|区|县|镇|村))")
+
+
+def extract_org_place(text: str) -> dict:
+    t = str(text)
+    return {"orgs": ORG_RE.findall(t), "places": PLACE_RE.findall(t)}
+
+

@@ -74,6 +74,8 @@ def test_service():
     assert r["ok"] and r["punctuation"] == ["逗号", "感叹号"]
     r = predict("zh_text_normalization_rules", "　ＡＢＣ　１２３　")
     assert r["ok"] and r["normalized"] == "ABC 123"
+    r = predict("zh_org_place_extraction_rules", "我在北京大学工作。")
+    assert r["ok"] and r["entities"]["orgs"] == ["北京大学"]
     r = predict("zh_contact_extraction_rules", "邮箱user1@example.com，手机13800000001。")
     assert r["ok"] and r["contacts"]["emails"] == ["user1@example.com"] and r["contacts"]["phones"] == ["13800000001"]
     r = predict("zh_quantity_extraction_rules", "这里有三个苹果和两本书。")
