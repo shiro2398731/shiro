@@ -367,6 +367,10 @@ CATALOG = [
      "frozen": "100句‘X是Y的亲属/关系’", "source": "内部规则", "head": "固定关系模板抽主客关系三元组",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/relation_coverage.py"},
+    {"id": "zh_part_whole_relation_rules", "family": "relation_extraction_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句部分-整体固定模板", "source": "内部规则", "head": "是…的一部分/由…组成/包括/包含 表层关系抽取",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/part_whole_coverage.py"},
 ]
 
 

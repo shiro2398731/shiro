@@ -1005,3 +1005,15 @@ def extract_relations(text: str) -> list[dict]:
     for m in RELATION_RE.finditer(str(text)):
         out.append({"subject": m.group(1), "object": m.group(2), "relation": m.group(3)})
     return out
+
+
+def extract_part_whole(text: str) -> list[dict]:
+    t = str(text).strip().rstrip("。！？")
+    out = []
+    m = re.fullmatch(r"(.+?)是(.+?)的一部分", t)
+    if m: return [{"part": m.group(1), "whole": m.group(2), "relation": "part_of"}]
+    m = re.fullmatch(r"(.+?)由(.+?)组成", t)
+    if m: return [{"whole": m.group(1), "part": m.group(2), "relation": "composed_of"}]
+    m = re.fullmatch(r"(.+?)(?:包括|包含)(.+)", t)
+    if m: return [{"whole": m.group(1), "part": m.group(2), "relation": "includes"}]
+    return []
