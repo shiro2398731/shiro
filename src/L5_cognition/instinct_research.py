@@ -661,3 +661,50 @@ def simulate_shadow_longrun(energy: float = 0.5, growth_level: float = 0.0,
             "mean_growth": statistics.mean(growths) if growths else None,
             "final_energy": state.energy, "final_tension": state.tension,
             "final_growth": state.growth.pressure}
+
+
+def make_stochastic_options():
+    """A safe/restful (mean +.11 energy, -.05 tension); B novel/risky
+    (mean -.115 energy, +.165 tension). Outcomes sampled per step later."""
+    return [Option("A", delta_energy=0.11, delta_tension=-0.05, novelty=0.0, risk=0.0),
+            Option("B", delta_energy=-0.115, delta_tension=0.165, novelty=1.0, risk=0.3)]
+
+
+def simulate_stochastic_homeostasis(growth_threshold: float = 0.6, seed: int = 0,
+                                    steps: int = 240) -> dict:
+    """S2-15: stochastic A/B outcomes + homeostatic candidate with tunable
+    growth threshold. Toy only; no words/LLM."""
+    import random
+    rng = random.Random(seed)
+    state = BodyState(energy=0.8, tension=0.2, tension_history=[0.2] * 8,
+                      growth=GrowthNeed(level=0.2))
+    options = make_stochastic_options()
+    novelty = 0; low_energy = 0; severe_low = 0
+    energies = []; tensions = []; growths = []
+    for _ in range(int(steps)):
+        if state.energy <= 0.10:
+            low_energy += 1
+        if state.energy <= 0.01:
+            severe_low += 1
+        opt = choose_option(state, options, growth_threshold=growth_threshold)
+        if opt.key == "A":
+            de = rng.uniform(0.06, 0.16); dt = rng.uniform(-0.08, -0.02)
+        else:
+            de = rng.uniform(-0.20, -0.03); dt = rng.uniform(0.08, 0.25); novelty += 1
+        state.energy = min(1.0, max(0.0, state.energy + de))
+        state.tension = max(0.0, state.tension + dt)
+        state.growth.update(state.energy, 0.05, new_region=(opt.key == "B"),
+                            safe_margin=0.05, attempted_leave=False)
+        state.tension_history.append(state.tension)
+        if len(state.tension_history) > 64:
+            del state.tension_history[:-64]
+        energies.append(state.energy); tensions.append(state.tension)
+        growths.append(state.growth.pressure)
+    return {"growth_threshold": float(growth_threshold), "seed": seed, "steps": int(steps),
+            "novelty_steps": novelty, "novelty_fraction": novelty / max(1, int(steps)),
+            "low_energy_steps": low_energy, "severe_low_energy_steps": severe_low,
+            "mean_energy": statistics.mean(energies) if energies else None,
+            "min_energy": min(energies) if energies else None,
+            "mean_tension": statistics.mean(tensions) if tensions else None,
+            "mean_growth": statistics.mean(growths) if growths else None,
+            "final_energy": state.energy}

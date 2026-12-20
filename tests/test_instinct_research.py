@@ -11,7 +11,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     reacquisition_trials_dual, reacquisition_trials_fast, simulate_slow_behavior_tradeoff,
     simulate_slow_danger_tradeoff, simulate_context_safety,
     simulate_context_generalization,
-    simulate_shadow_longrun,
+    simulate_shadow_longrun, simulate_stochastic_homeostasis,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -157,6 +157,15 @@ def test_shadow_longrun_basic_invariants():
     print("shadow longrun invariants test passed")
 
 
+def test_stochastic_homeostasis_threshold_tradeoff():
+    low = simulate_stochastic_homeostasis(0.2, seed=0)
+    high = simulate_stochastic_homeostasis(0.6, seed=0)
+    assert low["novelty_steps"] > 0 and low["steps"] == high["steps"] == 240
+    assert low["novelty_steps"] >= high["novelty_steps"]
+    assert low["min_energy"] >= 0.0 and low["final_energy"] <= 1.0
+    print("stochastic homeostasis threshold test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -171,4 +180,5 @@ if __name__ == "__main__":
     test_context_sensitive_safety_discriminates_same_caregiver()
     test_similarity_generalization_vs_table()
     test_shadow_longrun_basic_invariants()
+    test_stochastic_homeostasis_threshold_tradeoff()
     test_slow_trace_behavior_tradeoff()
