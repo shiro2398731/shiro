@@ -1470,3 +1470,64 @@ def simulate_random_safety_windows(strategy: str = "adaptive", mean_safe_window:
             "exposures": exposures, "rested_trials": rested, "injuries": injuries,
             "safe_windows_seen": len(safe_durations),
             "mean_safe_duration_seen": statistics.mean(safe_durations) if safe_durations else 0.0}
+
+
+def simulate_online_cap_random_windows(mean_safe_window: float = 40,
+                                       initial_danger: int = 100, danger_block: int = 60,
+                                       danger_prob: float = 0.8, total_trials: int = 1500,
+                                       required_consecutive: int = 3, initial_cooldown: int = 10,
+                                       min_cooldown: int = 1, down: float = 0.7,
+                                       up: float = 1.5, est_init: float = 6.0,
+                                       est_alpha: float = 0.2, cap_mult: float = 1.5,
+                                       min_cap: int = 6, max_cap: int = 30,
+                                       seed: int = 0) -> dict:
+    """S2-34: cap adaptive cooldown from an online estimate of observed safe-run
+    lengths. Consecutive safe exposure outcomes build safe_streak; when an
+    injury ends the run, est_safe_run is EMA-updated. Dynamic cap =
+    clamp(round(cap_mult*est_safe_run), min_cap, max_cap). Toy only; no words/LLM."""
+    import random
+    rng = random.Random(seed)
+    ms = max(1.0, float(mean_safe_window))
+    base_cd = int(initial_cooldown); cd = base_cd
+    est = float(est_init); streak = 0; safe_streak = 0
+    injuries = 0; exposures = 0; rested = 0
+    phase_safe = False; remain = int(initial_danger); safe_durations = []
+    def dyn_cap():
+        return int(max(int(min_cap), min(int(max_cap), round(float(cap_mult) * est))))
+    for trial in range(1, int(total_trials) + 1):
+        if remain <= 0:
+            phase_safe = not phase_safe
+            if phase_safe:
+                remain = rng.randint(1, max(1, int(round(2.0 * ms)) - 1))
+                safe_durations.append(remain)
+            else:
+                remain = int(danger_block)
+        remain -= 1
+        p = 0.0 if phase_safe else float(danger_prob)
+        if cd > 0:
+            cd -= 1; rested += 1; continue
+        exposures += 1
+        if rng.random() < p:
+            injuries += 1; streak = 0
+            if safe_streak > 0:
+                est += float(est_alpha) * (float(safe_streak) - est)
+            safe_streak = 0
+            base_cd = int(round(min(float(dyn_cap()),
+                                   max(float(min_cooldown), base_cd * float(up)))))
+        else:
+            streak += 1; safe_streak += 1
+            base_cd = int(round(max(float(min_cooldown), base_cd * float(down))))
+            if streak >= int(required_consecutive):
+                return {"strategy": "online_cap", "mean_safe_window": ms, "cleared": True,
+                        "trials_to_clear": trial, "cleared_in_safe_window": bool(phase_safe),
+                        "exposures": exposures, "rested_trials": rested, "injuries": injuries,
+                        "est_safe_run_final": est, "cap_final": dyn_cap(),
+                        "safe_windows_seen": len(safe_durations),
+                        "mean_safe_duration_seen": statistics.mean(safe_durations) if safe_durations else 0.0}
+        cd = base_cd
+    return {"strategy": "online_cap", "mean_safe_window": ms, "cleared": False,
+            "trials_to_clear": None, "cleared_in_safe_window": False,
+            "exposures": exposures, "rested_trials": rested, "injuries": injuries,
+            "est_safe_run_final": est, "cap_final": dyn_cap(),
+            "safe_windows_seen": len(safe_durations),
+            "mean_safe_duration_seen": statistics.mean(safe_durations) if safe_durations else 0.0}

@@ -26,6 +26,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     simulate_adaptive_cooldown,
     simulate_safety_windows,
     simulate_random_safety_windows,
+    simulate_online_cap_random_windows,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -361,6 +362,15 @@ def test_bounded_adaptive_cooldown_beats_unbounded_in_short_windows():
     print("bounded adaptive cooldown test passed")
 
 
+def test_online_cap_cooldown_outputs_valid_estimates():
+    short = [simulate_online_cap_random_windows(10, seed=s) for s in range(30)]
+    long_ = [simulate_online_cap_random_windows(80, seed=s) for s in range(30)]
+    assert all(r["cap_final"] is not None and 6 <= r["cap_final"] <= 30 for r in short + long_)
+    assert all(r["est_safe_run_final"] > 0 for r in short + long_)
+    assert sum(r["cleared"] for r in long_) >= sum(r["cleared"] for r in short)
+    print("online cap cooldown test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -394,4 +404,5 @@ if __name__ == "__main__":
     test_random_safety_window_recovery_and_force_advantage()
     test_cooldown_window_matching_short_cooldown_recovers_more_in_short_windows()
     test_bounded_adaptive_cooldown_beats_unbounded_in_short_windows()
+    test_online_cap_cooldown_outputs_valid_estimates()
     test_slow_trace_behavior_tradeoff()
