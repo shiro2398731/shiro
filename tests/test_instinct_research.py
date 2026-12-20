@@ -28,6 +28,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     simulate_random_safety_windows,
     simulate_online_cap_random_windows,
     simulate_elapsed_time_cap_random_windows,
+    simulate_cue_window_cap_random_windows,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -382,6 +383,19 @@ def test_elapsed_interval_cap_adapts_to_window_scale():
     print("elapsed interval cap test passed")
 
 
+def test_independent_safety_cue_estimates_window_scale():
+    short = [simulate_cue_window_cap_random_windows(10, cue_noise=0.0, seed=s) for s in range(30)]
+    long_ = [simulate_cue_window_cap_random_windows(80, cue_noise=0.0, seed=s) for s in range(30)]
+    assert all(r["cap_final"] is not None for r in short + long_)
+    assert all(6 <= r["cap_final"] <= 45 for r in short + long_)
+    clean = [simulate_cue_window_cap_random_windows(20, cue_noise=0.0, seed=s) for s in range(30)]
+    noisy = [simulate_cue_window_cap_random_windows(20, cue_noise=0.2, seed=s) for s in range(30)]
+    avg_clean = sum(r["est_window_final"] for r in clean) / len(clean)
+    avg_noisy = sum(r["est_window_final"] for r in noisy) / len(noisy)
+    assert avg_clean > avg_noisy  # noise breaks observed cue runs, shrinking estimate
+    print("independent safety cue window estimate test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -417,4 +431,5 @@ if __name__ == "__main__":
     test_bounded_adaptive_cooldown_beats_unbounded_in_short_windows()
     test_online_cap_cooldown_outputs_valid_estimates()
     test_elapsed_interval_cap_adapts_to_window_scale()
+    test_independent_safety_cue_estimates_window_scale()
     test_slow_trace_behavior_tradeoff()
