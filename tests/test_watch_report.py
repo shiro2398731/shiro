@@ -25,6 +25,8 @@ def test_watch_summary_synthetic():
     assert s["os_free_min"] == 8.5
     assert s["evicted_delta"] == 5
     assert s["active_goal_text_transitions"] == ["妈妈在", "今天有点安静"]
+    assert "warning_or_critical_seen" in s["flags"] and "ws_peak_warning" in s["flags"]
+    assert "os_free_warning" not in s["flags"] and "evicted_growing" in s["flags"]
     assert summarize_watch([])["n"] == 0
     print("watch report summary test passed")
 
