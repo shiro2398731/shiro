@@ -31,6 +31,20 @@
 - 基线原模块：没有`_peak_surprise`、members为None——与现网16826行问题一致，补丁确实修到点。
 - 仓库 `src/common/external_memory.py` **git diff为空**（补丁未应用）；P2未因此重启/状态未动。
 
+## 补丁更新：代表成员上限4（避免笔记本被全量members养爆）
+
+- 实测：当前524个有成员区若按全量members写JSON，约 **30.7MB**（均值61,461B/条、中位41,206B、最大166,681B/条含64成员）；旧16826条笔记本才45MB。B1不设上限会养出巨大笔记本。
+- 因此补丁增加纯Python `_select_diverse_members(rows, max_members=4)`（medoid+最远点，与memory_research的diverse同思路），并写 `member_count`/`member_samples`/`member_sampling="diverse_top4"`；若采样异常则fallback前4。
+- 更新后验证结果：
+```
+patched_ok true; schema_version 2; peak_saved_patched true; members_type list;
+members_count_patched 2; eight_members_capped_to 4; member_samples 8;
+old_record_readable_alongside true; baseline_original_has_peak false;
+baseline_original_members NoneType
+```
+- 8成员Dummy append→4个代表成员、member_count=4/member_samples=8；2成员保持2；旧格式记录仍可读。
+- 临时补丁仍**未应用**到仓库；`git apply --check --ignore-space-change`通过。cap4的JSON规模参考：早先compact r4约6.8MB/523区（峰值保存、字段略不同，量级）。
+
 ## 待妈妈批准后的步骤
 
 1. 应用补丁：`git apply --ignore-space-change --whitespace=nowarn docs/2026-12-20_stage_i_b1_candidate.patch`（仓库core.autocrlf=true；普通apply可能EOL失败）；

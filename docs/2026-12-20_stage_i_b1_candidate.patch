@@ -1,6 +1,31 @@
 --- a/src/common/external_memory.py
 +++ b/src/common/external_memory.py
-@@ -73,10 +73,11 @@
+@@ -36,6 +36,24 @@
+ from pathlib import Path
+ from typing import Any, Iterator
+ 
++MAX_MEMBERS_PER_RECORD = 4
++
++
++def _select_diverse_members(rows: list, max_members: int = MAX_MEMBERS_PER_RECORD) -> list:
++    """Medoid + farthest-point selection (pure Python, deterministic)."""
++    clean = [list(row) for row in rows]
++    if len(clean) <= max_members:
++        return clean
++    n = len(clean)
++    d = [[sum((x - y) ** 2 for x, y in zip(clean[i], clean[j])) ** 0.5 for j in range(n)]
++         for i in range(n)]
++    chosen = [min(range(n), key=lambda i: (sum(d[i]), i))]
++    while len(chosen) < max_members:
++        far = max((i for i in range(n) if i not in chosen),
++                  key=lambda i: (min(d[i][c] for c in chosen), -i))
++        chosen.append(far)
++    return [clean[i] for i in chosen]
++
+ 
+ class ExternalMemory:
+     """她忘掉的东西的笔记本。只追加，不改写。"""
+@@ -73,10 +91,11 @@
              "t": time.time(),
              "iso": time.strftime("%Y-%m-%dT%H:%M:%S"),
              "reason": reason,
@@ -13,7 +38,7 @@
              try:
                  v = getattr(attractor, name, None)
                  rec[name] = None if v is None else float(v) if not isinstance(v, int) else int(v)
-@@ -91,6 +92,17 @@
+@@ -91,10 +110,30 @@
                      rec[name] = v.tolist()
                  elif isinstance(v, (list, tuple)):
                      rec[name] = list(v)
@@ -31,3 +56,16 @@
                  else:
                      rec[name] = float(v)
              except Exception:  # noqa: BLE001
+                 rec[name] = None
++        if isinstance(rec.get("members"), list):
++            _all_members = rec["members"]
++            try:
++                rec["members"] = _select_diverse_members(_all_members)
++            except Exception:  # noqa: BLE001
++                rec["members"] = _all_members[:MAX_MEMBERS_PER_RECORD]
++            rec["member_count"] = len(rec["members"])
++            rec["member_samples"] = len(_all_members)
++            rec["member_sampling"] = f"diverse_top{MAX_MEMBERS_PER_RECORD}"
+ 
+         self._ensure()
+         assert self._fh is not None
