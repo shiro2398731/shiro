@@ -94,6 +94,8 @@ def test_service():
     assert r["ok"] and r["question_type"] == "time"
     r = predict("zh_rhetorical_question_rules", "难道你不知道吗？")
     assert r["ok"] and r["rhetorical"] is True
+    r = predict("zh_spatial_marker_rules", "猫在盒子里面。")
+    assert r["ok"] and r["markers"] == ["里面"]
     r = predict("zh_simile_marker_rules", "月亮好像一个大玉盘。")
     assert r["ok"] and r["simile_marker"] is True
     r = predict("zh_ba_bei_transform_rules", "小明把书放在桌上。")

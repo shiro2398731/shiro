@@ -95,6 +95,9 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
         from src.L5_cognition.zh_rules import sentiment_lexicon_rule
         s = sentiment_lexicon_rule(text)
         return {"ok": s is not None, "task": task_id, "sentiment": s}
+    if task_id == "zh_spatial_marker_rules":
+        from src.L5_cognition.zh_rules import spatial_markers
+        return {"ok": True, "task": task_id, "markers": spatial_markers(text)}
     if task_id == "zh_simile_marker_rules":
         from src.L5_cognition.zh_rules import simile_marker
         return {"ok": True, "task": task_id, "simile_marker": simile_marker(text)}

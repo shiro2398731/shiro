@@ -887,3 +887,11 @@ PERSON_RE = re.compile(r"(?:名叫|叫做|姓名是|叫|我是|他是|她是)([\
 
 def extract_person_names(text: str) -> list[str]:
     return PERSON_RE.findall(str(text))
+
+
+SPATIAL_MARKERS = ("上面", "下面", "里面", "外面", "前面", "后面", "左边", "右边", "旁边", "中间", "对面", "附近", "以上", "以下", "之内", "之外", "前方", "后方")
+
+
+def spatial_markers(text: str) -> list[str]:
+    t = str(text)
+    return [w for w in SPATIAL_MARKERS if w in t]

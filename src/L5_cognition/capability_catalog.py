@@ -323,6 +323,10 @@ CATALOG = [
      "frozen": "100句人名引导句", "source": "内部规则", "head": "叫/名叫/姓名是/我是/他是/她是+2–4字名字",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/person_name_coverage.py"},
+    {"id": "zh_spatial_marker_rules", "family": "spatial_marker_surface", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句含方位词", "source": "内部规则", "head": "上/下/里/外/前/后/左/右/旁边/中间/对面/附近等",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/spatial_coverage.py"},
 ]
 
 
