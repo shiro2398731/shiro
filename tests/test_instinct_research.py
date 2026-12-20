@@ -7,7 +7,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.instinct_research import (  # noqa: E402
-    BodyState, GrowthNeed, Option, choose_option, run_episode,
+    BodyState, GrowthNeed, Option, SafetyCueLearner, choose_option,
+    run_episode, simulate_separation,
 )
 
 
@@ -35,6 +36,23 @@ def test_homeostatic_episode_has_novelty_without_starvation():
     print("instinct sandbox tests passed")
 
 
+def test_safety_cue_learning_and_separation_toy():
+    learner = SafetyCueLearner(("A", "B"), alpha=0.25)
+    for _ in range(48):
+        learner.observe("A", 1.0); learner.observe("B", 0.0)
+    assert learner.value["A"] > 0.9 and learner.value["B"] < 0.1
+    assert learner.prefer(("A", "B")) == "A"
+    learned_present = simulate_separation(True, False, 60)
+    learned_absent = simulate_separation(True, True, 60)
+    naive_present = simulate_separation(False, False, 60)
+    naive_absent = simulate_separation(False, True, 60)
+    assert learned_absent["mean_tension"] > learned_present["mean_tension"]
+    assert learned_absent["mean_tension"] > naive_absent["mean_tension"]
+    assert learned_present["approach_A_steps"] > 0
+    print("instinct attachment sandbox test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
+    test_safety_cue_learning_and_separation_toy()

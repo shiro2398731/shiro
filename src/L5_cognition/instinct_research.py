@@ -119,3 +119,71 @@ def run_episode(policy: str = "homeostatic", steps: int = 240, seed: int = 0):
             "final_energy": state.energy, "final_tension": state.tension,
             "mean_energy": statistics.mean(energies), "min_energy": min(energies),
             "mean_tension": statistics.mean(tensions), "mean_growth": statistics.mean(growths)}
+
+
+class SafetyCueLearner:
+    """Delta-rule learning of which neutral cue predicts safety/relief.
+    Cue keys are opaque; no words or LLM are used."""
+
+    def __init__(self, cues=("A", "B"), alpha: float = 0.25, initial: float = 0.0):
+        self.alpha = float(alpha)
+        self.value = {str(c): float(initial) for c in cues}
+
+    def observe(self, cue: str, outcome: float) -> float:
+        cue = str(cue)
+        v = self.value.get(cue, 0.0)
+        v += self.alpha * (float(outcome) - v)
+        self.value[cue] = v
+        return v
+
+    def prefer(self, cues):
+        cues = list(cues)
+        if not cues:
+            return None
+        return max(cues, key=lambda c: (self.value.get(str(c), 0.0), str(c)))
+
+
+def simulate_separation(pretrain: bool = True, absent: bool = False, steps: int = 60,
+                        caregiver: str = "A", other: str = "B", alpha: float = 0.25) -> dict:
+    """Toy caregiver-conditioning simulation.
+
+    Pretraining: caregiver cue A predicts relief outcome +1; neutral cue B
+    predicts 0. During test, A is either present (soothes proportional to its
+    learned value) or absent (a separation signal proportional to value A);
+    A can be "chosen"/approached when need (tension above a small threshold)
+    and it is available. No language/LLM.
+    """
+    learner = SafetyCueLearner((caregiver, other), alpha=alpha)
+    if pretrain:
+        for _ in range(48):
+            learner.observe(caregiver, 1.0)
+            learner.observe(other, 0.0)
+    tension = 0.55
+    energy = 0.55
+    approach_A = 0
+    trace = []
+    for _ in range(int(steps)):
+        vA = learner.value.get(caregiver, 0.0)
+        need = max(0.0, tension - 0.2)
+        if absent:
+            # Separation distress is proportional to the learned safety value.
+            tension += 0.035 * vA
+        else:
+            # Caregiver present: relief proportional to learned safety value;
+            # if the body needs comfort, the cue is approached.
+            tension -= 0.04 * vA
+            if need > 0.15 and vA > 0.5:
+                approach_A += 1
+        # ordinary homeostatic recovery/decay
+        tension = max(0.0, tension * 0.99)
+        energy = min(1.0, energy + 0.004)
+        trace.append(tension)
+    half = len(trace) // 2
+    return {"pretrain": bool(pretrain), "absent": bool(absent),
+            "caregiver_value": learner.value.get(caregiver, 0.0),
+            "other_value": learner.value.get(other, 0.0),
+            "approach_A_steps": approach_A,
+            "mean_tension": statistics.mean(trace),
+            "first_half_tension": statistics.mean(trace[:half]) if half else None,
+            "final_tension": trace[-1] if trace else tension,
+            "empty_phase_tension": trace[-1] if trace else tension}
