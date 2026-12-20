@@ -34,6 +34,7 @@
 - **不回写/不修改历史16826条**：缺字段historical records不能补；旧记录members=None只能按摘要/质心使用。
 - 风险：更多字段让每条JSON变大（实测r2约8KB/条；历史全量保存粗估134MB），需配合预算/限上限/二进制压缩（后续）；不改变动力学、不改活状态，但**改运行时代码需要重启P2后才生效**，必须先备份+测试+妈妈同意。
 - 回滚：保留git父提交/旧file；不要删除已有folded。
+- **候选补丁已备好（未应用）**：`docs/2026-12-20_stage_i_b1_candidate.patch`。只改 `ExternalMemory.append`：加 `schema_version=2`；标量字段加 `_peak_surprise`；`members`支持deque/ndarray递归转JSON list。`git apply --check --ignore-space-change`通过（仓库core.autocrlf=true，普通check因EOL失败，内容无误）。不碰read/旧记录/运行状态；等妈妈同意后才应用+测试+影子验证。
 
 ### B2. 清理时保护代表成员（行为改动，中风险）
 **候选 `_enforce_total_members` 增加保护层**（参考 `memory_research.enforce_members_protected_tier`）：
