@@ -708,3 +708,51 @@ def simulate_stochastic_homeostasis(growth_threshold: float = 0.6, seed: int = 0
             "mean_tension": statistics.mean(tensions) if tensions else None,
             "mean_growth": statistics.mean(growths) if growths else None,
             "final_energy": state.energy}
+
+
+def simulate_safety_modulated_exploration(reliability: float = 1.0,
+                                           seed: int = 0, steps: int = 240,
+                                           pretrain: int = 180, alpha: float = 0.05,
+                                           threshold_secure: float = 0.2,
+                                           threshold_insecure: float = 0.8) -> dict:
+    """S2-16: a learned safety value (from probabilistic care) shifts the
+    growth threshold for exploring a risky novel option in a stochastic A/B
+    environment. High learned safety -> lower threshold -> more exploration.
+    Toy only; no words/LLM."""
+    import random
+    rng = random.Random(seed)
+    rel = max(0.0, min(1.0, float(reliability)))
+    learner = SafetyCueLearner(("A",), alpha=alpha)
+    for _ in range(int(pretrain)):
+        present = rng.random() < rel
+        learner.observe("A", 1.0 if present else 0.0)
+    safety = learner.value["A"]
+    eff_threshold = threshold_insecure - (threshold_insecure - threshold_secure) * safety
+    state = BodyState(energy=0.8, tension=0.2, tension_history=[0.2] * 8,
+                      growth=GrowthNeed(level=0.2))
+    options = make_stochastic_options()
+    novelty = 0; low_energy = 0; energies = []; tensions = []; growths = []
+    for _ in range(int(steps)):
+        if state.energy <= 0.10:
+            low_energy += 1
+        opt = choose_option(state, options, growth_threshold=eff_threshold)
+        if opt.key == "A":
+            de = rng.uniform(0.06, 0.16); dt = rng.uniform(-0.08, -0.02)
+        else:
+            de = rng.uniform(-0.20, -0.03); dt = rng.uniform(0.08, 0.25); novelty += 1
+        state.energy = min(1.0, max(0.0, state.energy + de))
+        state.tension = max(0.0, state.tension + dt)
+        state.growth.update(state.energy, 0.05, new_region=(opt.key == "B"),
+                            safe_margin=0.05, attempted_leave=False)
+        state.tension_history.append(state.tension)
+        if len(state.tension_history) > 64:
+            del state.tension_history[:-64]
+        energies.append(state.energy); tensions.append(state.tension)
+        growths.append(state.growth.pressure)
+    return {"reliability": rel, "learned_safety": safety,
+            "effective_growth_threshold": eff_threshold, "steps": int(steps),
+            "novelty_steps": novelty, "novelty_fraction": novelty / max(1, int(steps)),
+            "low_energy_steps": low_energy, "min_energy": min(energies) if energies else None,
+            "mean_energy": statistics.mean(energies) if energies else None,
+            "mean_tension": statistics.mean(tensions) if tensions else None,
+            "mean_growth": statistics.mean(growths) if growths else None}

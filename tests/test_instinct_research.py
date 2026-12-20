@@ -12,6 +12,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     simulate_slow_danger_tradeoff, simulate_context_safety,
     simulate_context_generalization,
     simulate_shadow_longrun, simulate_stochastic_homeostasis,
+    simulate_safety_modulated_exploration,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -166,6 +167,16 @@ def test_stochastic_homeostasis_threshold_tradeoff():
     print("stochastic homeostasis threshold test passed")
 
 
+def test_safety_modulates_exploration_threshold():
+    secure = simulate_safety_modulated_exploration(1.0, seed=0)
+    insecure = simulate_safety_modulated_exploration(0.0, seed=0)
+    assert secure["learned_safety"] > 0.9 and insecure["learned_safety"] < 0.1
+    assert secure["effective_growth_threshold"] < insecure["effective_growth_threshold"]
+    assert secure["novelty_steps"] > insecure["novelty_steps"]
+    assert secure["low_energy_steps"] <= 3
+    print("safety-modulated exploration test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -181,4 +192,5 @@ if __name__ == "__main__":
     test_similarity_generalization_vs_table()
     test_shadow_longrun_basic_invariants()
     test_stochastic_homeostasis_threshold_tradeoff()
+    test_safety_modulates_exploration_threshold()
     test_slow_trace_behavior_tradeoff()
