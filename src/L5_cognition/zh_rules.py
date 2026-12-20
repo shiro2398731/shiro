@@ -1017,3 +1017,17 @@ def extract_part_whole(text: str) -> list[dict]:
     m = re.fullmatch(r"(.+?)(?:包括|包含)(.+)", t)
     if m: return [{"whole": m.group(1), "part": m.group(2), "relation": "includes"}]
     return []
+
+
+CAUSE_REA = re.compile(r"因为(.+?)[，,]?所以(.+)")
+CAUSE_REB = re.compile(r"由于(.+?)[，,]?(?:导致|所以|因此)(.+)")
+
+
+def extract_causal(text: str) -> list[dict]:
+    t = str(text).strip().rstrip("。！？")
+    out = []
+    for pat in (CAUSE_REA, CAUSE_REB):
+        m = pat.fullmatch(t)
+        if m:
+            out.append({"cause": m.group(1), "effect": m.group(2)})
+    return out

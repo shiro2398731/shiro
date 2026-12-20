@@ -74,6 +74,9 @@ def predict(task_id: str, text: str, text2: str | None = None) -> dict:
     if task_id == "zh_preposition_rules":
         from src.L5_cognition.zh_rules import prepositions
         return {"ok": True, "task": task_id, "prepositions": prepositions(text)}
+    if task_id == "zh_causal_template_rules":
+        from src.L5_cognition.zh_rules import extract_causal
+        return {"ok": True, "task": task_id, "relations": extract_causal(text)}
     if task_id == "zh_part_whole_relation_rules":
         from src.L5_cognition.zh_rules import extract_part_whole
         return {"ok": True, "task": task_id, "relations": extract_part_whole(text)}

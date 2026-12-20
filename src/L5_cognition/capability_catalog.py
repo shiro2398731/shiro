@@ -371,6 +371,10 @@ CATALOG = [
      "frozen": "100句部分-整体固定模板", "source": "内部规则", "head": "是…的一部分/由…组成/包括/包含 表层关系抽取",
      "self_contained": True, "metric": "100/100", "target": "≥95%",
      "status": "pass", "repro": "tools/part_whole_coverage.py"},
+    {"id": "zh_causal_template_rules", "family": "relation_extraction_rules", "dataset": "rule frozen100 (synthetic)",
+     "frozen": "100句因为/由于…所以/导致", "source": "内部规则", "head": "固定因果连接模板抽原因/结果",
+     "self_contained": True, "metric": "100/100", "target": "≥95%",
+     "status": "pass", "repro": "tools/causal_coverage.py"},
 ]
 
 
