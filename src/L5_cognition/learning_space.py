@@ -332,10 +332,13 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
                              adapter_k: int = 512,
                              epochs: int = 3,
                              lr: float = 0.08,
-                             seed: int = 42) -> dict[str, Any]:
+                             seed: int = 42,
+                             base_lr_ratio: float = 0.0) -> dict[str, Any]:
     """Freeze a shared base learned on order[0]; each later task gets a sparse
     top-k feature-slot residual adapter. Later adapters cannot overwrite old
     ones because the base is frozen and adapters are task-specific.
+    base_lr_ratio > 0 unfreezes the shared base for later tasks with an
+    update proportional to that ratio (using the combined logit gradient).
     Memory counts the serialized sparse adapter (k float32 weights + k uint32
     indices + float32 bias), not the dense temporary training vector.
     """
@@ -344,6 +347,8 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
         raise ValueError("empty order")
     if total_budget < 1 or adapter_k < 0:
         raise ValueError("bad budget/adapter_k")
+    if base_lr_ratio < 0:
+        raise ValueError("base_lr_ratio must be >= 0")
     dim = int(total_budget)
     encoded = {name: {"train": encode_dataset(tasks[name]["train"], dim),
                        "dev": encode_dataset(tasks[name]["dev"], dim)} for name in order}
@@ -386,6 +391,11 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
                     if len(arr) and g != 0.0:
                         delta[arr] -= np.float32(lr) * g
                 delta_b -= np.float32(lr) * g
+                if base_lr_ratio > 0 and g != 0.0:
+                    if ids:
+                        arr = np.asarray(ids, dtype=np.intp)
+                        base.W[arr] -= np.float32(lr * base_lr_ratio) * g
+                    base.b -= np.float32(lr * base_lr_ratio) * g
             accs: dict[str, float] = {}
             baccs: dict[str, float] = {}
             for t in seen:
@@ -407,8 +417,19 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
         else:
             ad = adapters[name]
             final[name] = _eval_adapter(base, ad["delta"], ad["delta_b"], encoded[name]["dev"])
-    forgetting = {name: {"acc_drop": 0.0, "bal_acc_drop": 0.0, "acc_final": final[name]["acc"]}
-                  for name in order}
+    forgetting = {}
+    for name in order:
+        point = next(c for c in reversed(curve) if c["after"] == name)
+        ref_acc = point["acc"][name]
+        ref_bacc = point["bal_acc"][name]
+        forgetting[name] = {
+            "acc_ref_after_learning": float(ref_acc),
+            "acc_final": float(final[name]["acc"]),
+            "acc_drop": float(ref_acc - final[name]["acc"]),
+            "bal_acc_ref_after_learning": float(ref_bacc),
+            "bal_acc_final": float(final[name]["bal_acc"]),
+            "bal_acc_drop": float(ref_bacc - final[name]["bal_acc"]),
+        }
     # k weights(float32)+k indices(uint32)+bias(float32) per adapter
     adapter_bytes = sum(int(4 * ad["k"] + 4 * ad["k"] + 4) for ad in adapters.values())
     return {
@@ -417,6 +438,7 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
         "per_head_dim": dim,
         "adapter_k": int(adapter_k),
         "adapter_bytes": adapter_bytes,
+        "base_lr_ratio": float(base_lr_ratio),
         "memory_bytes": base.nbytes() + adapter_bytes,
         "total_memory_bytes": base.nbytes() + adapter_bytes,
         "epochs": epochs, "lr": lr, "seed": seed, "order": order,

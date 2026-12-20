@@ -99,6 +99,18 @@ def test_shared_base_adapters_memory_and_zero_forgetting():
     print("       shared-base adapter accounting", r["memory_bytes"], r["adapter_bytes"])
 
 
+def test_partial_base_update_records_drop_fields():
+    A = [("红色", "", 1), ("蓝色", "", 1), ("绿色", "", 0), ("黄色", "", 0)] * 5
+    B = [("夏天", "", 1), ("春天", "", 1), ("冬天", "", 0), ("秋天", "", 0)] * 5
+    tasks = {"A": {"train": A, "dev": A}, "B": {"train": B, "dev": B}}
+    r = run_shared_base_adapters(tasks, ["A", "B"], 600, adapter_k=10, epochs=2, lr=0.1,
+                                 base_lr_ratio=0.25)
+    assert r["base_lr_ratio"] == 0.25
+    for t in ("A", "B"):
+        assert "acc_drop" in r["forgetting"][t] and "bal_acc_drop" in r["forgetting"][t]
+    print("       partial-base drop fields", r["forgetting"])
+
+
 if __name__ == "__main__":
     test_feature_ids_deterministic_and_bounded()
     test_head_learns_separable_small_task()
@@ -106,4 +118,5 @@ if __name__ == "__main__":
     test_replay_buffer_accounting_and_extra_updates()
     test_fixed_update_replay_and_protection_accounting()
     test_shared_base_adapters_memory_and_zero_forgetting()
-    print("\n6/6 passed")
+    test_partial_base_update_records_drop_fields()
+    print("\n7/7 passed")
