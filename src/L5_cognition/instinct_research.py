@@ -315,6 +315,71 @@ def simulate_context_safety(context_sensitive: bool = True, seed: int = 0,
             "context_discrimination_accuracy": accuracy}
 
 
+class KernelSafetyGeneralizer:
+    """S2-12: safety value generalizes across nearby context vectors via an
+    RBF similarity kernel; no words/LLM. Unknown far contexts stay near 0."""
+
+    def __init__(self, sigma: float = 0.25, initial: float = 0.0,
+                 min_similarity: float = 0.05):
+        self.sigma = float(sigma)
+        self.initial = float(initial)
+        self.min_similarity = float(min_similarity)
+        self.examples = []  # (x tuple, outcome)
+
+    def observe(self, x, outcome: float) -> None:
+        self.examples.append((tuple(float(v) for v in x), float(outcome)))
+
+    def predict(self, x) -> float:
+        import math
+        if not self.examples:
+            return self.initial
+        x = tuple(float(v) for v in x)
+        num = 0.0; den = 0.0
+        max_w = 0.0
+        s2 = max(1e-12, self.sigma * self.sigma)
+        for xi, yi in self.examples:
+            d2 = sum((a - b) ** 2 for a, b in zip(x, xi))
+            w = math.exp(-d2 / (2.0 * s2))
+            num += w * yi; den += w; max_w = max(max_w, w)
+        # Confidence gate: a tiny normalized average of two far, almost equally
+        # tiny weights must not become a confident prediction (overgeneralization).
+        if den < 1e-12 or max_w < self.min_similarity:
+            return self.initial
+        return num / den
+
+
+class TableSafetyLearner:
+    """S2-12 baseline: exact context table only; unfamiliar contexts = 0."""
+
+    def __init__(self):
+        self.values = {}
+
+    def observe(self, x, outcome: float) -> None:
+        self.values[tuple(float(v) for v in x)] = float(outcome)
+
+    def predict(self, x) -> float:
+        return self.values.get(tuple(float(v) for v in x), 0.0)
+
+
+def simulate_context_generalization(sigma: float = 0.25) -> dict:
+    """Train on safe center (0,0)->+1 and danger (1,0)->-1; probe nearby and
+    far novel contexts with kernel vs exact table (no words/LLM)."""
+    kernel = KernelSafetyGeneralizer(sigma=sigma)
+    table = TableSafetyLearner()
+    for _ in range(20):
+        kernel.observe((0.0, 0.0), 1.0); table.observe((0.0, 0.0), 1.0)
+        kernel.observe((1.0, 0.0), -1.0); table.observe((1.0, 0.0), -1.0)
+    probes = {"safe_center": (0.0, 0.0), "near_safe": (0.1, 0.0),
+              "between": (0.5, 0.0), "near_danger": (0.9, 0.0),
+              "danger_center": (1.0, 0.0), "far_novel": (0.0, 3.0)}
+    rows = []
+    for name, x in probes.items():
+        rows.append({"probe": name, "x": list(x),
+                     "kernel_prediction": kernel.predict(x),
+                     "table_prediction": table.predict(x)})
+    return {"sigma": float(sigma), "rows": rows}
+
+
 def simulate_separation(pretrain: bool = True, absent: bool = False, steps: int = 60,
                         caregiver: str = "A", other: str = "B", alpha: float = 0.25) -> dict:
     """Toy caregiver-conditioning simulation.

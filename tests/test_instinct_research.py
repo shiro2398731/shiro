@@ -10,6 +10,7 @@ from src.L5_cognition.instinct_research import (  # noqa: E402
     BodyState, DualTraceSafetyLearner, GrowthNeed, Option, SafetyCueLearner, choose_option,
     reacquisition_trials_dual, reacquisition_trials_fast, simulate_slow_behavior_tradeoff,
     simulate_slow_danger_tradeoff, simulate_context_safety,
+    simulate_context_generalization,
     run_episode, simulate_care_signal, simulate_care_signal_extinction,
     simulate_care_signal_reacquisition, simulate_caregiving_style, simulate_separation,
     delta_trials_to_threshold,
@@ -135,6 +136,17 @@ def test_context_sensitive_safety_discriminates_same_caregiver():
     print("context safety discrimination test passed")
 
 
+def test_similarity_generalization_vs_table():
+    r = simulate_context_generalization(0.25)
+    rows = {x["probe"]: x for x in r["rows"]}
+    assert rows["near_safe"]["kernel_prediction"] > 0.5
+    assert rows["near_danger"]["kernel_prediction"] < -0.5
+    assert abs(rows["far_novel"]["kernel_prediction"]) < 0.2
+    assert rows["near_safe"]["table_prediction"] == 0.0
+    assert rows["far_novel"]["table_prediction"] == 0.0
+    print("context generalization kernel vs table test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
@@ -147,4 +159,5 @@ if __name__ == "__main__":
     test_slow_trace_behavior_tradeoff()
     test_slow_safety_trace_can_delay_avoiding_harmful_cue()
     test_context_sensitive_safety_discriminates_same_caregiver()
+    test_similarity_generalization_vs_table()
     test_slow_trace_behavior_tradeoff()
