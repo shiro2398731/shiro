@@ -936,3 +936,11 @@ def conjunction_groups(text: str) -> list[str]:
         if any(w in t for w in words):
             out.append(kind)
     return out
+
+
+ADVERBS = ("已经", "曾经", "正在", "将要", "马上", "立刻", "渐渐", "逐渐", "很", "非常", "十分", "特别", "常常", "经常", "总是", "有时", "偶尔", "忽然", "终于", "仍然", "还是", "只", "都", "也", "才")
+
+
+def adverbs_in(text: str) -> list[str]:
+    key = str(text)
+    return [w for w in sorted(ADVERBS, key=len, reverse=True) if w in key]
