@@ -8,7 +8,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.instinct_research import (  # noqa: E402
     BodyState, GrowthNeed, Option, SafetyCueLearner, choose_option,
-    run_episode, simulate_care_signal, simulate_caregiving_style, simulate_separation,
+    run_episode, simulate_care_signal, simulate_care_signal_extinction,
+    simulate_caregiving_style, simulate_separation,
 )
 
 
@@ -73,9 +74,19 @@ def test_care_signal_predictability_with_fixed_total_care():
     print("care signal predictability toy test passed")
 
 
+def test_extinction_reduces_safety_and_secure_base_exploration():
+    fresh = simulate_care_signal_extinction(1.0, 0, seed=0)
+    ext = simulate_care_signal_extinction(1.0, 60, seed=0)
+    assert fresh["safety_S1_after_extinction"] > 0.9
+    assert ext["safety_S1_after_extinction"] < 0.1
+    assert fresh["novelty_steps"] > ext["novelty_steps"]
+    print("care signal extinction toy test passed")
+
+
 if __name__ == "__main__":
     test_homeostatic_priorities_use_only_body_state()
     test_homeostatic_episode_has_novelty_without_starvation()
     test_safety_cue_learning_and_separation_toy()
     test_caregiving_style_changes_safety_and_secure_base_exploration()
     test_care_signal_predictability_with_fixed_total_care()
+    test_extinction_reduces_safety_and_secure_base_exploration()

@@ -288,3 +288,49 @@ def simulate_care_signal(predictability: float = 1.0, seed: int = 0,
             "safety_gap": v1 - v0,
             "novelty_steps": novelty, "approach_s1_steps": approach_s1,
             "mean_tension": statistics.mean(trace), "final_tension": state.tension}
+
+
+def simulate_care_signal_extinction(predictability: float = 1.0,
+                                    extinct_trials: int = 0, seed: int = 0,
+                                    pretrain: int = 180, total_care: int = 90,
+                                    test_steps: int = 120, alpha: float = 0.05,
+                                    explore_gate: float = 0.75) -> dict:
+    """S2-6: learn a predictive care signal, then let S1 predict no care for
+    `extinct_trials`; measure decay of safety value and later secure-base
+    exploration. Toy only; no words/LLM."""
+    import random
+    rng = random.Random(seed)
+    p = max(0.0, min(1.0, float(predictability)))
+    n = int(pretrain); half = n // 2
+    signals = [1] * half + [0] * (n - half); rng.shuffle(signals)
+    n1 = sum(signals); n0 = n - n1
+    k1 = int(round(n1 * (0.5 + 0.5 * p)))
+    k0 = max(0, min(n0, int(total_care) - k1)); k1 = max(0, min(n1, int(total_care) - k0))
+    idx1 = [i for i, s in enumerate(signals) if s == 1]; rng.shuffle(idx1)
+    idx0 = [i for i, s in enumerate(signals) if s == 0]; rng.shuffle(idx0)
+    cared = set(idx1[:k1]) | set(idx0[:k0])
+    learner = SafetyCueLearner(("S1", "S0"), alpha=alpha)
+    for i, s in enumerate(signals):
+        learner.observe("S1" if s else "S0", 1.0 if i in cared else 0.0)
+    v1_before = learner.value["S1"]; v0 = learner.value["S0"]
+    for _ in range(int(extinct_trials)):
+        learner.observe("S1", 0.0)
+    v1_after = learner.value["S1"]
+    state = BodyState(energy=0.6, tension=0.55, tension_history=[0.55] * 8,
+                      growth=GrowthNeed(level=0.5))
+    options = make_options(); novelty = 0; trace = []
+    for _ in range(int(test_steps)):
+        s = 1 if rng.random() < 0.5 else 0
+        v = v1_after if s else v0
+        state.tension = max(0.0, state.tension + 0.04 * (0.5 - v))
+        if v >= explore_gate and state.energy > 0.10 and state.growth.pressure > 0.6:
+            opt = options[1]; novelty += 1
+        else:
+            opt = options[0]
+        step_environment(state, opt); trace.append(state.tension)
+    return {"predictability": p, "extinct_trials": int(extinct_trials),
+            "total_care_pretrain": len(cared),
+            "safety_S1_before_extinction": v1_before,
+            "safety_S1_after_extinction": v1_after,
+            "safety_S0": v0, "novelty_steps": novelty,
+            "mean_tension": statistics.mean(trace), "final_tension": state.tension}
