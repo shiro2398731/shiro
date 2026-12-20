@@ -1667,3 +1667,73 @@ def simulate_cue_window_cap_random_windows(mean_safe_window: float = 40,
             "est_window_final": est, "cap_final": dyn_cap(),
             "safe_windows_seen": len(safe_durations),
             "mean_safe_duration_seen": statistics.mean(safe_durations) if safe_durations else 0.0}
+
+
+def simulate_cue_modulated_cooldown_random_windows(mean_safe_window: float = 40,
+                                                   cue_noise: float = 0.0,
+                                                   initial_danger: int = 100,
+                                                   danger_block: int = 60,
+                                                   danger_prob: float = 0.8,
+                                                   total_trials: int = 1500,
+                                                   required_consecutive: int = 3,
+                                                   initial_cooldown: int = 10,
+                                                   min_cooldown: int = 1, down: float = 0.7,
+                                                   up: float = 1.5, max_cooldown: int = 45,
+                                                   danger_cue_wait: int = 8,
+                                                   seed: int = 0) -> dict:
+    """S2-37: instead of estimating window length, the independently observed
+    safety cue directly modulates waiting: high safety cue cancels current
+    cooldown (venture now); low cue enforces at least max(base_cd,
+    danger_cue_wait) rest. base_cd adapts to outcomes (safe *.7, injury *1.5).
+    cue_noise flips the observed cue per trial. Toy only; no words/LLM."""
+    import random
+    rng = random.Random(seed)
+    ms = max(1.0, float(mean_safe_window))
+    cn = max(0.0, min(1.0, float(cue_noise)))
+    base_cd = int(initial_cooldown); cd = base_cd
+    streak = 0; injuries = 0; exposures = 0; rested = 0
+    phase_safe = False; remain = int(initial_danger); safe_durations = []
+    cue_high_steps = 0; cue_low_steps = 0
+    for trial in range(1, int(total_trials) + 1):
+        if remain <= 0:
+            phase_safe = not phase_safe
+            if phase_safe:
+                remain = rng.randint(1, max(1, int(round(2.0 * ms)) - 1))
+                safe_durations.append(remain)
+            else:
+                remain = int(danger_block)
+        remain -= 1
+        observed_cue = phase_safe if rng.random() >= cn else (not phase_safe)
+        if observed_cue:
+            cue_high_steps += 1
+            cd = 0  # high safety cue cancels waiting: venture now
+        else:
+            cue_low_steps += 1
+            cd = max(cd, max(int(base_cd), int(danger_cue_wait)))
+        if cd > 0:
+            cd -= 1; rested += 1; continue
+        exposures += 1
+        p = 0.0 if phase_safe else float(danger_prob)
+        if rng.random() < p:
+            injuries += 1; streak = 0
+            base_cd = int(round(min(float(max_cooldown),
+                                   max(float(min_cooldown), base_cd * float(up)))))
+        else:
+            streak += 1
+            base_cd = int(round(max(float(min_cooldown), base_cd * float(down))))
+            if streak >= int(required_consecutive):
+                return {"strategy": "cue_modulated", "mean_safe_window": ms, "cue_noise": cn,
+                        "cleared": True, "trials_to_clear": trial,
+                        "cleared_in_safe_window": bool(phase_safe),
+                        "exposures": exposures, "rested_trials": rested, "injuries": injuries,
+                        "final_base_cd": base_cd, "cue_high_steps": cue_high_steps,
+                        "cue_low_steps": cue_low_steps,
+                        "safe_windows_seen": len(safe_durations),
+                        "mean_safe_duration_seen": statistics.mean(safe_durations) if safe_durations else 0.0}
+    return {"strategy": "cue_modulated", "mean_safe_window": ms, "cue_noise": cn,
+            "cleared": False, "trials_to_clear": None, "cleared_in_safe_window": False,
+            "exposures": exposures, "rested_trials": rested, "injuries": injuries,
+            "final_base_cd": base_cd, "cue_high_steps": cue_high_steps,
+            "cue_low_steps": cue_low_steps,
+            "safe_windows_seen": len(safe_durations),
+            "mean_safe_duration_seen": statistics.mean(safe_durations) if safe_durations else 0.0}
