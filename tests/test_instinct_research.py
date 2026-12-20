@@ -1,0 +1,40 @@
+"""Tests for the Stage II no-language homeostatic candidate sandbox."""
+from __future__ import annotations
+
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from src.L5_cognition.instinct_research import (  # noqa: E402
+    BodyState, GrowthNeed, Option, choose_option, run_episode,
+)
+
+
+def test_homeostatic_priorities_use_only_body_state():
+    safe = Option("A", 0.16, -0.08, 0.0, 0.0)
+    novel = Option("B", -0.14, 0.22, 1.0, 0.3)
+    low = BodyState(energy=0.08, tension=0.5, tension_history=[0.1] * 8, growth=GrowthNeed(level=0.9))
+    assert choose_option(low, [safe, novel], policy="homeostatic").key == "A"
+    pain = BodyState(energy=0.5, tension=0.9, tension_history=[0.1] * 8, growth=GrowthNeed(level=0.9))
+    assert choose_option(pain, [safe, novel], policy="homeostatic").key == "A"
+    bored = BodyState(energy=0.8, tension=0.1, tension_history=[0.1] * 8, growth=GrowthNeed(level=0.9))
+    assert choose_option(bored, [safe, novel], policy="homeostatic").key == "B"
+    calm = BodyState(energy=0.8, tension=0.1, tension_history=[0.1] * 8, growth=GrowthNeed(level=0.1))
+    assert choose_option(calm, [safe, novel], policy="homeostatic").key == "A"
+
+
+def test_homeostatic_episode_has_novelty_without_starvation():
+    h = run_episode("homeostatic", 240, seed=0)
+    s = run_episode("always_safe", 240, seed=0)
+    n = run_episode("always_novel", 240, seed=0)
+    assert h["novelty_choices"] > 0 and s["novelty_choices"] == 0
+    assert h["low_energy_steps"] < n["low_energy_steps"]
+    assert n["low_energy_steps"] > 0
+    assert h["mean_energy"] > n["mean_energy"]
+    print("instinct sandbox tests passed")
+
+
+if __name__ == "__main__":
+    test_homeostatic_priorities_use_only_body_state()
+    test_homeostatic_episode_has_novelty_without_starvation()
