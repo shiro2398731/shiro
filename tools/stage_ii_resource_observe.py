@@ -1,0 +1,77 @@
+"""Stage II S2-60: read-only observation of live P2 resource/health + dialogue artifacts (no changes)."""
+from __future__ import annotations
+
+import datetime
+import json
+import pathlib
+import shutil
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+OUT = ROOT / "data/experiments/stage_ii_resource_observe.json"
+
+
+def ps_json(command: str):
+    r = subprocess.run(["powershell", "-NoProfile", "-Command", command],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
+    out = r.stdout.strip()
+    if not out:
+        return None
+    try:
+        return json.loads(out)
+    except Exception:
+        return {"raw_preview": out[:500], "returncode": r.returncode}
+
+
+def main():
+    health = None
+    try:
+        r = subprocess.run([sys.executable, "tools/p2_health.py"], cwd=ROOT,
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=40)
+        health = json.loads(r.stdout)
+    except Exception as e:
+        health = {"error": str(e)}
+    ps = [p for p in (ps_json("Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^python(w)?\\.exe$' } | Select-Object ProcessId,ParentProcessId,WorkingSetSize,KernelModeTime,UserModeTime,CommandLine | ConvertTo-Json -Depth 3") or [])]
+    if isinstance(ps, dict):
+        ps = [ps]
+    wanted = []
+    for p in ps:
+        cmd = str(p.get("CommandLine") or "")
+        if "process_2_mind" in cmd or "process_4_voice" in cmd or "process_1_fast" in cmd or "keeper" in cmd:
+            wanted.append({"pid": p.get("ProcessId"), "ppid": p.get("ParentProcessId"),
+                           "working_set_gb": round((p.get("WorkingSetSize") or 0) / 1024**3, 2),
+                           "cmd": cmd[:160]})
+    osmem = ps_json("Get-CimInstance Win32_OperatingSystem | Select-Object @{n='total_gb';e={[math]::Round($_.TotalVisibleMemorySize/1MB,2)}},@{n='free_gb';e={[math]::Round($_.FreePhysicalMemory/1MB,2)}} | ConvertTo-Json")
+    state = ROOT / "data/state"
+    mem = state / "dialogue_memory.json"
+    m = {}
+    if mem.exists():
+        try:
+            d = json.loads(mem.read_text(encoding="utf-8"))
+            m = {"size_bytes": mem.stat().st_size, "turns": len(d.get("turns", [])),
+                 "evicted": d.get("evicted"), "last_output_preview": str(d.get("last_output", ""))[:100],
+                 "last_heard_preview": str(d.get("last_heard", ""))[:100],
+                 "mtime": datetime.datetime.fromtimestamp(mem.stat().st_mtime).isoformat(timespec="seconds")}
+        except Exception as e:
+            m = {"error": str(e)}
+    out = {"note": "Read-only observation; does not restart/kill/modify P2 or any file; snapshot only.",
+           "time": datetime.datetime.now().isoformat(timespec="seconds"),
+           "disk_free_gb": round(shutil.disk_usage(ROOT).free / 1024**3, 2),
+           "os_memory": osmem,
+           "relevant_processes": wanted,
+           "p2_health": {k: health.get(k) for k in ("ok", "age_s", "max_age_s", "reason", "gate", "blocked",
+                                                           "active", "source", "goal_total", "goal_idle_s", "errors",
+                                                           "modules_ok")} if isinstance(health, dict) else health,
+           "dialogue_memory": m,
+           "dialogue_archive": {"size_gib": round((state / "dialogue_archive.jsonl").stat().st_size / 1024**3, 4),
+                                "mtime": datetime.datetime.fromtimestamp((state / "dialogue_archive.jsonl").stat().st_mtime).isoformat(timespec="seconds")},
+           "dialogue_archive_index": {"size_mib": round((state / "dialogue_archive_index.json").stat().st_size / 1024**2, 2),
+                                      "mtime": datetime.datetime.fromtimestamp((state / "dialogue_archive_index.json").stat().st_mtime).isoformat(timespec="seconds")}}
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    main()
