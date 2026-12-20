@@ -66,3 +66,10 @@
 - 直接把已登记lcqmc_internal_v1字符哈希LogReg应用到AFQMC（不拿AFQMC冻结调参）：
 - val101–1100 634/1000=63.4%、冻结100 61/100；
 - 对照AFQMC自训纯TF-IDF val61.7%/冻结61；val略好、冻结持平；目标80未达；仍简单字符表示上限。
+
+
+## AFQMC 跨任务集成：LCQMC迁移头 + AFQMC内部TF-IDF头（阶段G第162轮）
+
+- 验证集选权重：0.7 AFQMC TFIDF +0.3 LCQMC迁移头；
+- val101–1100 64.8%、冻结100 63/100；
+- 单头：AFQMC TF-IDF val61.7/冻结61；LCQMC迁移val63.4/冻结61；集成双项小升；目标80未达。
