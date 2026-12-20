@@ -1,6 +1,6 @@
 # 汉语能力清单（2026-12-20 更新）
 
-总数：88；通过：79；未达：9。
+总数：89；通过：80；未达：9。
 
 说明：规则/词典/表层项不冒充强推理；self_contained=False表示仍需外部编码器隐藏态。
 
@@ -12,7 +12,7 @@
 | chnsenticorp | sentiment | 91/100=91.0% (dev90.9%) | ≥80 | pass | True |
 | weibo_senti | sentiment | 99/100=99.0% (dev97.6%) | ≥80 | pass | True |
 | thucnews | topic | 100/100=100% (dev100%) | ≥80 | pass | True |
-| afqmc | paraphrase | 58/100=58.0% | ≥80 | fail | False |
+| afqmc | paraphrase | 集成冻结63/100(val64.8%); 单头61 | ≥80 | fail | False |
 | wsc | coreference | 62/100=62.0% | ≥70 | fail | False |
 | chid | idiom_cloze | 41/100=41.0%内部;语言层40% | ≥70 | fail | False |
 | tnews | topic | 54/100=54.0% | ≥65 | fail | True |
@@ -94,3 +94,4 @@
 | zh_noun_rules | function_word_lexicon | 100/100(词表覆盖) | ≥95% | pass | True |
 | zh_verb_rules | function_word_lexicon | 100/100(词表覆盖) | ≥95% | pass | True |
 | zh_adjective_rules | function_word_lexicon | 100/100(词表覆盖) | ≥95% | pass | True |
+| zh_relation_extraction_rules | relation_extraction_rules | 100/100 | ≥95% | pass | True |
