@@ -177,6 +177,13 @@ def test_member_floor_keeps_two_for_high_and_spares_ordinary():
     assert ordinary_b > ordinary_a and ordinary_b >= 1
     assert sum(len(x.members) for x in b.attractors()) <= 20
     print("       floor2: high keeps 2 each; ordinary with members", ordinary_a, "->", ordinary_b)
+    c = make()
+    enforce_members_protected_floor(c, 30, 0.25, 2)   # floor2 candidate with more budget
+    d = make()
+    enforce_members_protected_floor(d, 30, 0.25, 4)   # floor4 keeps up to 4 per high region
+    assert sum(len(x.members) for x in d.attractors()[:5]) == 20
+    assert sum(len(x.members) for x in d.attractors()) <= 30
+    print("       floor4: high keeps 4 each within budget")
 
 
 if __name__ == "__main__":

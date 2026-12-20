@@ -82,7 +82,11 @@ def apply_cleanup(ss, policy, budget):
         return enforce_members_recency(ss, budget)
     if policy == "protected25":
         return enforce_members_protected_tier(ss, budget, 0.25, 2)
-    return enforce_members_protected_floor(ss, budget, 0.25, 2)
+    if policy == "protected_floor2":
+        return enforce_members_protected_floor(ss, budget, 0.25, 2)
+    if policy == "protected_floor4":
+        return enforce_members_protected_floor(ss, budget, 0.25, 4)
+    raise ValueError(policy)
 
 
 def main():
@@ -90,7 +94,7 @@ def main():
     # synthetic: 200 regions * 8 members; budgets 75/50/25%; top25% high
     for scenario in ("old_vivid", "orthogonal", "recent_vivid"):
         for frac in (0.75, 0.50, 0.25):
-            for policy in ("recency", "protected25", "protected_floor2"):
+            for policy in ("recency", "protected25", "protected_floor2", "protected_floor4"):
                 rows = []
                 for seed in range(20):
                     ss = synth_space(seed, scenario)
@@ -108,7 +112,7 @@ def main():
     shutil.copy2(ROOT / "data/state/l5.pkl", tmp)
     payload = pickle.loads(tmp.read_bytes())
     for budget in (8000, 6000, 4000):
-        for policy in ("recency", "protected25", "protected_floor2"):
+        for policy in ("recency", "protected25", "protected_floor2", "protected_floor4"):
             ss = real_space(payload)
             apply_cleanup(ss, policy, budget)
             st = real_stats(ss)
