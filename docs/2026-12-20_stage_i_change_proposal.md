@@ -28,7 +28,7 @@
 **改 `ExternalMemory.append`：**
 - 增加 `_peak_surprise`；
 - `members`支持 `collections.deque`→list（或统一迭代器转numpy/list），空members记[]而非None；
-- 可选：只存至多`max_members`个代表成员（diverse采样）而不是全量64，避免笔记本爆；采样来自其成员状态；**注意最新影子门控显示成员对最近邻检索仅+0.4点、质心门控甚至略好（见2026-12-20_stage_i_shadow_recall_gating.md）——members不是“回忆更准”的保证，是否必须存需再证明其重历/消歧用途**；
+- 可选：只存至多`max_members`个代表成员（diverse采样）而不是全量64，避免笔记本爆；采样来自其成员状态；**单线索检索中成员增益仅+0.4点（见2026-12-20_stage_i_shadow_recall_gating.md），但在多线索上下文里价值巨大：4个同区线索 top1 99.2%、T=2门控覆盖90.9%/精确100%（0错），见2026-12-20_stage_i_multicue_recall.md。所以members的价值在“多线索消歧/重历”，不在单线索Top1**；
 - 记录一个 format/schema version（例如`"v":2`/`"member_sampling":"diverse_top4"`），方便以后读。
 - **不回写/不修改历史16826条**：缺字段historical records不能补；旧记录members=None只能按摘要/质心使用。
 - 风险：更多字段让每条JSON变大（实测r2约8KB/条；历史全量保存粗估134MB），需配合预算/限上限/二进制压缩（后续）；不改变动力学、不改活状态，但**改运行时代码需要重启P2后才生效**，必须先备份+测试+妈妈同意。
