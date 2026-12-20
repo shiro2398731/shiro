@@ -756,3 +756,75 @@ def simulate_safety_modulated_exploration(reliability: float = 1.0,
             "mean_energy": statistics.mean(energies) if energies else None,
             "mean_tension": statistics.mean(tensions) if tensions else None,
             "mean_growth": statistics.mean(growths) if growths else None}
+
+
+def decide_under_safety_conflict(values, conflict_threshold: float = 0.5,
+                                 approval_threshold: float = 0.2) -> str:
+    """S2-17: combine multiple safety cues. Conflicting positive/negative cues
+    above conflict_threshold -> hesitate; both safe -> explore; both harmful ->
+    avoid; otherwise hesitate. No words/LLM."""
+    vals = [float(v) for v in values]
+    if not vals:
+        return "hesitate"
+    if max(vals) - min(vals) > float(conflict_threshold) and max(vals) > 0 and min(vals) < 0:
+        return "hesitate"
+    m = sum(vals) / len(vals)
+    if m >= approval_threshold and min(vals) >= 0:
+        return "explore"
+    if m <= -approval_threshold and max(vals) <= 0:
+        return "avoid"
+    return "hesitate"
+
+
+def simulate_conflict_exploration(strategy: str = "conflict_aware", seed: int = 0,
+                                  steps: int = 240, caregiver_safety: float = 1.0,
+                                  environment_safety: float = -0.4) -> dict:
+    """S2-17 stochastic A/B: caregiver cue safe (+1) but environmental cue
+    somewhat unsafe (-.4). 'conflict_aware' hesitates under this conflict (rest);
+    'average_only' averages to .3 and lowers growth threshold, exploring.
+    Toy only; no words/LLM."""
+    import random
+    rng = random.Random(seed)
+    state = BodyState(energy=0.8, tension=0.2, tension_history=[0.2] * 8,
+                      growth=GrowthNeed(level=0.2))
+    options = make_stochastic_options()
+    decision = decide_under_safety_conflict([caregiver_safety, environment_safety])
+    if strategy == "average_only":
+        safety = 0.5 * (caregiver_safety + environment_safety)
+        effective_threshold = 0.8 - 0.6 * safety
+        mode = "explore" if safety > 0.2 else "hesitate"
+    elif strategy == "conflict_aware":
+        effective_threshold = 0.2 if decision == "explore" else (0.8 if decision == "hesitate" else 1.2)
+        mode = decision
+    else:
+        raise ValueError(strategy)
+    novelty = 0; low_energy = 0; avoid_steps = 0; energies = []; tensions = []
+    for _ in range(int(steps)):
+        if state.energy <= 0.10:
+            low_energy += 1
+        if mode == "hesitate":
+            opt = options[0]  # safe rest when uncertain
+        elif mode == "avoid":
+            opt = options[0]; avoid_steps += 1
+        else:
+            opt = choose_option(state, options, growth_threshold=effective_threshold)
+        if opt.key == "A":
+            de = rng.uniform(0.06, 0.16); dt = rng.uniform(-0.08, -0.02)
+        else:
+            de = rng.uniform(-0.20, -0.03); dt = rng.uniform(0.08, 0.25); novelty += 1
+        state.energy = min(1.0, max(0.0, state.energy + de))
+        state.tension = max(0.0, state.tension + dt)
+        state.growth.update(state.energy, 0.05, new_region=(opt.key == "B"),
+                            safe_margin=0.05, attempted_leave=False)
+        state.tension_history.append(state.tension)
+        if len(state.tension_history) > 64:
+            del state.tension_history[:-64]
+        energies.append(state.energy); tensions.append(state.tension)
+    return {"strategy": strategy, "decision": decision, "mode": mode,
+            "effective_growth_threshold": effective_threshold,
+            "novelty_steps": novelty, "novelty_fraction": novelty / max(1, int(steps)),
+            "hesitation_rate": 1.0 if mode == "hesitate" else 0.0,
+            "low_energy_steps": low_energy,
+            "mean_energy": statistics.mean(energies) if energies else None,
+            "min_energy": min(energies) if energies else None,
+            "mean_tension": statistics.mean(tensions) if tensions else None}
