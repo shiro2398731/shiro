@@ -336,7 +336,8 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
                              base_lr_ratio: float = 0.0,
                              replay_ratio: float = 0.0,
                              adapter_quant: str = "none",
-                             base_quant: str = "none") -> dict[str, Any]:
+                             base_quant: str = "none",
+                             replay_old_adapters: bool = False) -> dict[str, Any]:
     """Freeze a shared base learned on order[0]; each later task gets a sparse
     top-k feature-slot residual adapter. Later adapters cannot overwrite old
     ones because the base is frozen and adapters are task-specific.
@@ -432,18 +433,26 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
                             base.W[arr] -= np.float32(lr * base_lr_ratio) * g
                         base.b -= np.float32(lr * base_lr_ratio) * g
                 else:
-                    # Replay rows update only the shared base (if unfrozen);
-                    # old task adapters remain untouched.
-                    if base_lr_ratio <= 0:
-                        continue
+                    # Replay rows update the shared base (if unfrozen) and,
+                    # optionally, the replayed old task's own adapter.
                     old_ad = adapters.get(src)
                     logit = (_adapter_logit(base, old_ad["delta"], old_ad["delta_b"], ids)
                              if old_ad is not None else base.predict(ids))
                     g_old = np.float32(_sigmoid(logit) - int(y))
-                    if ids and g_old != 0.0:
-                        arr = np.asarray(ids, dtype=np.intp)
-                        base.W[arr] -= np.float32(lr * base_lr_ratio) * g_old
-                    base.b -= np.float32(lr * base_lr_ratio) * g_old
+                    if replay_old_adapters and old_ad is not None and g_old != 0.0:
+                        if ids:
+                            arr = np.asarray(ids, dtype=np.intp)
+                            arr = arr[old_ad["mask"][arr]]
+                            if len(arr):
+                                old_ad["delta"][arr] -= np.float32(lr) * g_old
+                        old_ad["delta_b"] -= np.float32(lr) * g_old
+                        logit = _adapter_logit(base, old_ad["delta"], old_ad["delta_b"], ids)
+                        g_old = np.float32(_sigmoid(logit) - int(y))
+                    if base_lr_ratio > 0:
+                        if ids and g_old != 0.0:
+                            arr = np.asarray(ids, dtype=np.intp)
+                            base.W[arr] -= np.float32(lr * base_lr_ratio) * g_old
+                        base.b -= np.float32(lr * base_lr_ratio) * g_old
             accs: dict[str, float] = {}
             baccs: dict[str, float] = {}
             for t in seen:
@@ -542,6 +551,7 @@ def run_shared_base_adapters(tasks: dict[str, dict[str, list[tuple[Any, Any, int
         "base_bytes": base_bytes,
         "base_lr_ratio": float(base_lr_ratio),
         "replay_ratio": float(replay_ratio),
+        "replay_old_adapters": bool(replay_old_adapters),
         "replay_buffer_rows": replay_buffer_rows,
         "replay_buffer_bytes": replay_buffer_bytes,
         "total_updates": total_updates,

@@ -24,6 +24,7 @@ def main():
     ap.add_argument("--epochs", type=int, default=3)
     ap.add_argument("--lr", type=float, default=0.08)
     ap.add_argument("--out", default=str(ROOT / "data/experiments/stage_h_partial_replay_results.json"))
+    ap.add_argument("--update-old-adapters", action="store_true")
     a = ap.parse_args()
     tasks = make_tasks()
     results = []
@@ -31,7 +32,8 @@ def main():
         for br in [float(x) for x in a.base_ratios.split(",")]:
             for rr in [float(x) for x in a.replay_ratios.split(",")]:
                 r = run_shared_base_adapters(tasks, ORDER, budget, adapter_k=a.k, epochs=a.epochs,
-                                             lr=a.lr, seed=42, base_lr_ratio=br, replay_ratio=rr)
+                                             lr=a.lr, seed=42, base_lr_ratio=br, replay_ratio=rr,
+                                             replay_old_adapters=a.update_old_adapters)
                 results.append(r)
                 acc = [r["final"][t]["acc"] for t in ORDER]
                 bal = [r["final"][t]["bal_acc"] for t in ORDER]

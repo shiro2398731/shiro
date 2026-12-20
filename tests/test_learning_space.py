@@ -143,6 +143,9 @@ def test_adapter_replay_keeps_epoch_update_budget_and_accounts_buffer():
     assert rep["replay_buffer_rows"] > 0
     assert rep["total_updates"] == base["total_updates"]
     assert rep["total_memory_bytes"] == rep["memory_bytes"] + rep["replay_buffer_bytes"]
+    rep2 = run_shared_base_adapters(tasks, ["A", "B"], 600, adapter_k=10, epochs=2, lr=0.1,
+                                    base_lr_ratio=0.1, replay_ratio=0.5, replay_old_adapters=True)
+    assert rep2["replay_old_adapters"] is True and rep2["total_updates"] == base["total_updates"]
     print("       adapter replay accounting", rep["total_updates"], rep["replay_buffer_rows"])
 
 
