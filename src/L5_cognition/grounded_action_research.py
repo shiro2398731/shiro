@@ -635,3 +635,35 @@ def post_care_protection_boundary(seeds=range(40), protects=(0, 30)) -> dict:
         "initial_fear": {str(float(f)): one(p_harm=0.45, initial_fear=float(f)) for f in (0.10, 0.30, 0.50, 0.70, 0.90)},
         "energy": {str(float(e)): one(p_harm=0.45, initial_fear=0.70, initial_energy=float(e)) for e in (0.15, 0.50, 0.80)},
     }
+
+
+def protection_window_tail_risk(seeds=range(40), p_harm: float = 0.45, initial_fear: float = 0.70) -> dict:
+    """Per-seed median/p90/min/max for no-care vs hard/g3 k0/k30 and g1 k30."""
+    configs = [
+        ("nocare", {}),
+        ("hard_k0", {"initial_care_available": 0.80, "care_mode": "severe_graded", "post_care_protect_steps": 0}),
+        ("hard_k30", {"initial_care_available": 0.80, "care_mode": "severe_graded", "post_care_protect_steps": 30}),
+        ("soft_g3_k0", {"initial_care_available": 0.80, "care_mode": "severe_graded_soft",
+                        "severe_soft_gain": 3.0, "post_care_protect_steps": 0}),
+        ("soft_g3_k30", {"initial_care_available": 0.80, "care_mode": "severe_graded_soft",
+                         "severe_soft_gain": 3.0, "post_care_protect_steps": 30}),
+        ("soft_g1_k30", {"initial_care_available": 0.80, "care_mode": "severe_graded_soft",
+                         "severe_soft_gain": 1.0, "post_care_protect_steps": 30}),
+    ]
+    metrics = ("harms", "high_fear_steps", "unmet_integral", "novelty", "cares", "safe_probes")
+    out = {}
+    for name, kw in configs:
+        runs = [simulate_grounded_loop(seed=s, steps=400, p_harm=p_harm, initial_fear=initial_fear, **kw)
+                for s in seeds]
+        row = {}
+        for key in metrics:
+            vals = [r[key] for r in runs]
+            row[key] = {
+                "mean": sum(vals) / len(vals),
+                "median": _quantile_sorted(vals, 0.5),
+                "p90": _quantile_sorted(vals, 0.9),
+                "min": min(vals),
+                "max": max(vals),
+            }
+        out[name] = row
+    return out

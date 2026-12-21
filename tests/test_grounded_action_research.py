@@ -15,6 +15,7 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     severe_care_energy_sweep, severe_care_tension_gate_comparison,
     severe_soft_energy_scaling_comparison, severe_soft_danger_sweep,
     post_care_protection_boundary, post_care_protection_comparison, post_harm_recovery_stats,
+    protection_window_tail_risk,
     severe_min_energy_comparison, severe_slow_recovery_comparison,
     severe_soft_tail_risk, summarize_grounded_loop, trace_actions,
 )
@@ -1076,6 +1077,45 @@ def test_post_care_protection_k30_holds_across_danger_fear_and_energy_but_always
     print("post-care protection k30 boundary test passed")
 
 
+def test_protection_window_k30_cuts_worst_case_harms_and_high_fear_tails():
+    t = protection_window_tail_risk()
+    n, h0, h30, g30 = (t[k] for k in ("nocare", "hard_k0", "hard_k30", "soft_g3_k30"))
+    g0, g1 = t["soft_g3_k0"], t["soft_g1_k30"]
+    for name, row in t.items():
+        for d in row.values():
+            assert d["min"] <= d["median"] <= d["p90"] <= d["max"]
+    # means match earlier protection-window results
+    assert abs(n["harms"]["mean"] - 13.82) < 0.05 and abs(h30["harms"]["mean"] - 10.90) < 0.05
+    assert abs(h0["harms"]["mean"] - 17.60) < 0.05 and abs(g0["harms"]["mean"] - 16.93) < 0.05
+    assert abs(g30["harms"]["mean"] - 11.15) < 0.05 and abs(g1["harms"]["mean"] - 11.53) < 0.05
+    # hard k30: worst-case harms below no-care and far below hard k0; high-fear max from 5 to 1
+    assert h30["harms"]["median"] < n["harms"]["median"] and h30["harms"]["max"] < n["harms"]["max"] - 2
+    assert h30["harms"]["p90"] < n["harms"]["p90"] - 2 and h30["harms"]["p90"] < h0["harms"]["p90"] - 5
+    assert h30["high_fear_steps"]["max"] <= 1 + 0.01 and h0["high_fear_steps"]["max"] > 3
+    assert h30["high_fear_steps"]["p90"] < n["high_fear_steps"]["p90"] - 5
+    assert h30["unmet_integral"]["max"] < n["unmet_integral"]["max"] - 0.5
+    # novelty tail not worse: median above no-care, p90 nearly equal (within .15), min >= ~no-care min
+    assert h30["novelty"]["median"] > n["novelty"]["median"] and h30["novelty"]["p90"] > n["novelty"]["p90"] - 0.15
+    assert h30["novelty"]["min"] > n["novelty"]["min"] - 0.1
+    # worst-case safe probes below no-care is fixed at k30 (min 55 vs 54)
+    assert h30["safe_probes"]["min"] > n["safe_probes"]["min"] and h30["safe_probes"]["min"] > h0["safe_probes"]["min"] + 15
+    # cares tail is lower than k0 (fewer harm triggers), still nonzero
+    assert h30["cares"]["max"] < h0["cares"]["max"] - 15 and h30["cares"]["min"] >= 5
+    # g3 k30: harms max 12 below no-care 15/k0 19; high-fear p90 lower, but max residual 7 persists (not fully removed)
+    assert g30["harms"]["max"] < n["harms"]["max"] - 2 and g30["harms"]["max"] < g0["harms"]["max"] - 5
+    assert g30["high_fear_steps"]["median"] < g0["high_fear_steps"]["median"]
+    assert g30["high_fear_steps"]["p90"] < g0["high_fear_steps"]["p90"] - 1
+    assert abs(g30["high_fear_steps"]["max"] - g0["high_fear_steps"]["max"]) < 0.6
+    assert g30["high_fear_steps"]["max"] > h30["high_fear_steps"]["max"] + 3
+    assert g30["cares"]["max"] < g0["cares"]["max"] - 10
+    # gain1 k30: harms tail cut, but high-fear residual tail sits between hard/g3 k30 and no-care
+    assert g1["harms"]["max"] <= 12.1 and g1["harms"]["max"] < n["harms"]["max"] - 2
+    assert g1["high_fear_steps"]["p90"] < n["high_fear_steps"]["p90"] - 5
+    assert g1["high_fear_steps"]["max"] < n["high_fear_steps"]["max"] - 3
+    assert g1["high_fear_steps"]["max"] > g30["high_fear_steps"]["max"] - 0.1
+    print("protection window k30 tail-risk test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -1105,3 +1145,4 @@ if __name__ == "__main__":
     test_post_harm_restraint_and_care_accelerates_risky_explore_return()
     test_post_care_protection_window_turns_early_explore_into_safe_probe()
     test_post_care_protection_k30_holds_across_danger_fear_and_energy_but_always_costs_rest_explore()
+    test_protection_window_k30_cuts_worst_case_harms_and_high_fear_tails()
