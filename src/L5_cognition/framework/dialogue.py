@@ -1103,27 +1103,9 @@ class DialogueMemory:
             # A loaded index is authoritative; never fall back to scanning the
             # (multi-GB) archive tail when no allowed entry matched.
             return ""
-        path = Path(self.archive_path)
-        if not path.exists():
-            return ""
-        try:
-            lines = path.read_text(encoding="utf-8",
-                                   errors="replace").splitlines()[-max_lines:]
-        except OSError:
-            return ""
-        best, score = "", 0
-        for line in reversed(lines):
-            try:
-                row = json.loads(line)
-            except ValueError:
-                continue
-            text = str(row.get("text", ""))
-            if not _allowed(text):
-                continue
-            overlap = len(want & set(tokens(text)))
-            if overlap > score:
-                best, score = text, overlap
-        return best
+        # Maintenance 2026-12-21: never scan the multi-GB archive file as a
+        # fallback; without a bounded loaded index archive recall is skipped.
+        return ""
 
     def associate(self, current: str) -> str:
         """Learn heard->said pairs and return a response seen after a
@@ -1151,6 +1133,10 @@ class DialogueMemory:
 
     def associate_archived(self, current: str, max_lines: int = 400) -> str:
         """Same as associate(), but over evicted heard->said pairs."""
+        # Maintenance 2026-12-21 (py-spy finding): this function used to
+        # Path.read_text() the entire 5.3GB archive on every spontaneous
+        # candidate, pushing P2 private memory to ~16GB in an 8s sawtooth.
+        # Now read only a bounded tail (256KB) and skip degenerate rows.
         if not self.archive_path:
             return ""
         want = set(tokens(current)) - STOP_TOKENS
@@ -1158,15 +1144,34 @@ class DialogueMemory:
         if not path.exists() or not want:
             return ""
         try:
-            rows = []
-            for line in path.read_text(
-                    encoding="utf-8", errors="replace").splitlines()[-max_lines:]:
-                try:
-                    rows.append(json.loads(line))
-                except ValueError:
-                    continue
+            size = path.stat().st_size
+            max_bytes = 262144
+            with path.open("rb") as fh:
+                if size > max_bytes:
+                    fh.seek(size - max_bytes)
+                raw = fh.read(max_bytes)
+            lines = raw.decode("utf-8", errors="replace").splitlines()
+            if size > max_bytes and lines:
+                lines = lines[1:]  # discard partial first line
         except OSError:
             return ""
+        try:
+            from ..short_loop_research import is_short_fragment_loop
+            from ..goal_guard_research import goal_text_reasons
+        except Exception:
+            is_short_fragment_loop = lambda t: False  # noqa: E731
+            goal_text_reasons = lambda t: {"degenerate": False}  # noqa: E731
+        rows = []
+        for line in lines[-max_lines:]:
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            t = str(row.get("text", "")).strip()
+            if (not t or is_short_fragment_loop(t)
+                    or goal_text_reasons(t).get("degenerate")):
+                continue
+            rows.append(row)
         best, score = "", 0
         for i, row in enumerate(rows):
             if row.get("role") != "heard":
@@ -1449,6 +1454,22 @@ class DialogueMemory:
             return
         path = Path(self.archive_path)
         if not path.exists():
+            return
+        # Maintenance 2026-12-21: refuse a full read/rebuild of a huge archive
+        # (5.3GB archive -> GB-scale strings/memory). Keep a small non-empty
+        # marker so DialogueMemory.load does not retry reindexing every boot.
+        try:
+            if path.stat().st_size > 64 * 1024 * 1024:
+                self.archive_index = {"__archive_index_too_large_rebuild_skipped__": []}
+                if self.archive_index_path:
+                    try:
+                        Path(self.archive_index_path).write_text(
+                            json.dumps(self.archive_index, ensure_ascii=False),
+                            encoding="utf-8")
+                    except OSError:
+                        pass
+                return
+        except OSError:
             return
         index = {}
         try:

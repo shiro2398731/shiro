@@ -653,6 +653,10 @@ def main() -> int:
     def _publish_self_narrative(text: str) -> None:
         if not text:
             return
+        if time.monotonic() - float(last_real_input["t"]) > 120.0:
+            print("[P2] project narrative suppressed: quiet mode (no real input >120s)",
+                  flush=True)
+            return
         bus.publish("l5.expression", TextSignalEvent(
             vector=[0.0] * 128,
             tags={"origin": "self_narrative",
@@ -898,6 +902,16 @@ def main() -> int:
         if not candidate:
             print("[P2] candidate suppressed: only preset/self-narrative text",
                   flush=True)
+            return
+        # Maintenance 2026-12-21: total quiet mode when nobody actually spoke.
+        # Internal thinking/memory can continue, but no output (any origin) is
+        # emitted after 120s without a real user message; this stops all
+        # remaining old-token fragments (e.g. 你感今天/长超长聊) regardless of
+        # their surface shape/threshold. Real input opens a 120s reply window.
+        quiet_since = time.monotonic() - float(last_real_input["t"])
+        if quiet_since > 120.0:
+            print(f"[P2] output suppressed: quiet mode (no real input for "
+                  f"{quiet_since:.0f}s) origin={origin} head={candidate[:40]!r}", flush=True)
             return
         if str(origin) == "reply":
             since_input = time.monotonic() - float(last_real_input["t"])

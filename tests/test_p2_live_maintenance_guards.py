@@ -57,7 +57,36 @@ def test_live_spoke_blocks_short_fragment_and_accepts_normal():
     print("live spoke short-loop gate test passed")
 
 
+def test_live_no_archive_full_read_association_or_empty_index_fallback():
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    archive = tmp / "a.jsonl"
+    archive.write_text(
+        '{"role":"heard","text":"喝水"}\n{"role":"said","text":"好的"}\n',
+        encoding="utf-8")
+    mem = DialogueMemory(archive_path=str(archive))
+    # maintenance: bounded tail read still allows clean small-archive pairs
+    assert mem.associate_archived("喝水呀") == "好的"
+    # degenerate fragment pairs are filtered out
+    bad = tmp / "bad.jsonl"
+    bad.write_text('{"role":"heard","text":"你感 / 小灯在吗 / 你感"}\n{"role":"said","text":"长超长超"}\n', encoding="utf-8")
+    mem_bad = DialogueMemory(archive_path=str(bad))
+    assert mem_bad.associate_archived("你感") == ""
+    # empty index must not trigger a tail scan/read of archive
+    assert mem.recall_archived("妈妈在吗") == ""
+    # large archive must not be fully read/rebuilt; marker written instead
+    big = tmp / "big.jsonl"
+    with big.open("wb") as f:
+        f.truncate(64 * 1024 * 1024 + 1)
+    idx = tmp / "big_index.json"
+    mem2 = DialogueMemory(archive_path=str(big), archive_index_path=str(idx))
+    mem2.rebuild_archive_index()
+    data = json.loads(idx.read_text(encoding="utf-8"))
+    assert list(data.keys()) == ["__archive_index_too_large_rebuild_skipped__"]
+    print("live no-archive-full-read test passed")
+
+
 if __name__ == "__main__":
     test_live_index_caps_rows_and_batches_writes()
     test_live_recall_does_not_fall_back_to_archive_tail()
     test_live_spoke_blocks_short_fragment_and_accepts_normal()
+    test_live_no_archive_full_read_association_or_empty_index_fallback()
