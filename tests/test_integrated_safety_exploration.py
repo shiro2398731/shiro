@@ -9,7 +9,7 @@ sys.path.insert(0, str(ROOT))
 from src.L5_cognition.integrated_safety_exploration_research import (  # noqa: E402
     adaptive_caution_comparison, caution_decay_sweep, caution_recovery_comparison,
     danger_switch_comparison, growing_caution_comparison, simulate_safety_exploration,
-    summarize_safety_exploration,
+    safe_value_comparison, summarize_safety_exploration,
 )
 
 
@@ -282,6 +282,41 @@ def test_growing_decay_approaches_fixed_low_danger_and_respects_protection_trade
     print("growing caution decay comparison test passed")
 
 
+def test_safe_exploration_value_boundary_caution_novelty_depends_on_alternatives():
+    c = safe_value_comparison()
+    for sn, row in c.items():
+        for name, d in row.items():
+            assert d["total_crashes"] == 0, (sn, name)
+        f, a, r = row["integrated"], row["adaptive_gate"], row["adaptive_recover"]
+        # safety/unmet advantage is large at every safe-alternative value
+        assert a["mean_high_fear_steps"] < 1 and r["mean_high_fear_steps"] < 1
+        assert a["mean_high_fear_steps"] < f["mean_high_fear_steps"] / 10
+        assert a["mean_harms"] < f["mean_harms"] and r["mean_harms"] < f["mean_harms"]
+        assert a["mean_unmet_integral"] < f["mean_unmet_integral"] / 10
+        # chooser behavior (risky/safe counts/caution) does not depend on reward value
+        assert abs(a["mean_risky_explores"] - c[0.12]["adaptive_gate"]["mean_risky_explores"]) < 1e-9
+        assert abs(a["mean_safe_explores"] - c[0.12]["adaptive_gate"]["mean_safe_explores"]) < 1e-9
+    low, mid, high = c[0.02], c[0.12], c[0.30]
+    # low value of safe alternative: caution loses a lot of novelty
+    assert low["adaptive_gate"]["mean_novelty_total"] < low["integrated"]["mean_novelty_total"] - 3
+    assert low["adaptive_recover"]["mean_novelty_total"] < low["integrated"]["mean_novelty_total"] - 2
+    # typical value .12: novelty roughly neutral for no-decay, slightly positive for recover
+    assert abs(mid["adaptive_gate"]["mean_novelty_total"] - mid["integrated"]["mean_novelty_total"]) < 0.1
+    assert mid["adaptive_recover"]["mean_novelty_total"] > mid["integrated"]["mean_novelty_total"]
+    # high value .30: cautious safe exploration yields substantially MORE novelty
+    assert high["adaptive_gate"]["mean_novelty_total"] > high["integrated"]["mean_novelty_total"] + 5
+    assert high["adaptive_recover"]["mean_novelty_total"] > high["integrated"]["mean_novelty_total"] + 3
+    # relative novelty benefit of adaptive caution increases monotonically with safe value
+    deltas = [c[sn]["adaptive_gate"]["mean_novelty_total"] - c[sn]["integrated"]["mean_novelty_total"]
+              for sn in (0.02, 0.12, 0.30)]
+    assert all(b > a for a, b in zip(deltas, deltas[1:])), deltas
+    # reproducibility
+    a = simulate_safety_exploration("adaptive_gate", seed=7, steps=150, p_harm=0.45, safe_novelty=0.02)
+    b = simulate_safety_exploration("adaptive_gate", seed=7, steps=150, p_harm=0.45, safe_novelty=0.02)
+    assert a == b
+    print("safe-alternative value boundary test passed")
+
+
 if __name__ == "__main__":
     test_moderate_danger_integrated_triple_gate_dominates_single_gates()
     test_dangerous_and_safe_regimes_tradeoffs_hold()
@@ -291,3 +326,4 @@ if __name__ == "__main__":
     test_safe_period_caution_decay_recovers_low_danger_without_losing_protection()
     test_caution_decay_sweep_smooth_tradeoff_and_cliff_no_unique_optimum()
     test_growing_decay_approaches_fixed_low_danger_and_respects_protection_tradeoffs()
+    test_safe_exploration_value_boundary_caution_novelty_depends_on_alternatives()

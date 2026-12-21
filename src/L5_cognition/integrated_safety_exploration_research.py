@@ -49,7 +49,8 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
                                 caution_safe_decay: float = 0.003,
                                 caution_decay_base: float = 0.001,
                                 caution_decay_growth: float = 0.00004,
-                                caution_decay_max: float = 0.006) -> SafetyExplState:
+                                caution_decay_max: float = 0.006,
+                                safe_novelty: float = 0.12) -> SafetyExplState:
     rng = random.Random(int(seed))
     s = SafetyExplState(energy=rng.uniform(0.35, 0.85), curiosity=rng.uniform(0.4, 0.95),
                         fear=rng.uniform(0.05, 0.4))
@@ -95,7 +96,7 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
             s.curiosity = max(0.0, s.curiosity - 0.09)
             s.fear = max(0.0, s.fear - 0.01)
             s.safe_explores += 1
-            s.novelty_total += 0.12
+            s.novelty_total += safe_novelty
             if policy == "adaptive_gate_recover":
                 caution = max(0.0, caution - caution_safe_decay)
             elif policy == "adaptive_gate_recover_growing":
@@ -261,5 +262,21 @@ def growing_caution_comparison(seeds=range(40)) -> dict:
             "growing_B": summarize_safety_exploration(
                 "adaptive_gate_recover_growing", seeds=seeds, caution_decay_base=0.0005,
                 caution_decay_growth=0.00005, caution_decay_max=0.008, **kw),
+        }
+    return out
+
+
+def safe_value_comparison(seeds=range(40), safe_novelties=(0.02, 0.12, 0.30)) -> dict:
+    """Value of safe exploration boundary at p_harm=.45 for fixed/adaptive/recover policies."""
+    out = {}
+    for sn in safe_novelties:
+        out[float(sn)] = {
+            "integrated": summarize_safety_exploration(
+                "integrated", seeds=seeds, p_harm=0.45, safe_novelty=float(sn)),
+            "adaptive_gate": summarize_safety_exploration(
+                "adaptive_gate", seeds=seeds, p_harm=0.45, safe_novelty=float(sn)),
+            "adaptive_recover": summarize_safety_exploration(
+                "adaptive_gate_recover", seeds=seeds, p_harm=0.45, safe_novelty=float(sn),
+                caution_safe_decay=0.003),
         }
     return out
