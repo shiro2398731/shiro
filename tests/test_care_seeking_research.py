@@ -8,6 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.care_seeking_research import (  # noqa: E402
     simulate_care_seeking, summarize_care_seeking, trust_epsilon_sweep,
+    trust_memory_comparison, trust_window_sweep,
 )
 
 
@@ -76,7 +77,35 @@ def test_trust_epsilon_sweep_tradeoff_no_full_recovery():
     print("trust epsilon tradeoff/no full recovery test passed")
 
 
+def test_trust_window_k4_balance_and_window_size_tradeoff():
+    ks = (2, 3, 4, 6, 8, 12, 20)
+    sw = trust_window_sweep(ks)
+    for k in ks:
+        for case, d in sw[k].items():
+            assert d["total_crashes"] == 0, (k, case)
+    # reliable: K2 is noisy/over-self-soothing; larger windows approach all-history
+    assert sw[2]["reliable"]["mean_self_soothes"] > sw[4]["reliable"]["mean_self_soothes"] * 1.5
+    assert sw[2]["reliable"]["mean_fear"] > sw[4]["reliable"]["mean_fear"]
+    assert sw[4]["reliable"]["mean_fear"] > sw[8]["reliable"]["mean_fear"]
+    # down: K4 adapts nearly cleanly; longer windows lag progressively
+    assert sw[4]["down_85_to_15"]["mean_high_fear_steps"] < 0.1
+    assert sw[4]["down_85_to_15"]["mean_unmet_integral"] < 0.05
+    assert sw[4]["down_85_to_15"]["mean_high_fear_steps"] < sw[12]["down_85_to_15"]["mean_high_fear_steps"] < sw[20]["down_85_to_15"]["mean_high_fear_steps"]
+    # up: smaller window discovers renewed care more; still worse than always_seek
+    always_seek_up = summarize_care_seeking("always_seek", p_care=0.15, switch_to=0.85)
+    assert sw[2]["up_15_to_85"]["mean_fear"] < sw[4]["up_15_to_85"]["mean_fear"] < sw[8]["up_15_to_85"]["mean_fear"]
+    assert sw[2]["up_15_to_85"]["mean_care_successes"] > sw[4]["up_15_to_85"]["mean_care_successes"] > sw[8]["up_15_to_85"]["mean_care_successes"]
+    for k in ks:
+        assert sw[k]["up_15_to_85"]["mean_fear"] > always_seek_up["mean_fear"] + 0.01
+    # K4 vs all-history tradeoff summary
+    cmp = trust_memory_comparison()["down_85_to_15"]
+    assert sw[4]["down_85_to_15"]["mean_high_fear_steps"] < cmp["trust_all_history"]["mean_high_fear_steps"]
+    assert sw[4]["down_85_to_15"]["mean_unmet_integral"] < cmp["trust_all_history"]["mean_unmet_integral"]
+    print("trust window K4 balance/window-size tradeoff test passed")
+
+
 if __name__ == "__main__":
     test_reliable_and_unreliable_caregiver()
     test_caregiver_switch_down_adaptation_and_switch_up_lockin()
     test_trust_epsilon_sweep_tradeoff_no_full_recovery()
+    test_trust_window_k4_balance_and_window_size_tradeoff()
