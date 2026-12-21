@@ -306,3 +306,30 @@ def severe_graded_comparison(seeds=range(40)) -> dict:
         out[label] = {name: summarize_grounded_loop(seeds=seeds, p_harm=0.45, **base, **kw)
                       for name, kw in configs.items()}
     return out
+
+
+def severe_graded_danger_sweep(seeds=range(40), p_harms=(0.20, 0.45, 0.70)) -> dict:
+    """No-care / graded .8 / severe .6/.8 across danger levels at default and F=.70 starts."""
+    return {
+        str(float(ph)): {
+            "default": {
+                name: summarize_grounded_loop(seeds=seeds, p_harm=float(ph), **kw)
+                for name, kw in {
+                    "nocare": {},
+                    "graded_08": {"initial_care_available": 0.80, "care_mode": "graded_probability"},
+                    "severe_06": {"initial_care_available": 0.60, "care_mode": "severe_graded"},
+                    "severe_08": {"initial_care_available": 0.80, "care_mode": "severe_graded"},
+                }.items()
+            },
+            "initial_fear_070": {
+                name: summarize_grounded_loop(seeds=seeds, p_harm=float(ph), initial_fear=0.70, **kw)
+                for name, kw in {
+                    "nocare": {},
+                    "graded_08": {"initial_care_available": 0.80, "care_mode": "graded_probability"},
+                    "severe_06": {"initial_care_available": 0.60, "care_mode": "severe_graded"},
+                    "severe_08": {"initial_care_available": 0.80, "care_mode": "severe_graded"},
+                }.items()
+            },
+        }
+        for ph in p_harms
+    }
