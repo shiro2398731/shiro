@@ -1,0 +1,44 @@
+"""Tests for Stage II evidence-ledger consistency and error detection."""
+from __future__ import annotations
+
+import json
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from tools.stage_ii_evidence_ledger_check import check_ledger  # noqa: E402
+
+
+def test_ledger_entries_paths_statuses_and_live_scope_consistent():
+    ledger = json.loads((ROOT / "docs/stage_ii_evidence_ledger.json").read_text(encoding="utf-8"))
+    out = check_ledger(ledger)
+    assert out["ok"] is True, out["errors"]
+    assert out["entries"] >= 9
+    assert out["status_counts"]["fresh100_replicated"] >= 3
+    assert out["status_counts"]["mixed_or_limited"] >= 1
+    assert out["status_counts"]["engineering_verified"] == 2
+    assert out["live_integrated_modules"] == ["goal_guard_research", "short_loop_research"]
+    print("evidence ledger consistency test passed")
+
+
+def test_ledger_detects_bad_status_missing_doc_and_false_live_claim():
+    ledger = json.loads((ROOT / "docs/stage_ii_evidence_ledger.json").read_text(encoding="utf-8"))
+    bad = json.loads(json.dumps(ledger))
+    bad["entries"][0]["status"] = "totally_proven"
+    bad["entries"][0]["docs"].append("docs/does_not_exist_round141.md")
+    for e in bad["entries"]:
+        if e["id"] == "care_seeking_trust_memory":
+            e["scope"] = "live_integrated"
+    out = check_ledger(bad)
+    assert out["ok"] is False
+    errs = out["errors"]
+    assert any(x.get("error") == "unknown_status" for x in errs)
+    assert any(x.get("error") == "missing_or_bad_doc" for x in errs)
+    assert any(x.get("id") == "care_seeking_trust_memory" and x.get("error") == "scope_registry_mismatch" for x in errs)
+    print("evidence ledger error-detection test passed")
+
+
+if __name__ == "__main__":
+    test_ledger_entries_paths_statuses_and_live_scope_consistent()
+    test_ledger_detects_bad_status_missing_doc_and_false_live_claim()

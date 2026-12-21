@@ -1,0 +1,94 @@
+{
+  "updated": "2026-12-21",
+  "note": "Stage II evidence ledger. All isolated_toy entries are synthetic sandbox results, NOT evidence of her real drives/emotions/behaviour. fresh100_replicated means the direction replicated on fresh seeds 1000-1099 in the cited toy; mixed_or_limited/negative_result must not be presented as solutions.",
+  "status_legend": {
+    "fresh100_replicated": "Direction replicated in a fresh-100-seed (1000-1099) run of the same toy; still synthetic only.",
+    "40seed_only": "Only 40-seed draft evidence; not yet fresh-100 replicated.",
+    "mixed_or_limited": "Some gains but real trade-offs/limits; not a solution.",
+    "negative_result": "Degenerates/fails or too jumpy; not recommended.",
+    "engineering_verified": "Live-code/guard repair verified by curated tests/audits; not a drive mechanism."
+  },
+  "entries": [
+    {
+      "id": "exploration_fatigue_dual_gate",
+      "module": "src/L5_cognition/exploration_fatigue_research.py",
+      "scope": "isolated_toy",
+      "status": "fresh100_replicated",
+      "tests": ["tests/test_exploration_fatigue_research.py", "tests/test_holdout_validation.py", "tests/test_large_validation.py"],
+      "docs": ["docs/2026-12-21_holdout_validation.md", "docs/2026-12-21_large_fresh_seed_validation.md"],
+      "summary": "Energy/fatigue + curiosity-satiety dual gate reduces low-energy steps and crashes vs single gates; direction replicated on fresh seeds and 100 fresh seeds. Toy only."
+    },
+    {
+      "id": "need_priority_urgency",
+      "module": "src/L5_cognition/need_priority_research.py",
+      "scope": "isolated_toy",
+      "status": "fresh100_replicated",
+      "tests": ["tests/test_need_priority_research.py", "tests/test_holdout_validation.py", "tests/test_large_validation.py"],
+      "docs": ["docs/2026-12-21_holdout_validation.md", "docs/2026-12-21_large_fresh_seed_validation.md"],
+      "summary": "Urgency-weighted need arbitration lowers tension/unmet vs fixed priority with small low-energy cost; direction replicated. Cheap+rest ablation combination was seed-sensitive/non-additive; toy only."
+    },
+    {
+      "id": "relief_staleness_window",
+      "module": "src/L5_cognition/relief_efficiency_research.py",
+      "scope": "isolated_toy",
+      "status": "fresh100_replicated",
+      "tests": ["tests/test_relief_efficiency_research.py", "tests/test_holdout_validation.py", "tests/test_large_validation.py", "tests/test_random_switch_validation.py"],
+      "docs": ["docs/2026-12-21_relief_staleness_bonus.md", "docs/2026-12-21_random_switch_long_horizon.md", "docs/2026-12-21_large_fresh_seed_validation.md"],
+      "summary": "Sliding efficiency window + staleness bonus relearns after both environment reversals and reduces wrong-choice share in random switching, with more relief attempts/higher tension trade-offs. Still ~33% wrong choices in random switching; toy only."
+    },
+    {
+      "id": "integrated_adaptive_caution",
+      "module": "src/L5_cognition/integrated_safety_exploration_research.py",
+      "scope": "isolated_toy",
+      "status": "fresh100_replicated",
+      "tests": ["tests/test_integrated_safety_exploration.py", "tests/test_integrated_validation.py", "tests/test_caution_validation.py", "tests/test_caution_recovery_validation.py", "tests/test_growing_validation.py"],
+      "docs": ["docs/2026-12-21_adaptive_caution_gate.md", "docs/2026-12-21_adaptive_caution_100seed_validation.md", "docs/2026-12-21_caution_decay_sweep.md", "docs/2026-12-21_caution_recovery_100seed_validation.md", "docs/2026-12-21_growing_caution_100seed_validation.md"],
+      "summary": "Harm-driven adaptive caution after harm strongly reduces high-fear/harm/unmet across low/mid/high danger at small low-danger novelty cost; fresh100 replicated. Caution is sticky under danger drop; safe-period decay recovers openness but decay rate trades protection vs recovery (.01 cliff); growing decay is a protective-leaning compromise, not dominant; toy only."
+    },
+    {
+      "id": "care_seeking_trust_memory",
+      "module": "src/L5_cognition/care_seeking_research.py",
+      "scope": "isolated_toy",
+      "status": "mixed_or_limited",
+      "tests": ["tests/test_care_seeking_research.py", "tests/test_care_validation.py"],
+      "docs": ["docs/2026-12-21_care_seeking_research.md", "docs/2026-12-21_trust_epsilon_tradeoff.md", "docs/2026-12-21_trust_window_memory.md", "docs/2026-12-21_care_100seed_validation.md", "docs/2026-12-21_trust_dual_memory.md", "docs/2026-12-21_trust_dual_100seed_validation.md"],
+      "summary": "Trust learning handles reliable/unreliable care; short recent windows adapt down/up better than all-history but K2 is noisier in steady reliable care. Fixed epsilon alone insufficient; dual-memory K4+threshold2 is near window4 with small trade-offs. No single policy solves stability vs relearning; toy only."
+    },
+    {
+      "id": "secure_base_care_exploration_effect",
+      "module": "src/L5_cognition/secure_base_exploration_research.py",
+      "scope": "isolated_toy",
+      "status": "fresh100_replicated",
+      "tests": ["tests/test_secure_base_exploration_research.py", "tests/test_secure_base_validation.py", "tests/test_threat_frequency_validation.py", "tests/test_window_size_validation.py"],
+      "docs": ["docs/2026-12-21_secure_base_exploration.md", "docs/2026-12-21_secure_base_100seed_validation.md", "docs/2026-12-21_threat_frequency_100seed_validation.md", "docs/2026-12-21_secure_base_window_100seed_validation.md"],
+      "summary": "With reliable caregiver, seeking care frees energy/fear and increases exploration/novelty (secure-base effect) in a hand-built toy; fresh100 replicated at mid/high threat. Low threat shows floor effect; high-threat + reliable care adaptive trust pays noise/self-soothing cost vs always-seek oracle; upward switch keeps small residual cost. Toy only."
+    },
+    {
+      "id": "secure_base_trust_policy_variants",
+      "module": "src/L5_cognition/secure_base_exploration_research.py",
+      "scope": "isolated_toy",
+      "status": "mixed_or_limited",
+      "tests": ["tests/test_secure_base_exploration_research.py", "tests/test_secure_base_validation.py", "tests/test_window_size_validation.py"],
+      "docs": ["docs/2026-12-21_secure_base_dual_comparison.md", "docs/2026-12-21_secure_base_dual_100seed_validation.md", "docs/2026-12-21_secure_base_window_size_sweep.md", "docs/2026-12-21_secure_base_window_100seed_validation.md", "docs/2026-12-21_discounted_beta_trust.md"],
+      "summary": "In secure-base integration: dual_t2 nearly equals window4; dual_window 2-sample override is too jumpy; discounted-Beta mixed; larger windows help steady reliable care (K12 best high-threat steady) but small K2 best down-shift; K4 best up-safety/mixed. 40-seed winners (K4 down/K2 up) were not robust; no single K/decay solves both; toy only."
+    },
+    {
+      "id": "short_loop_and_autonomy_guards_live",
+      "module": "src/L5_cognition/short_loop_research.py",
+      "scope": "live_integrated",
+      "status": "engineering_verified",
+      "tests": ["tests/test_short_loop_research.py", "tests/test_p2_live_maintenance_guards.py"],
+      "docs": ["docs/2026-12-21_stage_ii_candidate_registry.md", "docs/2026-12-21_postrepair_invariants.md"],
+      "summary": "Live P2 maintenance: should_hold_reply wired into submit/spoke; internal/cross-turn loop filters; combined with quiet-mode/stale/autonomy gate repairs. Verified by curated tests and post-repair audit; not a drive mechanism."
+    },
+    {
+      "id": "goal_guard_and_relocation_live",
+      "module": "src/L5_cognition/goal_guard_research.py",
+      "scope": "live_integrated",
+      "status": "engineering_verified",
+      "tests": ["tests/test_goal_guard_research.py", "tests/test_p2_live_maintenance_guards.py"],
+      "docs": ["docs/2026-12-21_stage_ii_candidate_registry.md", "docs/2026-12-21_postrepair_invariants.md"],
+      "summary": "Live goal_text_reasons archive filters and autonomous_output_allowed gate (4-char/4-distinct/non-degenerate/no-digit); memory-only goal fallback disabled & recall goal start removed. Verified by tests/audit; not evidence of intrinsic drives; real-user input window still untested."
+    }
+  ]
+}
