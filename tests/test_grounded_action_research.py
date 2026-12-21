@@ -12,7 +12,8 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     grounded_intervention_comparison, grounded_loop_danger_sweep,
     severe_graded_comparison, severe_graded_danger_sweep, severe_threshold_sweep,
     severe_soft_comparison, simulate_grounded_loop, state_to_action,
-    severe_care_energy_sweep, severe_soft_danger_sweep, summarize_grounded_loop, trace_actions,
+    severe_care_energy_sweep, severe_care_tension_gate_comparison, severe_soft_danger_sweep,
+    summarize_grounded_loop, trace_actions,
 )
 
 
@@ -495,7 +496,7 @@ def test_graded_care_relief_grows_with_initial_fear_while_cost_is_roughly_flat()
 def test_severe_graded_care_keeps_most_relief_at_much_lower_cost_but_default_pays_for_nothing():
     c = severe_graded_comparison()
     for row in c.values():
-        for d in row.values():
+        for name, d in row.items():
             assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
     # default (no initial distress): severe mode still costs, but much less than full graded mode and no relief gain
     dflt = c["default"]
@@ -776,6 +777,51 @@ def test_severe_and_soft_care_under_initial_fatigue_do_not_crowd_out_rest_or_cra
     print("severe/soft care fatigue boundary test passed")
 
 
+def test_severe_tension_gate_does_not_hijack_soothe_and_helps_with_fear():
+    c = severe_care_tension_gate_comparison()
+    for row in c.values():
+        for name, d in row.items():
+            assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+            if name != "nocare":
+                assert d["mean_final_tension"] < 0.05  # care/soothe modes resolve tension
+            else:
+                assert d["mean_final_tension"] > 0.2
+    for row in c.values():
+        n, hg, hf, sg, sf = (row[k] for k in ("nocare", "hard_gate", "hard_fear_only",
+                                              "soft_g3_gate", "soft_g3_fear_only"))
+        # high tension with any fear: both care variants keep tension low and reduce high-fear vs no-care
+        assert hg["mean_high_fear_steps"] < n["mean_high_fear_steps"] + 0.15
+        assert sg["mean_high_fear_steps"] < n["mean_high_fear_steps"] + 0.15
+    # pure high tension (F=.10): gate vs fear-only is near-equivalent; it does not over-seek care
+    row = c["0.1"]
+    hg, hf, sg, sf = (row[k] for k in ("hard_gate", "hard_fear_only", "soft_g3_gate", "soft_g3_fear_only"))
+    assert hg["mean_high_fear_steps"] < 0.2 and hf["mean_high_fear_steps"] < 0.2
+    assert abs(hg["mean_high_fear_steps"] - hf["mean_high_fear_steps"]) < 0.15
+    assert abs(hg["mean_cares"] - hf["mean_cares"]) < 1.0 and abs(hg["mean_harms"] - hf["mean_harms"]) < 0.1
+    assert abs(sg["mean_high_fear_steps"] - sf["mean_high_fear_steps"]) < 0.15
+    assert abs(sg["mean_cares"] - sf["mean_cares"]) < 1.0 and abs(sg["mean_harms"] - sf["mean_harms"]) < 0.1
+    first = simulate_grounded_loop(seed=0, steps=12, initial_tension=0.90, initial_fear=0.10,
+                                   initial_care_available=0.80, care_mode="severe_graded")
+    assert first["actions"][0] == "seek_care" and first["actions"][1] == "soothe", first["actions"]
+    # moderate fear + high tension (F=.40): tension gate clearly helps relief at almost same cost
+    row = c["0.4"]
+    hg, hf, sg, sf = (row[k] for k in ("hard_gate", "hard_fear_only", "soft_g3_gate", "soft_g3_fear_only"))
+    assert hg["mean_high_fear_steps"] < hf["mean_high_fear_steps"] - 0.5
+    assert hg["mean_unmet"] < hf["mean_unmet"] - 0.03
+    assert abs(hg["mean_cares"] - hf["mean_cares"]) < 1.0 and abs(hg["mean_harms"] - hf["mean_harms"]) < 0.2
+    assert sg["mean_high_fear_steps"] < sf["mean_high_fear_steps"] - 0.5
+    assert sg["mean_unmet"] < sf["mean_unmet"] - 0.03
+    assert abs(sg["mean_cares"] - sf["mean_cares"]) < 1.0 and abs(sg["mean_harms"] - sf["mean_harms"]) < 0.2
+    # high fear + high tension (F=.70): hard gate equals fear-only (fear already triggers), soft gate helps
+    row = c["0.7"]
+    hg, hf, sg, sf = (row[k] for k in ("hard_gate", "hard_fear_only", "soft_g3_gate", "soft_g3_fear_only"))
+    assert hg == hf
+    assert sg["mean_high_fear_steps"] < sf["mean_high_fear_steps"] - 0.5
+    assert sg["mean_unmet"] < sf["mean_unmet"] - 0.03
+    assert abs(sg["mean_cares"] - sf["mean_cares"]) < 1.5 and abs(sg["mean_harms"] - sf["mean_harms"]) < 0.2
+    print("severe tension gate comparison test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -797,3 +843,4 @@ if __name__ == "__main__":
     test_severe_soft_gain_tradeoff_reduces_default_premium_and_spans_relief_levels()
     test_severe_soft_care_boundary_holds_at_low_and_high_danger()
     test_severe_and_soft_care_under_initial_fatigue_do_not_crowd_out_rest_or_crash()
+    test_severe_tension_gate_does_not_hijack_soothe_and_helps_with_fear()

@@ -411,3 +411,24 @@ def severe_care_energy_sweep(seeds=range(40), energies=(0.15, 0.30, 0.50, 0.80))
                         for name, kw in configs.items()}
         for e in energies
     }
+
+
+def severe_care_tension_gate_comparison(seeds=range(40), tension: float = 0.90,
+                                        fears=(0.10, 0.40, 0.70)) -> dict:
+    """High initial tension with varying fear: does the tension gate hijack soothe or help care?"""
+    configs = {
+        "nocare": {},
+        "hard_gate": {"initial_care_available": 0.80, "care_mode": "severe_graded"},
+        "hard_fear_only": {"initial_care_available": 0.80, "care_mode": "severe_graded",
+                           "severe_tension_threshold": 2.0},
+        "soft_g3_gate": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft",
+                         "severe_soft_gain": 3.0},
+        "soft_g3_fear_only": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft",
+                              "severe_soft_gain": 3.0, "severe_tension_threshold": 2.0},
+    }
+    return {
+        str(float(f)): {name: summarize_grounded_loop(seeds=seeds, initial_tension=float(tension),
+                                                     initial_fear=float(f), **kw)
+                        for name, kw in configs.items()}
+        for f in fears
+    }
