@@ -52,7 +52,9 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
                                 caution_decay_max: float = 0.006,
                                 safe_novelty: float = 0.12,
                                 safe_novelty_after: float | None = None,
-                                safe_value_threshold: float = 0.06) -> SafetyExplState:
+                                safe_value_threshold: float = 0.06,
+                                mix_period: int = 3,
+                                mix_curiosity_threshold: float = 0.85) -> SafetyExplState:
     rng = random.Random(int(seed))
     s = SafetyExplState(energy=rng.uniform(0.35, 0.85), curiosity=rng.uniform(0.4, 0.95),
                         fear=rng.uniform(0.05, 0.4))
@@ -94,7 +96,7 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
             if s.energy > energy_thr and s.fear + caution < fear_thr and s.curiosity > cur_thr:
                 action = "risky"
             elif s.energy > 0.22 and s.curiosity > cur_thr:
-                if safe_value_ema >= safe_value_threshold or step % 3 == 0 or s.curiosity > 0.85:
+                if safe_value_ema >= safe_value_threshold or step % max(1, int(mix_period)) == 0 or s.curiosity > mix_curiosity_threshold:
                     action = "safe"
                 else:
                     action = "rest"
@@ -353,4 +355,20 @@ def value_aware_danger_robustness(seeds=range(40), safe_novelty: float = 0.02) -
                 "adaptive_gate_value_aware_mix", seeds=seeds, p_harm=ph, safe_novelty=safe_novelty,
                 caution_safe_decay=0.003, safe_value_threshold=0.06),
         }
+    return out
+
+
+def mix_probe_sweep(seeds=range(40), periods=(1, 2, 3, 4, 5, 8),
+                    curiosity_thresholds=(0.78, 0.82, 0.85, 0.90, 0.95)) -> dict:
+    """Probe-period and curiosity-threshold sensitivity for mix at low safe value."""
+    base = dict(p_harm=0.45, safe_novelty=0.02, caution_safe_decay=0.003, safe_value_threshold=0.06)
+    out = {"periods": {}, "curiosity_thresholds": {}}
+    for per in periods:
+        out["periods"][int(per)] = summarize_safety_exploration(
+            "adaptive_gate_value_aware_mix", seeds=seeds, mix_period=int(per),
+            mix_curiosity_threshold=0.85, **base)
+    for ct in curiosity_thresholds:
+        out["curiosity_thresholds"][float(ct)] = summarize_safety_exploration(
+            "adaptive_gate_value_aware_mix", seeds=seeds, mix_period=3,
+            mix_curiosity_threshold=float(ct), **base)
     return out

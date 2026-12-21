@@ -8,7 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.integrated_safety_exploration_research import (  # noqa: E402
     adaptive_caution_comparison, caution_decay_sweep, caution_recovery_comparison,
-    danger_switch_comparison, growing_caution_comparison, simulate_safety_exploration,
+    danger_switch_comparison, growing_caution_comparison, mix_probe_sweep, simulate_safety_exploration,
     safe_value_comparison, safe_value_switch_comparison, summarize_safety_exploration,
     value_aware_danger_robustness,
 )
@@ -469,6 +469,45 @@ def test_value_aware_mix_robust_across_low_high_harm_while_full_rest_valueaware_
     print("value-aware mix danger-level robustness test passed")
 
 
+def test_mix_probe_period_tradeoff_and_curiosity_threshold_is_inert_here():
+    sw = mix_probe_sweep()
+    ps = sw["periods"]
+    for per, d in ps.items():
+        assert d["total_crashes"] == 0, per
+    # more infrequent probing -> monotonic novelty gain and harm cost as period grows
+    nov = [ps[p]["mean_novelty_total"] for p in (1, 2, 3, 4, 5, 8)]
+    harms = [ps[p]["mean_harms"] for p in (1, 2, 3, 4, 5, 8)]
+    assert all(b > a for a, b in zip(nov, nov[1:])), nov
+    assert all(b > a for a, b in zip(harms, harms[1:])), harms
+    # period3 is a compromise: modest novelty gain, harms small vs period1, unmet unchanged
+    assert ps[3]["mean_novelty_total"] > ps[1]["mean_novelty_total"] + 0.5
+    assert ps[3]["mean_harms"] > ps[1]["mean_harms"] and ps[3]["mean_harms"] < ps[1]["mean_harms"] + 1
+    assert ps[3]["mean_unmet_integral"] < ps[1]["mean_unmet_integral"] * 1.2
+    # period4 gains more novelty but pays more harms; period8 unmet blows up
+    assert ps[4]["mean_novelty_total"] > ps[3]["mean_novelty_total"]
+    assert ps[4]["mean_harms"] > ps[3]["mean_harms"] + 0.8
+    assert ps[8]["mean_unmet_integral"] > ps[1]["mean_unmet_integral"] * 10
+    assert ps[8]["mean_harms"] > ps[4]["mean_harms"] + 1
+    # curiosity threshold .78-.95 is completely inert in this model/grid (period3 covers those states)
+    cts = sw["curiosity_thresholds"]
+    base = cts[0.85]
+    for ct, d in cts.items():
+        assert d["total_crashes"] == 0
+        for metric in ("mean_novelty_total", "mean_high_fear_steps", "mean_harms",
+                       "mean_unmet_integral", "mean_low_energy_steps", "mean_risky_explores",
+                       "mean_safe_explores", "mean_caution"):
+            assert abs(d[metric] - base[metric]) < 1e-9, (ct, metric)
+    # reproducible
+    a = simulate_safety_exploration("adaptive_gate_value_aware_mix", seed=3, steps=150, p_harm=0.45,
+                                     safe_novelty=0.02, caution_safe_decay=0.003, safe_value_threshold=0.06,
+                                     mix_period=4, mix_curiosity_threshold=0.85)
+    b = simulate_safety_exploration("adaptive_gate_value_aware_mix", seed=3, steps=150, p_harm=0.45,
+                                     safe_novelty=0.02, caution_safe_decay=0.003, safe_value_threshold=0.06,
+                                     mix_period=4, mix_curiosity_threshold=0.85)
+    assert a == b
+    print("mix probe-period/curiosity-threshold sensitivity test passed")
+
+
 if __name__ == "__main__":
     test_moderate_danger_integrated_triple_gate_dominates_single_gates()
     test_dangerous_and_safe_regimes_tradeoffs_hold()
@@ -483,3 +522,4 @@ if __name__ == "__main__":
     test_value_aware_mix_fallback_gets_modest_low_value_novelty_gain_without_unmet_blowup()
     test_safe_value_switch_valueaware_lockin_mix_recovers_both_directions()
     test_value_aware_mix_robust_across_low_high_harm_while_full_rest_valueaware_fails()
+    test_mix_probe_period_tradeoff_and_curiosity_threshold_is_inert_here()
