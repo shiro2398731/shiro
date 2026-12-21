@@ -25,6 +25,7 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     care_reliability_sweep,
     high_gain_reliability_sweep,
     fear_boost_sweep,
+    urgency_escalation_sweep,
     severe_min_energy_comparison, severe_slow_recovery_comparison,
     severe_soft_tail_risk, summarize_grounded_loop, trace_actions,
 )
@@ -1508,6 +1509,65 @@ def test_fear_scaled_gain_boost_above_0_70_is_inert_with_g3_g5_and_care_08_10():
     print("fear-scaled gain boost inert test passed")
 
 
+def test_missed_care_urgency_escalation_cleans_tail_cheaply_at_fear70_and_deep_fatigue():
+    s = urgency_escalation_sweep()
+    for ctx, modes in s.items():
+        for nm, rows in modes.items():
+            assert list(rows) == ["0.0", "0.25", "0.5", "1.0", "2.0"]
+            for d in rows.values():
+                assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+    # F=.70 g3 care.8: escalation .25/.5 clears tail nearly for free
+    f7 = s["f0.70_k30"]["g3_c0.8"]
+    assert abs(f7["0.0"]["mean_high_fear_steps"] - 0.85) < 0.05 and f7["0.0"]["high_fear_max"] == 7.0
+    assert abs(f7["0.25"]["mean_high_fear_steps"] - 0.33) < 0.05 and f7["0.25"]["high_fear_max"] == 2.0
+    assert f7["0.5"]["high_fear_max"] == 1.0 and f7["0.5"]["high_fear_p90"] == 1.0
+    assert 0.05 < f7["0.25"]["mean_cares"] - f7["0.0"]["mean_cares"] < 0.12
+    assert 0.1 < f7["0.5"]["mean_cares"] - f7["0.0"]["mean_cares"] < 0.2
+    assert f7["0.25"]["mean_rests"] - f7["0.0"]["mean_rests"] < 1.0
+    assert f7["0.25"]["mean_harms"] < f7["0.0"]["mean_harms"] and abs(f7["0.25"]["mean_novelty"] - f7["0.0"]["mean_novelty"]) < 0.02
+    # g3 care1.0: esc.25 reaches .15/max1 at cares+.11; g5 care1.0 reaches0/max0 at cares4.17
+    g1 = s["f0.70_k30"]["g3_c1.0"]
+    assert abs(g1["0.25"]["mean_high_fear_steps"] - 0.15) < 0.04 and g1["0.25"]["high_fear_max"] == 1.0
+    assert g1["0.25"]["mean_cares"] < 4.0
+    # Deep fatigue: g3 care1.0 esc2.0 matches hard care1.0 tail (mean2/max2) with much fewer cares/rests
+    e = s["e0.15_f0.70_k30"]["g3_c1.0"]
+    assert abs(e["0.0"]["mean_high_fear_steps"] - 3.0) < 0.05 and e["0.0"]["high_fear_max"] == 5.0
+    assert abs(e["2.0"]["mean_high_fear_steps"] - 2.0) < 0.05 and e["2.0"]["high_fear_max"] == 2.0
+    assert e["2.0"]["high_fear_median"] == 2.0 and e["2.0"]["high_fear_p90"] == 2.0
+    assert abs(e["2.0"]["mean_cares"] - 4.10) < 0.05 and e["2.0"]["mean_cares"] < e["0.0"]["mean_cares"] + 0.2
+    assert e["2.0"]["mean_rests"] > e["0.0"]["mean_rests"] + 4 and e["2.0"]["mean_rests"] < 245
+    assert abs(e["2.0"]["mean_harms"] - 9.40) < 0.05 and abs(e["2.0"]["mean_unmet"] - 0.11) < 0.005
+    assert 1.0 <= e["2.0"]["mean_cares"] < 4.10 + 0.05
+    print("F.70 and deep-fatigue escalation efficiency test passed")
+
+
+def test_urgency_escalation_fear90_only_partial_and_low_fear_small_premium():
+    s = urgency_escalation_sweep()
+    # F=.90: g3 care1.0 esc0->.5->2 reduces mean/p90/max but does not reach hard care1.0 mean2/max2
+    f9 = s["f0.90_k30"]["g3_c1.0"]
+    assert abs(f9["0.0"]["mean_high_fear_steps"] - 3.15) < 0.05 and f9["0.0"]["high_fear_max"] == 8.0
+    assert f9["0.5"]["high_fear_max"] == 4.0 and f9["0.5"]["high_fear_p90"] == 4.0
+    assert abs(f9["2.0"]["mean_high_fear_steps"] - 2.50) < 0.05 and f9["2.0"]["high_fear_max"] == 3.0
+    assert f9["2.0"]["mean_high_fear_steps"] > 2.0 and f9["0.5"]["mean_cares"] > f9["0.0"]["mean_cares"]
+    assert f9["2.0"]["mean_cares"] < 6.15  # still cheaper than static g5+care1.0 6.35/g8+care1.0 6.47
+    # g3 care.8 at F=.90 even esc2 leaves mean>3/max7
+    g8 = s["f0.90_k30"]["g3_c0.8"]
+    assert g8["2.0"]["mean_high_fear_steps"] > 3.0 and g8["2.0"]["high_fear_max"] == 7.0
+    # low fear F=.10: no high-fear to clean, small escalation premium
+    f10 = s["f0.10_k30"]["g3_c0.8"]
+    assert f10["0.25"]["mean_high_fear_steps"] == f10["0.0"]["mean_high_fear_steps"] == 0
+    assert abs(f10["0.25"]["mean_harms"] - f10["0.0"]["mean_harms"]) < 0.02
+    assert 0.05 < f10["0.25"]["mean_cares"] - f10["0.0"]["mean_cares"] < 0.13
+    assert 0.3 < f10["0.25"]["mean_rests"] - f10["0.0"]["mean_rests"] < 1.1
+    assert abs(f10["0.25"]["mean_novelty"] - f10["0.0"]["mean_novelty"]) < 0.02
+    # F=.50: no tail benefit (already low), small care/rest premium
+    f50 = s["f0.50_k30"]["g3_c0.8"]
+    assert f50["0.25"]["mean_high_fear_steps"] == f50["0.0"]["mean_high_fear_steps"]
+    assert f50["0.25"]["high_fear_max"] == f50["0.0"]["high_fear_max"] == 2.0
+    assert 0.1 < f50["0.25"]["mean_cares"] - f50["0.0"]["mean_cares"] < 0.2
+    print("F.90 partial and low-fear escalation premium test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -1548,3 +1608,5 @@ if __name__ == "__main__":
     test_care_reliability_1_cheaply_closes_g3_tail_at_fear70_and_g5_care1_cuts_extreme_tail_to_4()
     test_high_gain_plus_reliability_matches_hard_care1_tail_with_fewer_cares()
     test_fear_scaled_gain_boost_above_0_70_is_inert_with_g3_g5_and_care_08_10()
+    test_missed_care_urgency_escalation_cleans_tail_cheaply_at_fear70_and_deep_fatigue()
+    test_urgency_escalation_fear90_only_partial_and_low_fear_small_premium()

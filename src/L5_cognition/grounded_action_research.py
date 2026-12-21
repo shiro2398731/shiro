@@ -89,7 +89,7 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
                            severe_soft_min_ratio: float = 0.35, rest_energy_gain: float = 0.12,
                            care_min_energy: float = 0.35, post_care_protect_steps: int = 0,
                            post_harm_protect_steps: int = 0, fatigue_guard_energy: float = 0.0,
-                           severe_fear_boost: float = 0.0) -> dict:
+                           severe_fear_boost: float = 0.0, severe_soft_escalation: float = 0.0) -> dict:
     """Closed-loop toy: body scalars -> state_to_action -> body updates (utterance ignored).
 
     Constructed sandbox only: no live P2, no learning, no LLM. The return includes the
@@ -111,6 +111,7 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
     last_action = None
     protect_left = 0
     harm_protect_left = 0
+    care_miss_streak = 0
     for t in range(steps):
         c = min(1.0, c + 0.025)
         tension = min(1.0, tension + 0.006)
@@ -131,12 +132,18 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
             ex_t = (tension - severe_tension_threshold) / max(1e-9, 1.0 - severe_tension_threshold)
             excess = max(0.0, ex_fc, ex_t)
             fear_excess = _clamp01((f - 0.70) / 0.20)
-            effective_gain = severe_soft_gain * (1.0 + severe_fear_boost * fear_excess)
+            effective_gain = (severe_soft_gain * (1.0 + severe_fear_boost * fear_excess)
+                              * (1.0 + severe_soft_escalation * min(care_miss_streak, 8)))
             p_care = care * min(1.0, excess * effective_gain)
             if e > care_min_energy and p_care > 0.0 and care_rng.random() < p_care:
                 action = "seek_care"
+                care_miss_streak = 0
             else:
                 action = state_to_action(BodyState(e, f, c, caution, tension, 0.0), utterance, "distress_first")
+                if care > 0.0 and excess > 0.0:
+                    care_miss_streak += 1
+                else:
+                    care_miss_streak = 0
         elif care_mode == "severe_graded_soft_energy":
             ex_fc = (f + caution - severe_fc_threshold) / max(1e-9, 1.0 - severe_fc_threshold)
             ex_t = (tension - severe_tension_threshold) / max(1e-9, 1.0 - severe_tension_threshold)
@@ -944,3 +951,47 @@ def fear_boost_sweep(seeds=range(40), boosts=(0.0, 2.0, 4.0, 8.0, 16.0)) -> dict
         }
         for ctx, base in contexts.items()
     }
+
+
+def urgency_escalation_sweep(seeds=range(40), escalations=(0.0, 0.25, 0.5, 1.0, 2.0)) -> dict:
+    """Missed-care urgency escalation (severe_soft_escalation) for g3/g5 x care.8/1.0 across contexts."""
+    contexts = {
+        "f0.90_k30": dict(initial_fear=0.90, p_harm=0.45, post_harm_protect_steps=30),
+        "f0.70_k30": dict(initial_fear=0.70, p_harm=0.45, post_harm_protect_steps=30),
+        "e0.15_f0.70_k30": dict(initial_fear=0.70, initial_energy=0.15, p_harm=0.45, post_harm_protect_steps=30),
+        "f0.10_k30": dict(initial_fear=0.10, p_harm=0.45, post_harm_protect_steps=30),
+        "f0.50_k30": dict(initial_fear=0.50, p_harm=0.45, post_harm_protect_steps=30),
+    }
+    modes = {
+        "g3_c0.8": dict(initial_care_available=0.80, care_mode="severe_graded_soft", severe_soft_gain=3.0),
+        "g3_c1.0": dict(initial_care_available=1.00, care_mode="severe_graded_soft", severe_soft_gain=3.0),
+        "g5_c0.8": dict(initial_care_available=0.80, care_mode="severe_graded_soft", severe_soft_gain=5.0),
+        "g5_c1.0": dict(initial_care_available=1.00, care_mode="severe_graded_soft", severe_soft_gain=5.0),
+    }
+    out = {}
+    for ctx, base in contexts.items():
+        out[ctx] = {}
+        for nm, mk in modes.items():
+            out[ctx][nm] = {}
+            for esc in escalations:
+                runs = [simulate_grounded_loop(seed=s, steps=400, post_care_protect_steps=30,
+                                               severe_soft_escalation=float(esc), **base, **mk) for s in seeds]
+                hf = [r["high_fear_steps"] for r in runs]
+                def mean(key):
+                    return sum(r[key] for r in runs) / len(runs)
+                out[ctx][nm][str(float(esc))] = {
+                    "mean_harms": mean("harms"),
+                    "mean_high_fear_steps": mean("high_fear_steps"),
+                    "high_fear_median": _quantile_sorted(hf, 0.5),
+                    "high_fear_p90": _quantile_sorted(hf, 0.9),
+                    "high_fear_max": max(hf),
+                    "mean_unmet": mean("unmet_integral"),
+                    "mean_novelty": mean("novelty"),
+                    "mean_cares": mean("cares"),
+                    "mean_safe_probes": mean("safe_probes"),
+                    "mean_rests": mean("rests"),
+                    "mean_explores": mean("explores"),
+                    "mean_low_energy_steps": mean("low_energy_steps"),
+                    "total_crashes": sum(r["crashes"] for r in runs),
+                }
+    return out
