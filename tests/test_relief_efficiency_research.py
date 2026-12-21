@@ -7,7 +7,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.relief_efficiency_research import (  # noqa: E402
-    ENV_HEAVY_EFFICIENT, ENV_HEAVY_EXPENSIVE, simulate_relief, summarize_relief,
+    ENV_HEAVY_EFFICIENT, ENV_HEAVY_EXPENSIVE, simulate_relief,
+    staleness_weight_sweep, summarize_relief,
 )
 
 
@@ -173,6 +174,38 @@ def test_repeated_reversals_tracked_across_four_blocks():
     print("repeated reversals test passed")
 
 
+def test_staleness_weight_sensitivity_tradeoff_no_unique_optimum():
+    weights = (0.0, 0.05, 0.10, 0.15, 0.20, 0.30)
+    sweep = staleness_weight_sweep(weights)
+    light_late = [sweep[w]["B_to_A"]["mean_light_late"] for w in weights]
+    heavy_late = [sweep[w]["B_to_A"]["mean_heavy_late"] for w in weights]
+    # higher bonus speeds B->A reversal monotonically, with diminishing returns
+    assert all(b > a for a, b in zip(light_late, light_late[1:]))
+    assert all(b < a for a, b in zip(heavy_late, heavy_late[1:]))
+    assert light_late[-1] > 2.2 * light_late[0]
+    # A->B stays correct across weights; no crashes anywhere
+    for w in weights:
+        ab = sweep[w]["A_to_B"]
+        sa = sweep[w]["static_A"]
+        sb = sweep[w]["static_B"]
+        assert ab["mean_heavy_late"] > 3 * ab["mean_light_late"]
+        assert ab["mean_eff_heavy"] > ab["mean_eff_light"]
+        assert ab["mean_low_energy_steps"] == 0
+        assert sa["mean_light_uses"] > 70 and sb["mean_heavy_uses"] > 50
+        assert all(sweep[w][k]["total_crashes"] == 0 for k in sweep[w])
+    # static cost of more stale probes: slightly more heavy probes / tension in A
+    a0 = sweep[weights[0]]["static_A"]
+    a3 = sweep[weights[-1]]["static_A"]
+    assert a3["mean_heavy_uses"] > a0["mean_heavy_uses"]
+    assert a3["mean_tension"] > a0["mean_tension"]
+    assert sweep[weights[-1]]["static_B"]["mean_low_energy_steps"] == sweep[weights[0]]["static_B"]["mean_low_energy_steps"]
+    # mid weights .10-.20 are a reasonable plateau, not a unique optimum
+    for w in (0.10, 0.15, 0.20):
+        assert sweep[w]["B_to_A"]["mean_light_late"] > 25
+        assert sweep[w]["B_to_A"]["mean_heavy_late"] < 10
+    print("staleness weight sensitivity/tradeoff test passed")
+
+
 if __name__ == "__main__":
     test_env_a_learns_light_efficient_relief_and_saves_energy_with_tension_tradeoff()
     test_env_b_learns_heavy_efficient_and_matches_no_favorite_action()
@@ -180,3 +213,4 @@ if __name__ == "__main__":
     test_window_learner_adapts_static_and_reversals_with_relearning_lag()
     test_staleness_bonus_learner_reverses_both_directions_with_small_tension_cost()
     test_repeated_reversals_tracked_across_four_blocks()
+    test_staleness_weight_sensitivity_tradeoff_no_unique_optimum()

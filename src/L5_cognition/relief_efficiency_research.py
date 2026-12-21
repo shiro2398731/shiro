@@ -183,3 +183,23 @@ def summarize_relief(policy: str = "learn", env: ReliefEnv = ENV_HEAVY_EXPENSIVE
             "mean_light_early": statistics.fmean(r.light_early for r in runs),
             "mean_heavy_late": statistics.fmean(r.heavy_late for r in runs),
             "mean_light_late": statistics.fmean(r.light_late for r in runs)}
+
+
+def staleness_weight_sweep(weights=(0.0, 0.05, 0.10, 0.15, 0.20, 0.30),
+                           seeds=range(20)) -> dict:
+    """Sensitivity of stale-action bonus weight: static A/B and two reversals."""
+    out = {}
+    base = dict(explore_prob=0.12, window_k=3)
+    for w in weights:
+        w = float(w)
+        policy = "learn_window" if w <= 0.0 else "learn_window_stale"
+        kw = dict(base, **({"staleness_weight": w} if policy == "learn_window_stale" else {}))
+        out[w] = {
+            "static_A": summarize_relief(policy, ENV_HEAVY_EXPENSIVE, seeds=seeds, **kw),
+            "static_B": summarize_relief(policy, ENV_HEAVY_EFFICIENT, seeds=seeds, **kw),
+            "A_to_B": summarize_relief(policy, ENV_HEAVY_EXPENSIVE, seeds=seeds,
+                                       env_after=ENV_HEAVY_EFFICIENT, switch_step=200, **kw),
+            "B_to_A": summarize_relief(policy, ENV_HEAVY_EFFICIENT, seeds=seeds,
+                                       env_after=ENV_HEAVY_EXPENSIVE, switch_step=200, **kw),
+        }
+    return out
