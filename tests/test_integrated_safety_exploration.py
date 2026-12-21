@@ -8,7 +8,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.integrated_safety_exploration_research import (  # noqa: E402
     adaptive_caution_comparison, caution_decay_sweep, caution_recovery_comparison,
-    danger_switch_comparison, simulate_safety_exploration, summarize_safety_exploration,
+    danger_switch_comparison, growing_caution_comparison, simulate_safety_exploration,
+    summarize_safety_exploration,
 )
 
 
@@ -215,6 +216,72 @@ def test_caution_decay_sweep_smooth_tradeoff_and_cliff_no_unique_optimum():
     print("caution decay sweep tradeoff/cliff test passed")
 
 
+def test_growing_decay_approaches_fixed_low_danger_and_respects_protection_tradeoffs():
+    c = growing_caution_comparison()
+    for case_name, row in c.items():
+        for name, d in row.items():
+            assert d["total_crashes"] == 0, (case_name, name)
+    # stable low: growing_A better novelty/protection than fixed-.003 decay, calmer than no-decay
+    low = c["stable_low"]
+    f, a, r, g, gb = (low[k] for k in ("integrated", "adaptive_gate", "recover_003", "growing_A", "growing_B"))
+    assert g["mean_novelty_total"] > r["mean_novelty_total"] and g["mean_novelty_total"] > a["mean_novelty_total"]
+    assert g["mean_novelty_total"] <= f["mean_novelty_total"] + 0.05
+    assert g["mean_high_fear_steps"] < f["mean_high_fear_steps"] / 5
+    assert g["mean_harms"] < f["mean_harms"] and g["mean_harms"] < r["mean_harms"]
+    assert g["mean_caution"] < a["mean_caution"] and g["mean_caution"] > r["mean_caution"]
+    assert g["mean_late_novelty_total"] > r["mean_late_novelty_total"] > a["mean_late_novelty_total"]
+    # stable mid: growing_A novelty beats fixed/no-decay/fixed-decay; small cost vs no-decay protection
+    mid = c["stable_mid"]
+    f, a, r, g = (mid[k] for k in ("integrated", "adaptive_gate", "recover_003", "growing_A"))
+    assert g["mean_novelty_total"] > f["mean_novelty_total"] and g["mean_novelty_total"] > r["mean_novelty_total"]
+    assert g["mean_novelty_total"] > a["mean_novelty_total"]
+    assert g["mean_high_fear_steps"] < f["mean_high_fear_steps"] / 10
+    assert g["mean_high_fear_steps"] < r["mean_high_fear_steps"]
+    assert g["mean_harms"] < f["mean_harms"] and g["mean_harms"] < r["mean_harms"]
+    assert g["mean_harms"] > a["mean_harms"] and g["mean_high_fear_steps"] > a["mean_high_fear_steps"]
+    # stable high: strong protection vs fixed, slight extra cost vs no-decay; novelty > fixed
+    high = c["stable_high"]
+    f, a, r, g = (high[k] for k in ("integrated", "adaptive_gate", "recover_003", "growing_A"))
+    assert g["mean_high_fear_steps"] < f["mean_high_fear_steps"] / 10
+    assert g["mean_high_fear_steps"] < r["mean_high_fear_steps"]
+    assert g["mean_harms"] < f["mean_harms"] and g["mean_harms"] > a["mean_harms"]
+    assert g["mean_novelty_total"] > f["mean_novelty_total"]
+    assert g["mean_high_fear_steps"] > a["mean_high_fear_steps"]
+    # high->low: growing_A best overall novelty and late novelty near fixed,
+    # retains protection below fixed, no-decay pays small late-harms cost
+    hl = c["high_to_low"]
+    f, a, r, g, gb = (hl[k] for k in ("integrated", "adaptive_gate", "recover_003", "growing_A", "growing_B"))
+    assert g["mean_novelty_total"] > f["mean_novelty_total"] and g["mean_novelty_total"] > r["mean_novelty_total"]
+    assert g["mean_late_novelty_total"] >= f["mean_late_novelty_total"] - 0.05
+    assert g["mean_late_novelty_total"] > a["mean_late_novelty_total"] and g["mean_late_novelty_total"] > r["mean_late_novelty_total"]
+    assert g["mean_high_fear_steps"] < f["mean_high_fear_steps"] / 10
+    assert g["mean_high_fear_steps"] < r["mean_high_fear_steps"]
+    assert g["mean_harms"] < f["mean_harms"]
+    assert g["mean_caution"] < a["mean_caution"] and g["mean_caution"] > 0.05
+    assert g["mean_late_harms"] < f["mean_late_harms"] and g["mean_late_harms"] < r["mean_late_harms"]
+    assert g["mean_late_harms"] > a["mean_late_harms"]
+    assert g["mean_late_novelty_total"] > gb["mean_late_novelty_total"]
+    assert g["mean_caution"] < gb["mean_caution"]
+    # low->high: growing_A keeps protection near no-decay, lower harms than fixed-.003,
+    # novelty above fixed, small costs vs no-decay
+    lh = c["low_to_high"]
+    f, a, r, g = (lh[k] for k in ("integrated", "adaptive_gate", "recover_003", "growing_A"))
+    assert g["mean_high_fear_steps"] < f["mean_high_fear_steps"] / 10
+    assert g["mean_high_fear_steps"] <= a["mean_high_fear_steps"] + 0.05
+    assert g["mean_harms"] < f["mean_harms"] and g["mean_harms"] < r["mean_harms"]
+    assert g["mean_harms"] > a["mean_harms"]
+    assert g["mean_novelty_total"] > f["mean_novelty_total"]
+    assert g["mean_caution"] > 0.3
+    assert g["mean_late_high_fear_steps"] < 1
+    assert g["mean_late_harms"] < f["mean_late_harms"] and g["mean_late_harms"] < r["mean_late_harms"]
+    assert g["mean_late_harms"] > a["mean_late_harms"]
+    # reproducible
+    s1 = simulate_safety_exploration("adaptive_gate_recover_growing", seed=5, steps=150, p_harm=0.70, p_harm_after=0.20)
+    s2 = simulate_safety_exploration("adaptive_gate_recover_growing", seed=5, steps=150, p_harm=0.70, p_harm_after=0.20)
+    assert s1 == s2
+    print("growing caution decay comparison test passed")
+
+
 if __name__ == "__main__":
     test_moderate_danger_integrated_triple_gate_dominates_single_gates()
     test_dangerous_and_safe_regimes_tradeoffs_hold()
@@ -223,3 +290,4 @@ if __name__ == "__main__":
     test_caution_danger_switches_sticky_but_safe_alternative_limits_novelty_cost()
     test_safe_period_caution_decay_recovers_low_danger_without_losing_protection()
     test_caution_decay_sweep_smooth_tradeoff_and_cliff_no_unique_optimum()
+    test_growing_decay_approaches_fixed_low_danger_and_respects_protection_tradeoffs()
