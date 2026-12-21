@@ -116,7 +116,7 @@
       "stage": "stage II",
       "status": "isolated_toy",
       "primary_tests": ["tests/test_grounded_action_research.py"],
-      "notes": "Body-state -> nonverbal action proxy pure functions (energy/fear/curiosity/caution -> action code + drive profile) + closed-loop toy (actions update energy/fear/curiosity/caution; harm shifts next action away from explore, safe_probe/avoid rise with danger). Optional utterance deliberately ignored to test label invariance; that invariance is by construction, not evidence of live P2 grounding/emotion/behaviour. Not imported live; toy only."
+      "notes": "Body-state -> nonverbal action proxy pure functions (energy/fear/curiosity/caution/tension -> action code incl. soothe + drive profile) + closed-loop toy (actions update body scalars; harm shifts next action away from explore, safe_probe/avoid rise with danger; high tension triggers soothe unless fatigue/safety has priority). Optional utterance deliberately ignored to test label invariance; that invariance is by construction, not evidence of live P2 grounding/emotion/behaviour. Not imported live; toy only."
     }
   ]
 }

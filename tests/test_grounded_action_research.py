@@ -52,7 +52,8 @@ def test_drive_profile_continuous_directions_and_bounds():
     base = BodyState(0.85, 0.1, 0.85, 0.0)
     prof = drive_profile(base)
     assert set(prof) == {"rest_pressure", "safety_pressure", "curiosity_pressure",
-                         "explore_pressure", "safe_probe_pressure"}
+                         "tension_pressure", "explore_pressure", "safe_probe_pressure",
+                         "soothe_pressure"}
     assert all(0.0 <= v <= 1.0 for v in prof.values())
     assert prof["rest_pressure"] == 0.0 and prof["explore_pressure"] > 0.4
     tired = drive_profile(BodyState(0.2, 0.1, 0.85, 0.0))
@@ -108,7 +109,7 @@ def test_grounded_closed_loop_danger_sweep_100_fresh_seeds_shifts_toward_safety(
     low, mid, high = sw["0.2"], sw["0.45"], sw["0.7"]
     for key, direction in (("mean_explores", -1), ("mean_safe_probes", 1), ("mean_avoids", 1),
                            ("mean_rests", -1), ("mean_novelty", -1), ("mean_harms", 1),
-                           ("mean_final_caution", 1)):
+                           ("mean_final_caution", 1), ("mean_soothes", 1), ("mean_final_tension", 1)):
         vals = [low[key], mid[key], high[key]]
         if direction > 0:
             assert all(b > a for a, b in zip(vals, vals[1:])), (key, vals)
@@ -154,6 +155,43 @@ def test_grounded_initial_state_interventions_shift_actions_without_words():
     print("grounded initial-state intervention test passed")
 
 
+def test_grounded_tension_soothe_priority_and_word_invariance():
+    # threshold and priority ordering in the pure state->action proxy
+    assert state_to_action(BodyState(0.85, 0.1, 0.85, 0.0, 0.64)) == "explore"
+    assert state_to_action(BodyState(0.85, 0.1, 0.85, 0.0, 0.65)) == "soothe"
+    assert state_to_action(BodyState(0.85, 0.1, 0.85, 0.0, 0.95)) == "soothe"
+    assert state_to_action(BodyState(0.85, 0.1, 0.15, 0.0, 0.80)) == "soothe"
+    # fatigue and safety take priority over soothing
+    assert state_to_action(BodyState(0.30, 0.1, 0.15, 0.0, 0.90)) == "rest"
+    assert state_to_action(BodyState(0.85, 0.70, 0.15, 0.0, 0.90)) == "avoid"
+    assert state_to_action(BodyState(0.85, 0.55, 0.85, 0.0, 0.90)) == "safe_probe"
+    # drive profile: tension pressure tracks tension; soothe pressure requires enough tension/energy
+    p_hi = drive_profile(BodyState(0.85, 0.1, 0.85, 0.0, 0.80))
+    p_lo = drive_profile(BodyState(0.85, 0.1, 0.85, 0.0, 0.20))
+    assert abs(p_hi["tension_pressure"] - 0.8) < 1e-9 and p_hi["soothe_pressure"] > 0.5
+    assert abs(p_lo["tension_pressure"] - 0.2) < 1e-9 and p_lo["soothe_pressure"] == 0.0
+    # closed-loop: high initial tension soothes first, then resumes exploring
+    r = simulate_grounded_loop(seed=0, steps=30, initial_tension=0.85)
+    assert r["actions"][0] == "soothe" and "explore" in r["actions"][:3]
+    assert r["soothes"] >= 1 and r["final_tension"] < 0.85
+    # fatigue priority: low energy .3 -> rest first, then soothe, then resume
+    r2 = simulate_grounded_loop(seed=0, steps=30, initial_tension=0.85, initial_energy=0.30)
+    assert r2["actions"][0] == "rest" and r2["actions"][1] == "soothe"
+    # safety priority: high fear .7 keeps safe_probe/avoid, no soothe/explore in first 10
+    r3 = simulate_grounded_loop(seed=0, steps=30, initial_tension=0.85, initial_fear=0.70)
+    assert "soothe" not in r3["actions"][:10] and "explore" not in r3["actions"][:10]
+    # utterance ignored by construction even for tension intervention
+    assert simulate_grounded_loop(seed=5, steps=80, initial_tension=0.85, utterance="好紧张") == \
+        simulate_grounded_loop(seed=5, steps=80, initial_tension=0.85, utterance="别紧张")
+    c = grounded_intervention_comparison()
+    t = c["high_tension_085"]
+    assert t["seed0_first10"][0] == "soothe"
+    assert t["mean_soothes"] > 2 * c["default"]["mean_soothes"]
+    assert t["total_crashes"] == 0 and t["mean_low_energy_steps"] == 0
+    assert c["default"]["mean_soothes"] > 0.5  # slow tension drift occasionally triggers soothing
+    print("grounded tension/soothe priority test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -161,3 +199,4 @@ if __name__ == "__main__":
     test_grounded_closed_loop_regulation_word_invariance_and_post_harm_shift()
     test_grounded_closed_loop_danger_sweep_100_fresh_seeds_shifts_toward_safety()
     test_grounded_initial_state_interventions_shift_actions_without_words()
+    test_grounded_tension_soothe_priority_and_word_invariance()

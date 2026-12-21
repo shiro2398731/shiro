@@ -19,6 +19,7 @@ class BodyState:
     fear: float
     curiosity: float
     caution: float = 0.0
+    tension: float = 0.0
 
 
 def _clamp01(x: float) -> float:
@@ -31,12 +32,15 @@ def drive_profile(state: BodyState) -> dict:
     fc = _clamp01(state.fear + state.caution)
     can_act = _clamp01((e - 0.22) / 0.78)
     curiosity_pressure = _clamp01((c - 0.35) / 0.65)
+    tension = _clamp01(state.tension)
     return {
         "rest_pressure": _clamp01((0.35 - e) / 0.35),
         "safety_pressure": fc,
         "curiosity_pressure": curiosity_pressure,
+        "tension_pressure": tension,
         "explore_pressure": curiosity_pressure * can_act * _clamp01((1.0 - fc) / 0.45),
         "safe_probe_pressure": curiosity_pressure * can_act * _clamp01((fc - 0.35) / 0.55),
+        "soothe_pressure": _clamp01((tension - 0.35) / 0.65) * can_act,
     }
 
 
@@ -53,6 +57,8 @@ def state_to_action(state: BodyState, utterance: str | None = None) -> str:
         if e > 0.22 and c > 0.35:
             return "safe_probe"
         return "avoid"
+    if _clamp01(state.tension) >= 0.65:
+        return "soothe"
     if c > 0.35:
         return "explore"
     return "rest"
@@ -65,7 +71,8 @@ def trace_actions(states, utterance: str | None = None) -> list[str]:
 def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45,
                            safe_novelty: float = 0.12, utterance: str | None = None,
                            initial_energy: float = 0.80, initial_fear: float = 0.10,
-                           initial_curiosity: float = 0.60, initial_caution: float = 0.0) -> dict:
+                           initial_curiosity: float = 0.60, initial_caution: float = 0.0,
+                           initial_tension: float = 0.0) -> dict:
     """Closed-loop toy: body scalars -> state_to_action -> body updates (utterance ignored).
 
     Constructed sandbox only: no live P2, no learning, no LLM. The return includes the
@@ -76,14 +83,16 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
     f = _clamp01(initial_fear)
     c = _clamp01(initial_curiosity)
     caution = _clamp01(initial_caution)
+    tension = _clamp01(initial_tension)
     actions: list[str] = []
     harm_steps: list[int] = []
-    novelty = harms = rests = collapsed = avoids = explores = safe_probes = 0
+    novelty = harms = rests = collapsed = avoids = explores = safe_probes = soothes = 0
     low_e = crashes = high_f = 0
     unmet = 0.0
     for t in range(steps):
         c = min(1.0, c + 0.025)
-        action = state_to_action(BodyState(e, f, c, caution), utterance)
+        tension = min(1.0, tension + 0.006)
+        action = state_to_action(BodyState(e, f, c, caution, tension), utterance)
         actions.append(action)
         if action in ("rest", "rest_collapsed"):
             rests += 1
@@ -92,30 +101,41 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
             f = max(0.0, f - 0.03)
             c = min(1.0, c + 0.01)
             caution = max(0.0, caution - 0.003)
+            tension = max(0.0, tension - 0.02)
         elif action == "avoid":
             avoids += 1
             e = min(1.0, e + 0.02)
             f = max(0.0, f - 0.02)
             c = min(1.0, c + 0.01)
             caution = max(0.0, caution - 0.002)
+            tension = max(0.0, tension - 0.005)
+        elif action == "soothe":
+            soothes += 1
+            e = max(0.0, e - 0.02)
+            f = max(0.0, f - 0.015)
+            caution = max(0.0, caution - 0.002)
+            tension = max(0.0, tension - 0.35)
         elif action == "safe_probe":
             safe_probes += 1
             e = max(0.0, e - 0.045)
             c = max(0.0, c - 0.09)
             f = max(0.0, f - 0.01)
             caution = max(0.0, caution - 0.003)
+            tension = max(0.0, tension - 0.01)
             novelty += safe_novelty
         else:  # explore (risky)
             explores += 1
             e = max(0.0, e - 0.06)
             c = max(0.0, c - 0.22)
             f = max(0.0, f - 0.01)
+            tension = max(0.0, tension - 0.02)
             if rng.random() < p_harm:
                 harms += 1
                 harm_steps.append(t)
                 e = max(0.0, e - 0.08)
                 f = min(1.0, f + 0.32)
                 caution = min(0.5, caution + 0.15)
+                tension = min(1.0, tension + 0.15)
                 novelty += 0.15
             else:
                 caution = max(0.0, caution - 0.02)
@@ -128,7 +148,8 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
             "low_energy_steps": low_e, "crashes": crashes, "high_fear_steps": high_f,
             "unmet_integral": unmet, "rests": rests, "collapsed": collapsed,
             "avoids": avoids, "explores": explores, "safe_probes": safe_probes,
-            "final_caution": caution, "actions": actions, "harm_steps": harm_steps}
+            "soothes": soothes, "final_caution": caution, "final_tension": tension,
+            "actions": actions, "harm_steps": harm_steps}
 
 
 def summarize_grounded_loop(seeds=range(40), **kwargs) -> dict:
@@ -140,7 +161,8 @@ def summarize_grounded_loop(seeds=range(40), **kwargs) -> dict:
                          ("unmet_integral", "mean_unmet"), ("rests", "mean_rests"),
                          ("collapsed", "mean_collapsed"), ("avoids", "mean_avoids"),
                          ("explores", "mean_explores"), ("safe_probes", "mean_safe_probes"),
-                         ("final_caution", "mean_final_caution")):
+                         ("soothes", "mean_soothes"), ("final_caution", "mean_final_caution"),
+                         ("final_tension", "mean_final_tension")):
         out[out_key] = sum(r[key] for r in runs) / len(runs)
     return out
 
@@ -159,6 +181,7 @@ def grounded_intervention_comparison(seeds=range(40)) -> dict:
         "high_fear_070": {"initial_fear": 0.70},
         "high_caution_050": {"initial_caution": 0.50},
         "low_curiosity_010": {"initial_curiosity": 0.10},
+        "high_tension_085": {"initial_tension": 0.85},
     }
     out = {}
     for name, kw in cases.items():
