@@ -143,6 +143,29 @@ def both_close(a: float, b: float, tol: float) -> bool:
     return abs(float(a) - float(b)) <= tol
 
 
+def test_tension_rms_third_signal_negative_result_and_cost():
+    # third signal (net tension change while resting) observed >0 in harsh regime
+    harsh = dict(drift_t=0.05, rest_t=0.01, soothe_t=0.20)
+    ratio0 = summarize_need_runs("adaptive_ratio", **harsh)
+    third = summarize_need_runs("adaptive_ratio_tension", **harsh)
+    assert third["mean_rest_tension_ema"] > 0.02
+    # raising the energy floor via this signal did NOT reduce low-energy or
+    # high-tension steps in the tension-drift regime (negative result)
+    assert both_close(third["mean_low_energy_steps"], ratio0["mean_low_energy_steps"], 0.05)
+    assert both_close(third["mean_high_tension_steps"], ratio0["mean_high_tension_steps"], 0.05)
+    # in scarce+tension it even adds a high-tension/unmet-need cost
+    stress = dict(drift_e=0.035, drift_t=0.045, rest_e=0.11, soothe_e=0.07)
+    r0 = summarize_need_runs("adaptive_ratio", **stress)
+    r1 = summarize_need_runs("adaptive_ratio_tension", **stress)
+    assert r1["mean_high_tension_steps"] > r0["mean_high_tension_steps"]
+    assert r1["mean_unmet_integral"] > r0["mean_unmet_integral"]
+    # base benign regime unchanged (rest tension net ~0)
+    b0 = summarize_need_runs("adaptive_ratio")
+    b1 = summarize_need_runs("adaptive_ratio_tension")
+    assert both_close(b0["mean_low_energy_steps"], b1["mean_low_energy_steps"], 0.01)
+    print("tension-rise third signal negative-result test passed")
+
+
 if __name__ == "__main__":
     test_action_choices_use_numeric_state_only()
     test_urgency_vs_fixed_summary_and_paired_robustness()
@@ -150,3 +173,4 @@ if __name__ == "__main__":
     test_scarcity_stress_tradeoff_and_safety_override_sensitivity()
     test_adaptive_override_learns_recovery_and_has_limits()
     test_action_loss_over_recovery_ratio_adaptive_floor()
+    test_tension_rms_third_signal_negative_result_and_cost()

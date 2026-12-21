@@ -27,6 +27,7 @@ class NeedState:
     rest_gain_ema: float = 0.16
     rest_gain_updates: int = 0
     action_loss_ema: float = 0.10
+    rest_tension_ema: float = 0.0
 
 
 def choose_action(state: NeedState, policy: str, *,
@@ -65,6 +66,15 @@ def choose_action(state: NeedState, policy: str, *,
         override = min(0.42, max(0.18, 0.18 + 0.5 * max(0.0, ratio - 0.55)))
         return choose_action(state, "urgency", safety_override=override,
                              fixed_rest=fixed_rest)
+    if policy == "adaptive_ratio_tension":
+        # Experimental third signal: observed net tension rise during rest.
+        # Negative-result candidate in toy stress tests: raising the energy
+        # floor did not fix tension-driven exhaustion; kept to document limit.
+        ratio = state.action_loss_ema / max(0.01, state.rest_gain_ema)
+        override = min(0.42, max(0.18, 0.18 + 0.5 * max(0.0, ratio - 0.55)
+                                 + 2.0 * max(0.0, state.rest_tension_ema - 0.008)))
+        return choose_action(state, "urgency", safety_override=override,
+                             fixed_rest=fixed_rest)
     raise ValueError(f"unknown policy: {policy}")
 
 
@@ -77,6 +87,7 @@ def step_need(state: NeedState, action: str, rng: random.Random | None = None, *
     # small drift; rng optional for deterministic no-noise use
     jitter = (lambda s: rng.uniform(-s, s)) if rng is not None else (lambda s: 0.0)
     energy_before_drift = state.energy
+    tension_before_drift = state.tension
     state.energy = max(0.0, min(1.0, state.energy - drift_e + jitter(0.01)))
     state.tension = max(0.0, min(1.0, state.tension + drift_t + jitter(0.01)))
     state.curiosity = max(0.0, min(1.0, state.curiosity + drift_c + jitter(0.01)))
@@ -90,6 +101,8 @@ def step_need(state: NeedState, action: str, rng: random.Random | None = None, *
             observed = max(0.0, min(0.25, state.energy - energy_before_drift))
             state.rest_gain_ema = 0.85 * state.rest_gain_ema + 0.15 * observed
             state.rest_gain_updates += 1
+        observed_tension = max(-0.1, min(0.15, state.tension - tension_before_drift))
+        state.rest_tension_ema = 0.85 * state.rest_tension_ema + 0.15 * observed_tension
     elif action == "soothe":
         state.tension = max(0.0, state.tension - soothe_t)
         state.energy = max(0.0, state.energy - soothe_e)
@@ -153,4 +166,5 @@ def summarize_need_runs(policy: str = "urgency", seeds=range(20), **kwargs) -> d
             "mean_soothes": statistics.fmean(r.soothes for r in runs),
             "mean_explores": statistics.fmean(r.explores for r in runs),
             "mean_rest_gain_ema": statistics.fmean(r.rest_gain_ema for r in runs),
-            "mean_action_loss_ema": statistics.fmean(r.action_loss_ema for r in runs)}
+            "mean_action_loss_ema": statistics.fmean(r.action_loss_ema for r in runs),
+            "mean_rest_tension_ema": statistics.fmean(r.rest_tension_ema for r in runs)}
