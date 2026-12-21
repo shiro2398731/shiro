@@ -73,8 +73,35 @@ def test_scarcity_stress_tradeoff_and_safety_override_sensitivity():
     print("scarcity tradeoff / safety override sensitivity test passed")
 
 
+def test_adaptive_override_learns_recovery_and_has_limits():
+    stress = dict(drift_e=0.035, drift_t=0.045, rest_e=0.11, soothe_e=0.07)
+    base = summarize_need_runs("adaptive")
+    scarce = summarize_need_runs("adaptive", **stress)
+    scarce_urg = summarize_need_runs("urgency", **stress)
+    fixed_stress = summarize_need_runs("fixed", **stress)
+    # observed rest gain separates good vs poor recovery
+    assert base["mean_rest_gain_ema"] > scarce["mean_rest_gain_ema"] + 0.05
+    # adaptive raises safety floor in poor-recovery regime: lowers low-energy
+    # steps vs fixed override .18, without crashing; still > conservative .35
+    fixed35 = summarize_need_runs("urgency", safety_override=0.35, **stress)
+    assert base["total_crashes"] == 0 and scarce["total_crashes"] == 0
+    assert scarce["mean_low_energy_steps"] < scarce_urg["mean_low_energy_steps"]
+    assert scarce["mean_low_energy_steps"] > fixed35["mean_low_energy_steps"]
+    assert scarce["mean_tension"] < fixed_stress["mean_tension"]
+    # high action-cost regime: recovery EMA is unchanged, so adaptive gain
+    # doesn't address energy loss from costly soothe/explore actions
+    cost = dict(explore_e=0.20, soothe_e=0.08, drift_e=0.03)
+    adaptive_cost = summarize_need_runs("adaptive", **cost)
+    urg_cost = summarize_need_runs("urgency", **cost)
+    urg35_cost = summarize_need_runs("urgency", safety_override=0.35, **cost)
+    assert abs(adaptive_cost["mean_low_energy_steps"] - urg_cost["mean_low_energy_steps"]) < 0.05
+    assert adaptive_cost["mean_low_energy_steps"] > urg35_cost["mean_low_energy_steps"]
+    print("adaptive recovery override test passed")
+
+
 if __name__ == "__main__":
     test_action_choices_use_numeric_state_only()
     test_urgency_vs_fixed_summary_and_paired_robustness()
     test_limit_high_tension_steps_not_strictly_lower_every_metric()
     test_scarcity_stress_tradeoff_and_safety_override_sensitivity()
+    test_adaptive_override_learns_recovery_and_has_limits()

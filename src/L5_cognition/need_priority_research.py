@@ -24,6 +24,8 @@ class NeedState:
     crashes: int = 0
     high_tension_steps: int = 0
     unmet_integral: float = 0.0
+    rest_gain_ema: float = 0.16
+    rest_gain_updates: int = 0
 
 
 def choose_action(state: NeedState, policy: str, *,
@@ -48,6 +50,12 @@ def choose_action(state: NeedState, policy: str, *,
         }
         action = max(urgency, key=urgency.get)
         return action if urgency[action] >= 0.08 else "rest"
+    if policy == "adaptive":
+        # Estimate rest recovery and raise the safety floor when recovery is
+        # poor; threshold in [.18,.42]. Uses only observed numeric rest gains.
+        override = min(0.42, max(0.18, 0.18 + 3.0 * (0.16 - state.rest_gain_ema)))
+        return choose_action(state, "urgency", safety_override=override,
+                             fixed_rest=fixed_rest)
     raise ValueError(f"unknown policy: {policy}")
 
 
@@ -59,6 +67,7 @@ def step_need(state: NeedState, action: str, rng: random.Random | None = None, *
               explore_t: float = 0.08) -> None:
     # small drift; rng optional for deterministic no-noise use
     jitter = (lambda s: rng.uniform(-s, s)) if rng is not None else (lambda s: 0.0)
+    energy_before_drift = state.energy
     state.energy = max(0.0, min(1.0, state.energy - drift_e + jitter(0.01)))
     state.tension = max(0.0, min(1.0, state.tension + drift_t + jitter(0.01)))
     state.curiosity = max(0.0, min(1.0, state.curiosity + drift_c + jitter(0.01)))
@@ -67,6 +76,11 @@ def step_need(state: NeedState, action: str, rng: random.Random | None = None, *
         state.tension = max(0.0, state.tension - rest_t)
         state.curiosity = min(1.0, state.curiosity + rest_c)
         state.rests += 1
+        # Only learn from untruncated rest gains (ignore rest capped at 1.0).
+        if energy_before_drift < 0.9:
+            observed = max(0.0, min(0.25, state.energy - energy_before_drift))
+            state.rest_gain_ema = 0.85 * state.rest_gain_ema + 0.15 * observed
+            state.rest_gain_updates += 1
     elif action == "soothe":
         state.tension = max(0.0, state.tension - soothe_t)
         state.energy = max(0.0, state.energy - soothe_e)
@@ -100,8 +114,13 @@ def simulate_need_priority(policy: str = "urgency", seed: int = 0,
                       tension=rng.uniform(0.0, 0.9),
                       curiosity=rng.uniform(0.1, 0.95))
     for _ in range(int(steps)):
-        action = choose_action(state, policy, safety_override=safety_override,
-                               fixed_rest=fixed_rest)
+        if policy == "adaptive":
+            adaptive_override = min(0.42, max(0.18, 0.18 + 3.0 * (0.16 - state.rest_gain_ema)))
+            action = choose_action(state, "urgency", safety_override=adaptive_override,
+                                   fixed_rest=fixed_rest)
+        else:
+            action = choose_action(state, policy, safety_override=safety_override,
+                                   fixed_rest=fixed_rest)
         step_need(state, action, rng, drift_e=drift_e, drift_t=drift_t,
                   drift_c=drift_c, rest_e=rest_e, rest_t=rest_t, rest_c=rest_c,
                   soothe_t=soothe_t, soothe_e=soothe_e, explore_e=explore_e,
@@ -120,4 +139,5 @@ def summarize_need_runs(policy: str = "urgency", seeds=range(20), **kwargs) -> d
             "mean_unmet_integral": statistics.fmean(r.unmet_integral for r in runs),
             "mean_rests": statistics.fmean(r.rests for r in runs),
             "mean_soothes": statistics.fmean(r.soothes for r in runs),
-            "mean_explores": statistics.fmean(r.explores for r in runs)}
+            "mean_explores": statistics.fmean(r.explores for r in runs),
+            "mean_rest_gain_ema": statistics.fmean(r.rest_gain_ema for r in runs)}
