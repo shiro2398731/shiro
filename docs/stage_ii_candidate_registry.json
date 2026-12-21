@@ -109,6 +109,14 @@
       "status": "isolated_toy",
       "primary_tests": ["tests/test_memory_research.py"],
       "notes": "Stage I capacity/forgetting policies operating on copies; not imported by checked live files."
+    },
+    {
+      "name": "grounded_action_research",
+      "path": "src/L5_cognition/grounded_action_research.py",
+      "stage": "stage II",
+      "status": "isolated_toy",
+      "primary_tests": ["tests/test_grounded_action_research.py"],
+      "notes": "Body-state -> nonverbal action proxy pure functions (energy/fear/curiosity/caution -> action code + drive profile). Optional utterance is deliberately ignored to test label invariance; that invariance is by construction, not evidence of live P2 grounding/emotion/behaviour. Not imported live; toy only."
     }
   ]
 }

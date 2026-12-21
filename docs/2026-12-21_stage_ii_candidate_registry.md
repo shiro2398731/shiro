@@ -6,7 +6,7 @@
 
 - `ok=true`，13个模块全部存在且测试文件存在，无重复/缺失；`errors=[]`。
 - **live_integrated（2个，被活src导入）**：`short_loop_research`、`goal_guard_research`。
-- **isolated_toy（11个，不被process_2_mind/dialogue导入）**：`dialogue_index_policy_research`、`goal_source_policy_research`、`instinct_research`、`exploration_fatigue_research`、`need_priority_research`、`integrated_safety_exploration_research`、`care_seeking_research`、`secure_base_exploration_research`、`relief_efficiency_research`、`candidate_safe_memory`、`memory_research`（Stage I）。
+- **isolated_toy（12个，不被process_2_mind/dialogue导入）**：`dialogue_index_policy_research`、`goal_source_policy_research`、`instinct_research`、`exploration_fatigue_research`、`need_priority_research`、`integrated_safety_exploration_research`、`care_seeking_research`、`secure_base_exploration_research`、`relief_efficiency_research`、`candidate_safe_memory`、`memory_research`（Stage I）、`grounded_action_research`（第162轮新增隔离动作代理）。
 - 校验含反例测试：故意把`instinct_research`标成live_integrated会被`live_wiring_mismatch`抓住。
 
 ## 登记明细
@@ -26,6 +26,7 @@
 | relief_efficiency_research | II / isolated_toy | test_relief_efficiency_research.py, test_random_switch_validation.py | 缓解效率学习/窗口/陈旧bonus/反转/随机切换；不接活 |
 | candidate_safe_memory | II / isolated_toy | test_candidate_safe_memory.py | 组合候选子类（节流索引+输出闸）；活DialogueMemory未被替换 |
 | memory_research | I / isolated_toy | test_memory_research.py | 容量/遗忘实验，仅临时副本；不在活src引用 |
+| grounded_action_research | II / isolated_toy | test_grounded_action_research.py | 身体标量→非言语动作码纯代理；utterance故意不参与（验证词标签不变性），仅构造性单测，非活P2/她本人证据 |
 
 ## 审计/边界
 
