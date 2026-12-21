@@ -1,0 +1,114 @@
+"""Stage II candidate toy: learn which relief action gives relief per energy cost.
+
+Isolated sandbox only; NOT wired to live P2 / no LLM. Agent learns action
+efficiency from numeric before/after changes (tension relief / energy cost)
+and chooses the higher-efficiency relief when soothing is most urgent.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import random
+import statistics
+
+
+@dataclass
+class ReliefEnv:
+    heavy_cost: float
+    heavy_relief: float
+    light_cost: float
+    light_relief: float
+
+
+ENV_HEAVY_EXPENSIVE = ReliefEnv(0.08, 0.32, 0.02, 0.20)   # A: light more efficient
+ENV_HEAVY_EFFICIENT = ReliefEnv(0.03, 0.32, 0.08, 0.16)   # B: heavy more efficient
+
+
+@dataclass
+class ReliefState:
+    energy: float
+    tension: float
+    low_energy_steps: int = 0
+    crashes: int = 0
+    high_tension_steps: int = 0
+    unmet_integral: float = 0.0
+    rests: int = 0
+    reliefs: int = 0
+    heavy_uses: int = 0
+    light_uses: int = 0
+    eff_heavy: float = 4.0
+    eff_light: float = 4.0
+    samples_heavy: int = 0
+    samples_light: int = 0
+
+
+def simulate_relief(policy: str = "learn", env: ReliefEnv = ENV_HEAVY_EXPENSIVE,
+                    seed: int = 0, steps: int = 400, *,
+                    drift_energy: float = 0.05, drift_tension: float = 0.045,
+                    rest_energy: float = 0.08, rest_tension: float = 0.002,
+                    low_energy_floor: float = 0.18, explore_prob: float = 0.06) -> ReliefState:
+    rng = random.Random(int(seed))
+    s = ReliefState(energy=rng.uniform(0.3, 0.85), tension=rng.uniform(0.2, 0.8))
+    for _ in range(int(steps)):
+        # drift first (unknown to agent), then choose an action
+        s.energy = max(0.0, min(1.0, s.energy - drift_energy + rng.uniform(-0.01, 0.01)))
+        s.tension = max(0.0, min(1.0, s.tension + drift_tension + rng.uniform(-0.01, 0.01)))
+        u_rest = max(0.0, (0.45 - s.energy) / 0.45)
+        u_tension = max(0.0, (s.tension - 0.30) / 0.70)
+        action = "rest"
+        if s.energy >= low_energy_floor and u_tension > u_rest and u_tension >= 0.05:
+            if policy == "max_relief":
+                action = "heavy"
+            elif policy == "learn":
+                if s.samples_heavy < 1:
+                    action = "heavy"
+                elif s.samples_light < 1:
+                    action = "light"
+                elif rng.random() < explore_prob:
+                    action = rng.choice(["heavy", "light"])
+                else:
+                    action = "heavy" if s.eff_heavy >= s.eff_light else "light"
+            else:
+                raise ValueError(f"unknown policy: {policy}")
+        e0, t0 = s.energy, s.tension
+        if action == "rest":
+            s.energy = min(1.0, s.energy + rest_energy)
+            s.tension = max(0.0, s.tension - rest_tension)
+            s.rests += 1
+        else:
+            cost = env.heavy_cost if action == "heavy" else env.light_cost
+            relief = env.heavy_relief if action == "heavy" else env.light_relief
+            s.energy = max(0.0, s.energy - cost)
+            s.tension = max(0.0, s.tension - relief)
+            s.reliefs += 1
+            eff = max(0.0, t0 - s.tension) / max(0.005, e0 - s.energy)
+            if action == "heavy":
+                s.heavy_uses += 1
+                s.eff_heavy = eff if s.samples_heavy < 1 else 0.85 * s.eff_heavy + 0.15 * eff
+                s.samples_heavy += 1
+            else:
+                s.light_uses += 1
+                s.eff_light = eff if s.samples_light < 1 else 0.85 * s.eff_light + 0.15 * eff
+                s.samples_light += 1
+        s.low_energy_steps += int(s.energy <= 0.20)
+        s.crashes += int(s.energy <= 0.02)
+        s.high_tension_steps += int(s.tension >= 0.80)
+        s.unmet_integral += max(0.0, s.tension - 0.70)
+    return s
+
+
+def summarize_relief(policy: str = "learn", env: ReliefEnv = ENV_HEAVY_EXPENSIVE,
+                     seeds=range(20), **kwargs) -> dict:
+    runs = [simulate_relief(policy, env, seed=s, **kwargs) for s in seeds]
+    return {"policy": policy, "n_seeds": len(runs),
+            "mean_energy": statistics.fmean(r.energy for r in runs),
+            "mean_tension": statistics.fmean(r.tension for r in runs),
+            "mean_low_energy_steps": statistics.fmean(r.low_energy_steps for r in runs),
+            "total_crashes": sum(r.crashes for r in runs),
+            "mean_high_tension_steps": statistics.fmean(r.high_tension_steps for r in runs),
+            "mean_unmet_integral": statistics.fmean(r.unmet_integral for r in runs),
+            "mean_rests": statistics.fmean(r.rests for r in runs),
+            "mean_reliefs": statistics.fmean(r.reliefs for r in runs),
+            "mean_heavy_uses": statistics.fmean(r.heavy_uses for r in runs),
+            "mean_light_uses": statistics.fmean(r.light_uses for r in runs),
+            "mean_eff_heavy": statistics.fmean(r.eff_heavy for r in runs),
+            "mean_eff_light": statistics.fmean(r.eff_light for r in runs)}

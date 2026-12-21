@@ -1,0 +1,51 @@
+"""Tests for isolated relief-efficiency learning toy (not live P2)."""
+from __future__ import annotations
+
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from src.L5_cognition.relief_efficiency_research import (  # noqa: E402
+    ENV_HEAVY_EFFICIENT, ENV_HEAVY_EXPENSIVE, simulate_relief, summarize_relief,
+)
+
+
+def test_env_a_learns_light_efficient_relief_and_saves_energy_with_tension_tradeoff():
+    a_max = summarize_relief("max_relief", ENV_HEAVY_EXPENSIVE)
+    a_learn = summarize_relief("learn", ENV_HEAVY_EXPENSIVE)
+    assert a_learn["mean_light_uses"] > 50 and a_learn["mean_heavy_uses"] < 15
+    assert a_learn["mean_eff_light"] > a_learn["mean_eff_heavy"]
+    assert a_learn["total_crashes"] == 0 and a_max["total_crashes"] == 0
+    assert a_learn["mean_low_energy_steps"] < a_max["mean_low_energy_steps"]
+    assert a_learn["mean_energy"] > a_max["mean_energy"]
+    # tradeoff: lighter actions are used more often and leave baseline tension
+    # slightly higher, though still no high-tension/unmet steps in this toy
+    assert a_learn["mean_reliefs"] > a_max["mean_reliefs"]
+    assert a_learn["mean_tension"] > a_max["mean_tension"]
+    assert a_learn["mean_high_tension_steps"] == 0 and a_learn["mean_unmet_integral"] == 0
+    print("relief efficiency env A test passed")
+
+
+def test_env_b_learns_heavy_efficient_and_matches_no_favorite_action():
+    b_max = summarize_relief("max_relief", ENV_HEAVY_EFFICIENT)
+    b_learn = summarize_relief("learn", ENV_HEAVY_EFFICIENT)
+    a_learn = summarize_relief("learn", ENV_HEAVY_EXPENSIVE)
+    assert b_learn["mean_heavy_uses"] > 50 and b_learn["mean_light_uses"] < 10
+    assert b_learn["mean_eff_heavy"] > b_learn["mean_eff_light"]
+    # not hardwired to light: A vs B choices reverse with environment
+    assert a_learn["mean_light_uses"] > a_learn["mean_heavy_uses"]
+    assert b_learn["mean_heavy_uses"] > b_learn["mean_light_uses"]
+    assert b_learn["total_crashes"] == 0 and b_learn["mean_high_tension_steps"] == 0
+    assert b_learn["mean_energy"] >= b_max["mean_energy"] - 0.01
+    assert b_learn["mean_tension"] <= b_max["mean_tension"] + 0.06
+    # same seed deterministic
+    x = simulate_relief("learn", ENV_HEAVY_EXPENSIVE, seed=7).__dict__
+    y = simulate_relief("learn", ENV_HEAVY_EXPENSIVE, seed=7).__dict__
+    assert x == y
+    print("relief efficiency env B / adaptiveness test passed")
+
+
+if __name__ == "__main__":
+    test_env_a_learns_light_efficient_relief_and_saves_energy_with_tension_tradeoff()
+    test_env_b_learns_heavy_efficient_and_matches_no_favorite_action()
