@@ -717,3 +717,27 @@ def harm_guard_boundary(seeds=range(40)) -> dict:
         "initial_fear": {str(float(f)): cell(p_harm=0.45, initial_fear=float(f)) for f in (0.10, 0.50, 0.90)},
         "energy": {str(float(e)): cell(p_harm=0.45, initial_fear=0.70, initial_energy=float(e)) for e in (0.15, 0.50, 0.80)},
     }
+
+
+def harm_guard_duration_sweep(seeds=range(40), ks=(0, 6, 10, 15, 20, 30)) -> dict:
+    """Post-harm guard duration k with/without post-care30; reveals jump at k30."""
+    return {
+        "nocare_no_postcare": {
+            str(int(k)): summarize_grounded_loop(seeds=seeds, initial_fear=0.70, p_harm=0.45,
+                                                  post_harm_protect_steps=int(k))
+            for k in ks
+        },
+        "hard_with_postcare30": {
+            str(int(k)): summarize_grounded_loop(seeds=seeds, initial_fear=0.70, p_harm=0.45,
+                                                  initial_care_available=0.80, care_mode="severe_graded",
+                                                  post_care_protect_steps=30, post_harm_protect_steps=int(k))
+            for k in ks
+        },
+        "g3_with_postcare30": {
+            str(int(k)): summarize_grounded_loop(seeds=seeds, initial_fear=0.70, p_harm=0.45,
+                                                  initial_care_available=0.80, care_mode="severe_graded_soft",
+                                                  severe_soft_gain=3.0, post_care_protect_steps=30,
+                                                  post_harm_protect_steps=int(k))
+            for k in ks
+        },
+    }

@@ -18,6 +18,7 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     protection_window_tail_risk,
     harm_guard_comparison,
     harm_guard_boundary,
+    harm_guard_duration_sweep,
     severe_min_energy_comparison, severe_slow_recovery_comparison,
     severe_soft_tail_risk, summarize_grounded_loop, trace_actions,
 )
@@ -1211,6 +1212,41 @@ def test_harm_guard_and_both30_hold_across_grid_with_low_danger_novelty_cost():
     print("harm guard boundary grid test passed")
 
 
+def test_post_harm_guard_duration_has_jump_at_k30_not_linear_dose():
+    s = harm_guard_duration_sweep()
+    for mode, rows in s.items():
+        for d in rows.values():
+            assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+    # no-care: k<=20 only minor harms gains, k30 jumps; rests/explore/safe move with the jump
+    n = s["nocare_no_postcare"]
+    assert n["0"]["mean_harms"] > n["20"]["mean_harms"] > n["30"]["mean_harms"] - 0.01
+    assert abs(n["0"]["mean_harms"] - n["20"]["mean_harms"]) < 1.0
+    assert n["20"]["mean_harms"] - n["30"]["mean_harms"] > 2.0
+    assert n["30"]["mean_novelty"] > n["20"]["mean_novelty"] and n["30"]["mean_novelty"] > n["0"]["mean_novelty"]
+    assert n["20"]["mean_rests"] < n["30"]["mean_rests"] - 50
+    assert n["20"]["mean_explores"] > n["30"]["mean_explores"] + 6
+    assert n["30"]["mean_safe_probes"] > n["20"]["mean_safe_probes"] + 12
+    assert abs(n["20"]["mean_high_fear_steps"] - n["0"]["mean_high_fear_steps"]) < 0.05
+    # hard with postcare30: k<=20 reduces harms only ~.4, k30 jumps ~1.1; rest jumps +14, cares drop >half
+    h = s["hard_with_postcare30"]
+    assert abs(h["0"]["mean_harms"] - h["20"]["mean_harms"]) < 0.6
+    assert h["20"]["mean_harms"] - h["30"]["mean_harms"] > 1.0
+    assert h["30"]["mean_novelty"] > h["20"]["mean_novelty"] and h["30"]["mean_novelty"] > h["0"]["mean_novelty"]
+    assert h["30"]["mean_rests"] > h["20"]["mean_rests"] + 10
+    assert h["30"]["mean_cares"] < h["20"]["mean_cares"] * 0.6
+    assert h["30"]["mean_explores"] < h["20"]["mean_explores"]
+    assert abs(h["30"]["mean_high_fear_steps"] - 0.15) < 0.03
+    # g3 with postcare30: same jump pattern
+    g = s["g3_with_postcare30"]
+    assert abs(g["0"]["mean_harms"] - g["20"]["mean_harms"]) < 0.55
+    assert g["20"]["mean_harms"] - g["30"]["mean_harms"] > 1.1
+    assert g["30"]["mean_rests"] > g["20"]["mean_rests"] + 18
+    assert g["30"]["mean_cares"] < g["20"]["mean_cares"] * 0.55
+    assert g["30"]["mean_novelty"] > g["20"]["mean_novelty"]
+    assert abs(g["30"]["mean_high_fear_steps"] - 0.85) < 0.04
+    print("harm-guard duration jump-at-k30 test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -1243,3 +1279,4 @@ if __name__ == "__main__":
     test_protection_window_k30_cuts_worst_case_harms_and_high_fear_tails()
     test_post_harm_guard_reduces_injury_even_without_care_and_combines_with_post_care_guard()
     test_harm_guard_and_both30_hold_across_grid_with_low_danger_novelty_cost()
+    test_post_harm_guard_duration_has_jump_at_k30_not_linear_dose()
