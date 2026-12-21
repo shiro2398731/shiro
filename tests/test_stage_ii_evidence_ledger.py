@@ -19,6 +19,14 @@ def test_ledger_entries_paths_statuses_and_live_scope_consistent():
     assert out["status_counts"]["mixed_or_limited"] >= 3
     assert out["status_counts"]["engineering_verified"] == 2
     assert out["live_integrated_modules"] == ["goal_guard_research", "short_loop_research"]
+    integrated = next(e for e in ledger["entries"] if e["id"] == "integrated_adaptive_caution")
+    assert len(integrated["docs"]) >= 17
+    assert "docs/2026-12-21_mix_probe_period_sweep.md" in integrated["docs"]
+    assert "docs/2026-12-21_mix_need_probe_activation.md" in integrated["docs"]
+    assert "tests/test_need_probe_validation.py" in integrated["tests"]
+    mixed = next(e for e in ledger["entries"] if e["id"] == "safe_value_aware_caution_fallback")
+    assert "docs/2026-12-21_need_probe_100seed_validation.md" in mixed["docs"]
+    assert "tests/test_need_probe_validation.py" in mixed["tests"]
     print("evidence ledger consistency test passed")
 
 
