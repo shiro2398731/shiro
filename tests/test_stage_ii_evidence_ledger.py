@@ -35,8 +35,8 @@ def test_ledger_entries_paths_statuses_and_live_scope_consistent():
     grounded = next(e for e in ledger["entries"] if e["id"] == "grounded_action_proxy_constructed_interface")
     assert grounded["scope"] == "isolated_toy" and grounded["status"] == "mixed_or_limited"
     assert grounded["module"] == "src/L5_cognition/grounded_action_research.py"
-    assert len(grounded["docs"]) == 25
-    assert grounded["tests"] == ["tests/test_grounded_action_research.py", "tests/test_severe_care_validation.py", "tests/test_severe_care_danger_validation.py", "tests/test_severe_threshold_validation.py", "tests/test_severe_soft_validation.py", "tests/test_severe_soft_danger_validation.py", "tests/test_severe_care_energy_validation.py"]
+    assert len(grounded["docs"]) == 26
+    assert grounded["tests"] == ["tests/test_grounded_action_research.py", "tests/test_severe_care_validation.py", "tests/test_severe_care_danger_validation.py", "tests/test_severe_threshold_validation.py", "tests/test_severe_soft_validation.py", "tests/test_severe_soft_danger_validation.py", "tests/test_severe_care_energy_validation.py", "tests/test_severe_tension_gate_validation.py"]
     assert "docs/2026-12-21_grounded_action_tension_soothe.md" in grounded["docs"]
     assert "tension" in grounded["summary"] and "soothe" in grounded["summary"]
     assert "docs/2026-12-21_grounded_action_care_seeking.md" in grounded["docs"]
@@ -76,6 +76,8 @@ def test_ledger_entries_paths_statuses_and_live_scope_consistent():
     assert "FATIGUE/ENERGY BOUNDARY" in grounded["summary"] and "Deep fatigue reduces both baseline distress and relief headroom" in grounded["summary"]
     assert "docs/2026-12-21_severe_care_tension_gate.md" in grounded["docs"]
     assert "TENSION-GATE CHECK" in grounded["summary"] and "does not hijack soothe" in grounded["summary"]
+    assert "docs/2026-12-21_severe_tension_gate_100seed_validation.md" in grounded["docs"]
+    assert "TENSION-GATE FRESH100 CONFIRMATION" in grounded["summary"] and "near-equivalent" in grounded["summary"]
     assert "BY CONSTRUCTION" in grounded["summary"] and "NOT evidence" in grounded["summary"]
     print("evidence ledger consistency test passed")
 
