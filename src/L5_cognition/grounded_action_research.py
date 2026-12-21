@@ -501,3 +501,40 @@ def severe_min_energy_comparison(seeds=range(40), energies=(0.15, 0.50, 0.80),
         }
         for e in energies
     }
+
+
+def _quantile_sorted(values, q: float) -> float:
+    s = sorted(values)
+    pos = (len(s) - 1) * q
+    lo = int(pos)
+    hi = min(lo + 1, len(s) - 1)
+    return s[lo] + (s[hi] - s[lo]) * (pos - lo)
+
+
+def severe_soft_tail_risk(seeds=range(40), p_harm: float = 0.45, initial_fear: float = 0.70) -> dict:
+    """Per-seed tail risk (median/p90/min/max) for no-care vs hard severe vs soft gain1/gain3."""
+    configs = {
+        "nocare": {},
+        "hard_severe_08": {"initial_care_available": 0.80, "care_mode": "severe_graded"},
+        "soft_gain1": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft",
+                       "severe_soft_gain": 1.0},
+        "soft_gain3": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft",
+                       "severe_soft_gain": 3.0},
+    }
+    metrics = ("harms", "high_fear_steps", "unmet_integral", "novelty", "cares", "safe_probes")
+    out = {}
+    for name, kw in configs.items():
+        runs = [simulate_grounded_loop(seed=s, steps=400, p_harm=p_harm, initial_fear=initial_fear, **kw)
+                for s in seeds]
+        row = {}
+        for key in metrics:
+            vals = [r[key] for r in runs]
+            row[key] = {
+                "mean": sum(vals) / len(vals),
+                "median": _quantile_sorted(vals, 0.5),
+                "p90": _quantile_sorted(vals, 0.9),
+                "min": min(vals),
+                "max": max(vals),
+            }
+        out[name] = row
+    return out

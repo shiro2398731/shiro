@@ -15,7 +15,7 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     severe_care_energy_sweep, severe_care_tension_gate_comparison,
     severe_soft_energy_scaling_comparison, severe_soft_danger_sweep,
     severe_min_energy_comparison, severe_slow_recovery_comparison,
-    summarize_grounded_loop, trace_actions,
+    severe_soft_tail_risk, summarize_grounded_loop, trace_actions,
 )
 
 
@@ -931,6 +931,40 @@ def test_requiring_higher_minimum_energy_for_soft_care_is_a_bad_trade():
     print("higher minimum-energy care gate negative test passed")
 
 
+def test_severe_soft_tail_risk_mean_hides_tail_tradeoffs():
+    t = severe_soft_tail_risk()
+    n, hard, g1, g3 = (t[k] for k in ("nocare", "hard_severe_08", "soft_gain1", "soft_gain3"))
+    # means match previous summarize values
+    assert abs(n["high_fear_steps"]["mean"] - 10.10) < 0.05 and abs(g1["high_fear_steps"]["mean"] - 4.12) < 0.05
+    assert abs(g3["high_fear_steps"]["mean"] - 1.62) < 0.05 and abs(hard["high_fear_steps"]["mean"] - 0.95) < 0.05
+    # gain1 halves the worst high-fear tail vs no-care, but raises the harms tail by ~2-3
+    assert g1["high_fear_steps"]["p90"] <= n["high_fear_steps"]["p90"] - 5
+    assert g1["high_fear_steps"]["max"] <= n["high_fear_steps"]["max"] - 5
+    assert 1 < g1["harms"]["p90"] - n["harms"]["p90"] < 3
+    assert g1["harms"]["max"] == n["harms"]["max"] + 3
+    assert g1["harms"]["max"] < hard["harms"]["max"]
+    # hard severe has the best high-fear tail but the heaviest harms/cares tail
+    assert hard["high_fear_steps"]["p90"] < g1["high_fear_steps"]["p90"]
+    assert hard["high_fear_steps"]["max"] < g1["high_fear_steps"]["max"]
+    assert hard["harms"]["p90"] > g1["harms"]["p90"] + 1
+    assert hard["harms"]["max"] > g1["harms"]["max"] + 1
+    assert hard["cares"]["max"] > g1["cares"]["max"] + 10
+    # soft gain3 improves the median like hard, but its high-fear tail is heavier than hard (probabilistic leftover)
+    assert abs(g3["high_fear_steps"]["median"] - hard["high_fear_steps"]["median"]) < 0.1
+    assert g3["high_fear_steps"]["p90"] > hard["high_fear_steps"]["p90"] + 1
+    assert g3["high_fear_steps"]["max"] > hard["high_fear_steps"]["max"] + 1
+    assert g3["harms"]["p90"] < hard["harms"]["p90"] - 0.5
+    assert g3["cares"]["max"] < hard["cares"]["max"] - 3
+    # safe-probe floor drops under every care mode (worst-case protection lower)
+    for x in (hard, g1, g3):
+        assert x["safe_probes"]["min"] < n["safe_probes"]["min"] - 3
+        assert x["safe_probes"]["median"] < n["safe_probes"]["median"]
+    # unmet tail: gain1 much lower than no-care, near hard at median but heavier p90/max than hard
+    assert g1["unmet_integral"]["p90"] < n["unmet_integral"]["p90"] - 0.3
+    assert g1["unmet_integral"]["p90"] > hard["unmet_integral"]["p90"] + 0.2
+    print("severe soft tail-risk test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -956,3 +990,4 @@ if __name__ == "__main__":
     test_instantaneous_energy_scaling_of_soft_gain_is_limited_not_a_win()
     test_slow_recovery_still_fails_energy_scaled_gain_and_kills_care_value_at_extreme()
     test_requiring_higher_minimum_energy_for_soft_care_is_a_bad_trade()
+    test_severe_soft_tail_risk_mean_hides_tail_tradeoffs()
