@@ -8,7 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.secure_base_exploration_research import (  # noqa: E402
     secure_base_policy_comparison, simulate_secure_base, summarize_secure_base,
-    threat_frequency_sweep,
+    threat_frequency_sweep, window_size_case_sweep,
 )
 
 
@@ -154,9 +154,60 @@ def test_threat_frequency_boundary_floor_mid_and_high_harness_cost():
     print("secure-base threat-frequency boundary test passed")
 
 
+def test_window_size_tradeoff_large_wins_steady_high_threat_k4_down_k2_up():
+    sw = window_size_case_sweep()
+    ks = (2, 4, 8, 12)
+    for k in ks:
+        for case, d in sw[k].items():
+            assert d["total_crashes"] == 0, (k, case)
+    mid = sw[12]["reliable_mid"]; mid4 = sw[4]["reliable_mid"]
+    # stable reliable moderate: K12 slightly better than K4 on most metrics
+    assert mid["mean_low_energy_steps"] < mid4["mean_low_energy_steps"]
+    assert mid["mean_high_fear_steps"] < mid4["mean_high_fear_steps"]
+    assert mid["mean_unmet_integral"] < mid4["mean_unmet_integral"]
+    assert mid["mean_novelty_total"] > mid4["mean_novelty_total"]
+    assert sw[2]["reliable_mid"]["mean_low_energy_steps"] > mid4["mean_low_energy_steps"]
+    # high threat reliable: larger window monotonically improves all key metrics
+    for metric in ("mean_low_energy_steps", "mean_high_fear_steps", "mean_unmet_integral"):
+        vals = [sw[k]["reliable_high"][metric] for k in ks]
+        assert all(b < a for a, b in zip(vals, vals[1:])), (metric, vals)
+    nv = [sw[k]["reliable_high"]["mean_novelty_total"] for k in ks]
+    assert all(b > a for a, b in zip(nv, nv[1:])), nv
+    high12 = sw[12]["reliable_high"]
+    assert high12["mean_low_energy_steps"] < 8 and high12["mean_high_fear_steps"] < 5
+    assert high12["mean_self_soothes"] < 5 and high12["mean_novelty_total"] > 13.7
+    # ... but still not an oracle: always-seek remains better under high threat
+    oracle = summarize_secure_base("always_seek", p_care=0.85, p_threat=0.15)
+    assert high12["mean_low_energy_steps"] > oracle["mean_low_energy_steps"]
+    assert high12["mean_high_fear_steps"] > oracle["mean_high_fear_steps"]
+    assert high12["mean_unmet_integral"] > oracle["mean_unmet_integral"]
+    assert high12["mean_novelty_total"] < oracle["mean_novelty_total"]
+    # down-shift: K4 adapts best; large windows lag badly
+    down = sw[4]["down_85_to_15"]
+    for k in (8, 12):
+        assert down["mean_low_energy_steps"] < sw[k]["down_85_to_15"]["mean_low_energy_steps"]
+        assert down["mean_high_fear_steps"] < sw[k]["down_85_to_15"]["mean_high_fear_steps"]
+        assert down["mean_unmet_integral"] < sw[k]["down_85_to_15"]["mean_unmet_integral"]
+        assert down["mean_novelty_total"] > sw[k]["down_85_to_15"]["mean_novelty_total"]
+    assert down["mean_low_energy_steps"] < sw[2]["down_85_to_15"]["mean_low_energy_steps"]
+    # up-shift: K2 best among windows; K4/K8/K12 closer but weaker on energy/unmet/novelty
+    up2 = sw[2]["up_15_to_85"]
+    for k in (4, 8, 12):
+        assert up2["mean_low_energy_steps"] < sw[k]["up_15_to_85"]["mean_low_energy_steps"]
+        assert up2["mean_unmet_integral"] < sw[k]["up_15_to_85"]["mean_unmet_integral"]
+        assert up2["mean_novelty_total"] > sw[k]["up_15_to_85"]["mean_novelty_total"]
+    # unreliable mid: large windows slightly reduce low-energy/high-fear vs K4, no novelty gain
+    un4, un8 = sw[4]["unreliable_mid"], sw[8]["unreliable_mid"]
+    assert un8["mean_low_energy_steps"] < un4["mean_low_energy_steps"]
+    assert un8["mean_high_fear_steps"] < un4["mean_high_fear_steps"]
+    assert abs(un8["mean_novelty_total"] - un4["mean_novelty_total"]) < 0.02
+    print("secure-base window-size tradeoff test passed")
+
+
 if __name__ == "__main__":
     test_reliable_care_releases_energy_and_exploration_secure_base_effect()
     test_unreliable_care_collapse_vs_adaptive_tradeoff()
     test_switch_down_and_up_trust_window_vs_always_seek_and_no_care()
     test_dual_t2_almost_degenerates_to_window4_and_window_size_tradeoff()
     test_threat_frequency_boundary_floor_mid_and_high_harness_cost()
+    test_window_size_tradeoff_large_wins_steady_high_threat_k4_down_k2_up()

@@ -175,3 +175,20 @@ def threat_frequency_sweep(threats=(0.03, 0.08, 0.15), seeds=range(40)) -> dict:
             out[float(pt)][p] = summarize_secure_base(
                 p, seeds=seeds, p_care=0.85, p_threat=float(pt))
     return out
+
+
+def window_size_case_sweep(windows=(2, 4, 8, 12), seeds=range(40)) -> dict:
+    """Trust-window size K across steady reliable mid/high threat, unreliable, and switches."""
+    cases = {
+        "reliable_mid": dict(p_care=0.85, p_threat=0.08),
+        "reliable_high": dict(p_care=0.85, p_threat=0.15),
+        "unreliable_mid": dict(p_care=0.15, p_threat=0.08),
+        "down_85_to_15": dict(p_care=0.85, switch_to=0.15, p_threat=0.08),
+        "up_15_to_85": dict(p_care=0.15, switch_to=0.85, p_threat=0.08),
+    }
+    out = {}
+    for k in windows:
+        out[int(k)] = {}
+        for case, kw in cases.items():
+            out[int(k)][case] = summarize_secure_base("trust_window", seeds=seeds, window_k=int(k), **kw)
+    return out
