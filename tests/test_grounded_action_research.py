@@ -8,7 +8,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.grounded_action_research import (  # noqa: E402
     BodyState, care_availability_cliff_comparison, drive_profile,
-    graded_care_comparison, graded_care_danger_sweep, grounded_intervention_comparison, grounded_loop_danger_sweep,
+    graded_care_comparison, graded_care_danger_sweep, graded_care_fear_sweep,
+    grounded_intervention_comparison, grounded_loop_danger_sweep,
     simulate_grounded_loop, state_to_action, summarize_grounded_loop, trace_actions,
 )
 
@@ -450,6 +451,45 @@ def test_graded_care_danger_sweep_low_and_high_danger_default_are_mostly_cost():
     print("graded care danger-boundary test passed")
 
 
+def test_graded_care_relief_grows_with_initial_fear_while_cost_is_roughly_flat():
+    sw = graded_care_fear_sweep()
+    fears = (0.1, 0.3, 0.5, 0.7, 0.9)
+    for row in sw.values():
+        for d in row.values():
+            assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+            assert d["mean_high_fear_steps"] < 25
+    # baseline suffering rises with initial fear
+    base_hf = [sw[f][0.0]["mean_high_fear_steps"] for f in fears]
+    base_unmet = [sw[f][0.0]["mean_unmet"] for f in fears]
+    assert all(b > a for a, b in zip(base_hf, base_hf[1:])), base_hf
+    assert all(b > a for a, b in zip(base_unmet, base_unmet[1:])), base_unmet
+    # care=.6 fixed dose: relief grows with suffering, while costs are roughly constant
+    hf_gain = [sw[f][0.0]["mean_high_fear_steps"] - sw[f][0.6]["mean_high_fear_steps"] for f in fears]
+    unmet_gain = [sw[f][0.0]["mean_unmet"] - sw[f][0.6]["mean_unmet"] for f in fears]
+    assert all(b > a for a, b in zip(hf_gain, hf_gain[1:])), hf_gain
+    assert all(u >= -1e-9 for u in unmet_gain), unmet_gain
+    assert unmet_gain[0] < 0.01 and unmet_gain[1] < 0.01
+    assert unmet_gain[2] < unmet_gain[3] < unmet_gain[4], unmet_gain
+    assert hf_gain[0] < 0.1 and hf_gain[-1] > 15
+    assert unmet_gain[0] < 0.02 and unmet_gain[-1] > 2
+    for f in fears:
+        a, b = sw[f][0.0], sw[f][0.6]
+        assert b["mean_cares"] > 90
+        assert 9 < b["mean_harms"] - a["mean_harms"] < 12
+        assert 1.2 < a["mean_novelty"] - b["mean_novelty"] < 1.8
+        assert b["mean_safe_probes"] < a["mean_safe_probes"] / 5
+        assert b["mean_rests"] > a["mean_rests"] + 60
+    # higher dose .8: slightly more relief, slightly more cost (nonincreasing highF/unmet, higher harms, lower novelty)
+    for f in fears:
+        a, b = sw[f][0.6], sw[f][0.8]
+        assert b["mean_high_fear_steps"] <= a["mean_high_fear_steps"] + 1e-9
+        assert b["mean_unmet"] <= a["mean_unmet"] + 1e-9
+        assert b["mean_harms"] > a["mean_harms"]
+        assert b["mean_novelty"] < a["mean_novelty"]
+        assert b["mean_cares"] > a["mean_cares"]
+    print("graded care initial-fear sweep test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -464,3 +504,4 @@ if __name__ == "__main__":
     test_graded_probability_care_mode_smooths_cliff_with_continuous_tradeoff()
     test_alternate_care_safe_probe_mode_is_mostly_inert_and_not_a_solution()
     test_graded_care_danger_sweep_low_and_high_danger_default_are_mostly_cost()
+    test_graded_care_relief_grows_with_initial_fear_while_cost_is_roughly_flat()

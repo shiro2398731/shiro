@@ -270,3 +270,17 @@ def graded_care_danger_sweep(seeds=range(40), p_harms=(0.20, 0.45, 0.70),
         }
         for ph in p_harms
     }
+
+
+def graded_care_fear_sweep(seeds=range(40), fears=(0.10, 0.30, 0.50, 0.70, 0.90),
+                           care_levels=(0.0, 0.60, 0.80)) -> dict:
+    """Graded-probability care versus initial fear at mid danger (p_harm=.45)."""
+    return {
+        float(f): {
+            float(ca): summarize_grounded_loop(seeds=seeds, initial_fear=float(f), p_harm=0.45,
+                                                initial_care_available=float(ca),
+                                                care_mode="graded_probability")
+            for ca in care_levels
+        }
+        for f in fears
+    }
