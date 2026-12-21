@@ -26,6 +26,7 @@ class NeedState:
     unmet_integral: float = 0.0
     rest_gain_ema: float = 0.16
     rest_gain_updates: int = 0
+    action_loss_ema: float = 0.10
 
 
 def choose_action(state: NeedState, policy: str, *,
@@ -54,6 +55,14 @@ def choose_action(state: NeedState, policy: str, *,
         # Estimate rest recovery and raise the safety floor when recovery is
         # poor; threshold in [.18,.42]. Uses only observed numeric rest gains.
         override = min(0.42, max(0.18, 0.18 + 3.0 * (0.16 - state.rest_gain_ema)))
+        return choose_action(state, "urgency", safety_override=override,
+                             fixed_rest=fixed_rest)
+    if policy == "adaptive_ratio":
+        # Multi-signal safety floor: compare observed non-rest action energy
+        # loss against observed rest recovery. High cost/recovery ratio raises
+        # the rest floor; benign regimes stay near the low .18 floor.
+        ratio = state.action_loss_ema / max(0.01, state.rest_gain_ema)
+        override = min(0.42, max(0.18, 0.18 + 0.5 * max(0.0, ratio - 0.55)))
         return choose_action(state, "urgency", safety_override=override,
                              fixed_rest=fixed_rest)
     raise ValueError(f"unknown policy: {policy}")
@@ -93,6 +102,9 @@ def step_need(state: NeedState, action: str, rng: random.Random | None = None, *
         state.explores += 1
     else:
         raise ValueError(action)
+    if action != "rest" and energy_before_drift < 0.95:
+        observed_loss = max(0.0, min(0.4, energy_before_drift - state.energy))
+        state.action_loss_ema = 0.85 * state.action_loss_ema + 0.15 * observed_loss
     state.low_energy_steps += int(state.energy <= 0.20)
     state.crashes += int(state.energy <= 0.02)
     state.high_tension_steps += int(state.tension >= 0.80)
@@ -140,4 +152,5 @@ def summarize_need_runs(policy: str = "urgency", seeds=range(20), **kwargs) -> d
             "mean_rests": statistics.fmean(r.rests for r in runs),
             "mean_soothes": statistics.fmean(r.soothes for r in runs),
             "mean_explores": statistics.fmean(r.explores for r in runs),
-            "mean_rest_gain_ema": statistics.fmean(r.rest_gain_ema for r in runs)}
+            "mean_rest_gain_ema": statistics.fmean(r.rest_gain_ema for r in runs),
+            "mean_action_loss_ema": statistics.fmean(r.action_loss_ema for r in runs)}

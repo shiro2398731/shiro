@@ -99,9 +99,54 @@ def test_adaptive_override_learns_recovery_and_has_limits():
     print("adaptive recovery override test passed")
 
 
+def test_action_loss_over_recovery_ratio_adaptive_floor():
+    base = summarize_need_runs("adaptive_ratio")
+    urg_base = summarize_need_runs("urgency")
+    # benign base stays very close to urgency .18 (small low-E steps, same tension)
+    assert base["total_crashes"] == 0
+    assert both_close(base["mean_tension"], urg_base["mean_tension"], 0.02)
+    assert both_close(base["mean_low_energy_steps"], urg_base["mean_low_energy_steps"], 0.1)
+    # poor recovery: ratio raises floor substantially, improves low-E vs .18
+    scarce_r = dict(rest_e=0.10, drift_e=0.04)
+    ratio_scarce = summarize_need_runs("adaptive_ratio", **scarce_r)
+    urg_scarce = summarize_need_runs("urgency", **scarce_r)
+    assert ratio_scarce["total_crashes"] == 0
+    assert ratio_scarce["mean_low_energy_steps"] < urg_scarce["mean_low_energy_steps"]
+    assert ratio_scarce["mean_tension"] < 0.35
+    # high action cost: ratio also adapts, improves low-E vs .18
+    cost = dict(explore_e=0.20, soothe_e=0.08, drift_e=0.03)
+    ratio_cost = summarize_need_runs("adaptive_ratio", **cost)
+    urg_cost = summarize_need_runs("urgency", **cost)
+    urg35_cost = summarize_need_runs("urgency", safety_override=0.35, **cost)
+    assert ratio_cost["mean_low_energy_steps"] < urg_cost["mean_low_energy_steps"]
+    assert ratio_cost["mean_low_energy_steps"] > urg35_cost["mean_low_energy_steps"]
+    assert ratio_cost["mean_action_loss_ema"] > base["mean_action_loss_ema"]
+    # scarcity+tension: middle ground between aggressive .18 and conservative .35
+    stress = dict(drift_e=0.035, drift_t=0.045, rest_e=0.11, soothe_e=0.07)
+    ratio_stress = summarize_need_runs("adaptive_ratio", **stress)
+    urg18_stress = summarize_need_runs("urgency", **stress)
+    urg35_stress = summarize_need_runs("urgency", safety_override=0.35, **stress)
+    assert ratio_stress["mean_low_energy_steps"] < urg18_stress["mean_low_energy_steps"]
+    assert ratio_stress["mean_low_energy_steps"] > urg35_stress["mean_low_energy_steps"]
+    assert ratio_stress["mean_high_tension_steps"] < urg35_stress["mean_high_tension_steps"]
+    assert ratio_stress["mean_unmet_integral"] < urg35_stress["mean_unmet_integral"]
+    # tension-drift stress: ratio is barely above threshold and only slightly helps
+    harsh = dict(drift_t=0.05, rest_t=0.01, soothe_t=0.20)
+    ratio_harsh = summarize_need_runs("adaptive_ratio", **harsh)
+    urg_harsh = summarize_need_runs("urgency", **harsh)
+    assert ratio_harsh["mean_low_energy_steps"] <= urg_harsh["mean_low_energy_steps"]
+    assert ratio_harsh["mean_low_energy_steps"] > 0.25  # still a gap, not solved
+    print("adaptive action-loss/recovery ratio test passed")
+
+
+def both_close(a: float, b: float, tol: float) -> bool:
+    return abs(float(a) - float(b)) <= tol
+
+
 if __name__ == "__main__":
     test_action_choices_use_numeric_state_only()
     test_urgency_vs_fixed_summary_and_paired_robustness()
     test_limit_high_tension_steps_not_strictly_lower_every_metric()
     test_scarcity_stress_tradeoff_and_safety_override_sensitivity()
     test_adaptive_override_learns_recovery_and_has_limits()
+    test_action_loss_over_recovery_ratio_adaptive_floor()
