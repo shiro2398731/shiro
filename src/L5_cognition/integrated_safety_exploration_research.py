@@ -87,6 +87,16 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
                 action = "safe"
             else:
                 action = "rest"
+        elif policy == "adaptive_gate_value_aware_mix":
+            if s.energy > energy_thr and s.fear + caution < fear_thr and s.curiosity > cur_thr:
+                action = "risky"
+            elif s.energy > 0.22 and s.curiosity > cur_thr:
+                if safe_value_ema >= safe_value_threshold or step % 3 == 0 or s.curiosity > 0.85:
+                    action = "safe"
+                else:
+                    action = "rest"
+            else:
+                action = "rest"
         else:
             raise ValueError(f"unknown policy: {policy}")
         if action == "rest":
@@ -94,7 +104,7 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
             s.fear = max(0.0, s.fear - rest_f)
             s.curiosity = min(1.0, s.curiosity + 0.01)
             s.rests += 1
-            if policy in ("adaptive_gate_recover", "adaptive_gate_value_aware"):
+            if policy in ("adaptive_gate_recover", "adaptive_gate_value_aware", "adaptive_gate_value_aware_mix"):
                 caution = max(0.0, caution - caution_safe_decay)
             elif policy == "adaptive_gate_recover_growing":
                 eff = min(caution_decay_max, caution_decay_base + caution_decay_growth * since_harm)
@@ -106,13 +116,13 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
             s.fear = max(0.0, s.fear - 0.01)
             s.safe_explores += 1
             s.novelty_total += safe_novelty
-            if policy in ("adaptive_gate_recover", "adaptive_gate_value_aware"):
+            if policy in ("adaptive_gate_recover", "adaptive_gate_value_aware", "adaptive_gate_value_aware_mix"):
                 caution = max(0.0, caution - caution_safe_decay)
             elif policy == "adaptive_gate_recover_growing":
                 eff = min(caution_decay_max, caution_decay_base + caution_decay_growth * since_harm)
                 caution = max(0.0, caution - eff)
                 since_harm += 1
-            if policy == "adaptive_gate_value_aware":
+            if policy in ("adaptive_gate_value_aware", "adaptive_gate_value_aware_mix"):
                 safe_value_ema = 0.8 * safe_value_ema + 0.2 * safe_novelty
         else:
             s.energy = max(0.0, s.energy - risky_e)
@@ -125,13 +135,13 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
                 s.fear = min(1.0, s.fear + 0.32)
                 s.harms += 1
                 s.novelty_total += 0.15
-                if policy in ("adaptive_gate", "adaptive_gate_recover", "adaptive_gate_recover_growing", "adaptive_gate_value_aware"):
+                if policy in ("adaptive_gate", "adaptive_gate_recover", "adaptive_gate_recover_growing", "adaptive_gate_value_aware", "adaptive_gate_value_aware_mix"):
                     caution = min(0.5, caution + 0.15)
                     if policy == "adaptive_gate_recover_growing":
                         since_harm = 0
             else:
                 s.novelty_total += 0.35
-                if policy in ("adaptive_gate", "adaptive_gate_recover", "adaptive_gate_recover_growing", "adaptive_gate_value_aware"):
+                if policy in ("adaptive_gate", "adaptive_gate_recover", "adaptive_gate_recover_growing", "adaptive_gate_value_aware", "adaptive_gate_value_aware_mix"):
                     caution = max(0.0, caution - 0.02)
                     if policy == "adaptive_gate_recover_growing":
                         since_harm += 1
@@ -291,6 +301,9 @@ def safe_value_comparison(seeds=range(40), safe_novelties=(0.02, 0.06, 0.12, 0.3
                 caution_safe_decay=0.003),
             "adaptive_value_aware": summarize_safety_exploration(
                 "adaptive_gate_value_aware", seeds=seeds, p_harm=0.45, safe_novelty=float(sn),
+                caution_safe_decay=0.003, safe_value_threshold=0.06),
+            "adaptive_value_mix": summarize_safety_exploration(
+                "adaptive_gate_value_aware_mix", seeds=seeds, p_harm=0.45, safe_novelty=float(sn),
                 caution_safe_decay=0.003, safe_value_threshold=0.06),
         }
     return out

@@ -352,6 +352,41 @@ def test_value_aware_low_safe_fallback_restores_novelty_but_costs_curiosity_unme
     print("value-aware safe fallback tradeoff test passed")
 
 
+def test_value_aware_mix_fallback_gets_modest_low_value_novelty_gain_without_unmet_blowup():
+    c = safe_value_comparison()
+    low = c[0.02]
+    f, r, va, mx = (low[k] for k in ("integrated", "adaptive_recover", "adaptive_value_aware", "adaptive_value_mix"))
+    for name, d in low.items():
+        assert d["total_crashes"] == 0, name
+    # modest novelty gain over always-safe recover, far from full-rest value_aware novelty
+    assert mx["mean_novelty_total"] > r["mean_novelty_total"] + 0.5
+    assert mx["mean_novelty_total"] < f["mean_novelty_total"]
+    assert mx["mean_novelty_total"] < va["mean_novelty_total"]
+    # unmet stays near recover, avoiding the rest-only blow-up
+    assert mx["mean_unmet_integral"] < 1.2 * r["mean_unmet_integral"]
+    assert mx["mean_unmet_integral"] < va["mean_unmet_integral"] / 20
+    # protection nearly retained: small harm cost vs recover, far below fixed
+    assert mx["mean_harms"] > r["mean_harms"] and mx["mean_harms"] < r["mean_harms"] + 1.0
+    assert mx["mean_high_fear_steps"] < r["mean_high_fear_steps"]
+    assert mx["mean_low_energy_steps"] < r["mean_low_energy_steps"]
+    assert mx["mean_risky_explores"] > r["mean_risky_explores"] and mx["mean_risky_explores"] < f["mean_risky_explores"]
+    assert mx["mean_safe_explores"] > f["mean_safe_explores"] + 10
+    # at/above safe-value threshold, mix equals recover behavior
+    for sn in (0.06, 0.12, 0.30):
+        row = c[sn]
+        rec, mx2 = row["adaptive_recover"], row["adaptive_value_mix"]
+        for metric in ("mean_novelty_total", "mean_high_fear_steps", "mean_harms", "mean_unmet_integral",
+                       "mean_risky_explores", "mean_safe_explores", "mean_caution"):
+            assert abs(mx2[metric] - rec[metric]) < 1e-9, (sn, metric)
+    # reproducible
+    s1 = simulate_safety_exploration("adaptive_gate_value_aware_mix", seed=7, steps=150, p_harm=0.45,
+                                     safe_novelty=0.02, caution_safe_decay=0.003, safe_value_threshold=0.06)
+    s2 = simulate_safety_exploration("adaptive_gate_value_aware_mix", seed=7, steps=150, p_harm=0.45,
+                                     safe_novelty=0.02, caution_safe_decay=0.003, safe_value_threshold=0.06)
+    assert s1 == s2
+    print("value-aware mix fallback modest-gain test passed")
+
+
 if __name__ == "__main__":
     test_moderate_danger_integrated_triple_gate_dominates_single_gates()
     test_dangerous_and_safe_regimes_tradeoffs_hold()
@@ -363,3 +398,4 @@ if __name__ == "__main__":
     test_growing_decay_approaches_fixed_low_danger_and_respects_protection_tradeoffs()
     test_safe_exploration_value_boundary_caution_novelty_depends_on_alternatives()
     test_value_aware_low_safe_fallback_restores_novelty_but_costs_curiosity_unmet_protection()
+    test_value_aware_mix_fallback_gets_modest_low_value_novelty_gain_without_unmet_blowup()
