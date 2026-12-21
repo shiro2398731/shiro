@@ -1,6 +1,8 @@
-"""Candidate-only short-fragment loop detector research (S2-56).
+"""Short-fragment loop detector / output gate (S2-56; integrated live 2026-12-21).
 
-NOT imported by live P2 / DialogueMemory / spoke(). Pure functions + no LLM.
+Originally candidate-only research; authorized maintenance on 2026-12-21 wired
+it into DialogueMemory.spoke and process_2_mind._submit_candidate output gates.
+Pure functions + no LLM.
 Motivation (read-only archive forensics): existing is_repetitive_text only
 catches long repetitive strings (len >= 80), while archived short fragment
 stacks like "你感 / 小灯在吗 / 你感" or "今天 / 今天 / 今天" are 14-42 chars.

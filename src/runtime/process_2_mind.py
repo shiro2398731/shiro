@@ -68,6 +68,8 @@ from src.L5_cognition.framework.dialogue import (
 from src.L5_cognition.action import NAMES as ACTION_NAMES
 from src.L3_memory.experience import ExperienceLedger, snapshot as experience_snapshot
 from src.L3_memory.heard import HeardMemory
+from src.L5_cognition.short_loop_research import should_hold_reply
+from src.L5_cognition.goal_guard_research import autonomous_output_allowed
 
 P2_BUILD = "2026-12-11-r327"
 GOAL_HORIZON = max(1, int(_os.environ.get("SHIRO_GOAL_HORIZON", "5")))
@@ -897,6 +899,25 @@ def main() -> int:
             print(f"[P2] repetitive candidate suppressed: "
                   f"len={len(candidate)} head={candidate[:40]!r}", flush=True)
             return
+        # Maintenance 2026-12-21: gate short-fragment stacks and low-diversity
+        # cross-turn loops before they can enter the output queue/memory.
+        recent_said = [str(r.get("text", "")) for r in list(dialogue_memory.turns)[-10:]
+                       if r.get("role") == "said"]
+        _hold_gate = should_hold_reply(candidate, recent_texts=recent_said)
+        if _hold_gate.get("hold"):
+            print(f"[P2] short-loop candidate held: "
+                  f"reasons={_hold_gate.get('reasons')} head={candidate[:40]!r}", flush=True)
+            return
+        # Maintenance 2026-12-21: autonomous expression must clear the old
+        # 3-char/3-distinct floor; reject degenerate two-cycle repeated tokens
+        # and digit-bearing spontaneous fragments (observed 你感/长超长超/压力2).
+        if str(origin) in ("spontaneous", "memory"):
+            _auto_gate = autonomous_output_allowed(candidate)
+            if not _auto_gate["allowed"]:
+                print(f"[P2] low-quality autonomous candidate suppressed: "
+                      f"origin={origin} reasons={_auto_gate['reasons']} "
+                      f"head={candidate[:40]!r}", flush=True)
+                return
         if str(origin) == "memory":
             hist = [str(t) for t in dialogue_memory.self_output_history]
             if any(h and (h in candidate or candidate in h) for h in hist):
@@ -1607,9 +1628,11 @@ def main() -> int:
                             or _top.get("actual") or ""))
                     _goal_source = "concern"
                 if not _goal_text:
-                    _goal_text = dialogue_memory.goal_phrase(
-                        dialogue_memory.select_goal_text())
-                    _goal_source = "memory"
+                    # Maintenance 2026-12-21: no memory-only fallback goals.
+                    # Old archive/turn fragments must not self-generate active
+                    # goals; autonomy can still propose self/concern/input goals.
+                    status["goal_next_blocked"] = "memory_goal_fallback_disabled"
+                    print("[P2] memory-only goal fallback disabled", flush=True)
                 if _goal_text:
                         dialogue_memory.start_goal(
                             _goal_text,
@@ -1623,8 +1646,6 @@ def main() -> int:
                         goal_idle["last"] = time.monotonic()
                         status["goal_replaced"] = _goal_text[:40]
                         status["goal_next_blocked"] = ""
-                else:
-                    status["goal_next_blocked"] = "no_clean_theme"
             if (outcome_probe["pending"] is False
                     and dialogue_memory.active_goal
                     and time.monotonic() - goal_rearm["t"] >= 2.0):
@@ -1803,22 +1824,9 @@ def main() -> int:
                             "tension": before_state.get("tension_now"),
                         }
                         recall_probe["pending"] = True
-                        _goal_seed = dialogue_memory.goal_phrase(text)
-                        if (_goal_seed
-                                and dialogue_memory.should_start_goal(
-                                    _goal_seed)):
-                            outcome_probe.update(
-                                pending=True, text=text,
-                                before=float(
-                                    before_state.get("tension_now") or 0.0),
-                                remaining=_goal_horizon(_goal_seed))
-                            dialogue_memory.start_goal(
-                                _goal_seed,
-                                float(before_state.get("tension_now") or 0.0),
-                                _goal_horizon(_goal_seed),
-                                source="recall",
-                                need_before=float(
-                                    before_state.get("need_now") or 0.0))
+                        # Maintenance 2026-12-21: memory recall no longer starts
+                        # goals; it may inform thoughts/expression only. Goal
+                        # seeds must come from external/self/concern sources.
                         if goal_avoid["action"]:
                             stream._memory_avoid_action = goal_avoid["action"]
                             goal_avoid["action"] = None

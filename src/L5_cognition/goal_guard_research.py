@@ -41,3 +41,19 @@ def goal_text_reasons(text: str) -> dict:
 
 def is_degenerate_goal_text(text: str) -> bool:
     return bool(goal_text_reasons(text)["degenerate"])
+
+
+def autonomous_output_allowed(text: str) -> dict:
+    """Maintenance 2026-12-21: quality floor for spontaneous/memory output.
+    Rejects <3 chars or <3 distinct chars, degenerate two-cycle repeats, and
+    digit-bearing autonomous fragments. Normal replies are not filtered here."""
+    t = str(text or "").strip()
+    reasons = []
+    if len(t) < 3 or len(set(t)) < 3:
+        reasons.append("below_3char_3distinct_floor")
+    info = goal_text_reasons(t)
+    if info.get("degenerate"):
+        reasons.extend(info.get("reasons") or ["degenerate"])
+    if any(ch.isdigit() for ch in t):
+        reasons.append("digit_in_autonomous_output")
+    return {"allowed": not reasons, "reasons": sorted(set(reasons))}

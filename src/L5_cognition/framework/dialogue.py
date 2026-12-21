@@ -248,13 +248,18 @@ class DialogueMemory:
         return trace
 
     def _index_archive_text(self, text: str) -> None:
-        for token in set(tokens(text)):
+        raw = str(text or "")
+        # Maintenance 2026-12-21: keep old repetitive rows bounded, and stop
+        # rewriting the whole archive index on every eviction (the 625MB
+        # rewrite caused multi-GB memory spikes). Flush every 10 evictions.
+        stored = raw[:512]
+        for token in set(tokens(raw)):
             rows = self.archive_index.setdefault(token, [])
-            if text not in rows:
-                rows.append(text)
+            if stored not in rows:
+                rows.append(stored)
                 if len(rows) > 8:
                     del rows[:-8]
-        if self.archive_index_path:
+        if self.archive_index_path and int(self.evicted) % 10 == 0:
             try:
                 p = Path(self.archive_index_path)
                 p.parent.mkdir(parents=True, exist_ok=True)
@@ -1022,6 +1027,16 @@ class DialogueMemory:
         candidate = str(text or "").strip()
         if is_repetitive_text(candidate):
             return
+        # Maintenance 2026-12-21: output-gate short-fragment stacks and
+        # low-diversity cross-turn loops before they enter memory.
+        try:
+            from ..short_loop_research import should_hold_reply
+            recent = [str(r.get("text", "")) for r in list(self.turns)[-10:]
+                      if r.get("role") == "said"]
+            if should_hold_reply(candidate, recent_texts=recent).get("hold"):
+                return
+        except Exception:
+            pass
         self.last_output = candidate
         if len(self.last_output) > MAX_SPOKEN_TEXT_CHARS:
             self.last_output = self.last_output[:MAX_SPOKEN_TEXT_CHARS]
@@ -1061,17 +1076,33 @@ class DialogueMemory:
         want = set(tokens(current))
         if not want:
             return ""
+        def _allowed(text: str) -> bool:
+            t = str(text or "").strip()
+            if not t:
+                return False
+            try:
+                from ..short_loop_research import is_short_fragment_loop
+                from ..goal_guard_research import goal_text_reasons
+                return (not is_short_fragment_loop(t)
+                        and not goal_text_reasons(t).get("degenerate"))
+            except Exception:
+                return True
         if self.archive_index:
             candidates = []
             for token in want:
                 candidates.extend(self.archive_index.get(token, []))
             best, score = "", 0
             for text in reversed(candidates):
+                if not _allowed(text):
+                    continue
                 overlap = len(want & set(tokens(text)))
                 if overlap > score:
                     best, score = text, overlap
             if best:
                 return best
+            # A loaded index is authoritative; never fall back to scanning the
+            # (multi-GB) archive tail when no allowed entry matched.
+            return ""
         path = Path(self.archive_path)
         if not path.exists():
             return ""
@@ -1087,6 +1118,8 @@ class DialogueMemory:
             except ValueError:
                 continue
             text = str(row.get("text", ""))
+            if not _allowed(text):
+                continue
             overlap = len(want & set(tokens(text)))
             if overlap > score:
                 best, score = text, overlap
@@ -1426,10 +1459,11 @@ class DialogueMemory:
                 except ValueError:
                     continue
                 text = str(row.get("text", ""))
+                stored = text[:512]
                 for token in set(tokens(text)):
                     rows = index.setdefault(token, [])
-                    if text not in rows:
-                        rows.append(text)
+                    if stored not in rows:
+                        rows.append(stored)
                         if len(rows) > 8:
                             del rows[:-8]
         except OSError:

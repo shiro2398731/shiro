@@ -6,7 +6,9 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from src.L5_cognition.goal_guard_research import goal_text_reasons, is_degenerate_goal_text  # noqa: E402
+from src.L5_cognition.goal_guard_research import (  # noqa: E402
+    autonomous_output_allowed, goal_text_reasons, is_degenerate_goal_text,
+)
 
 
 def test_degenerate_goal_texts_caught():
@@ -37,7 +39,18 @@ def test_goal_guard_boundary_false_positive_documented():
     print("goal guard boundary test passed")
 
 
+def test_autonomous_output_allowed_gate():
+    for t in ("你感", "压力2", "长超长超", "妈妈抱抱"):
+        r = autonomous_output_allowed(t)
+        assert r["allowed"] is False, (t, r)
+    for t in ("今天有点安静", "妈妈我在", "今天天气好"):
+        r = autonomous_output_allowed(t)
+        assert r["allowed"] is True, (t, r)
+    print("autonomous output gate test passed")
+
+
 if __name__ == "__main__":
     test_degenerate_goal_texts_caught()
     test_coherent_goal_texts_not_degenerate()
     test_goal_guard_boundary_false_positive_documented()
+    test_autonomous_output_allowed_gate()

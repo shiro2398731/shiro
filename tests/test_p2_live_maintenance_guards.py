@@ -1,0 +1,63 @@
+"""Regression tests for 2026-12-21 live P2 maintenance guards (temporary dirs only)."""
+from __future__ import annotations
+
+import json
+import pathlib
+import sys
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from src.L5_cognition.framework.dialogue import DialogueMemory  # noqa: E402
+
+
+def test_live_index_caps_rows_and_batches_writes():
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    mem = DialogueMemory(capacity=3, archive_path=str(tmp / "a.jsonl"),
+                         archive_index_path=str(tmp / "i.json"))
+    long_text = "长旧复读文本" * 200
+    # trigger evictions through live _append path; 13 rows/cap3 -> 10 evicted (flush point)
+    for i in range(13):
+        mem._append({"role": "said", "text": long_text + str(i)})
+    assert mem.evicted == 10
+    idx_path = tmp / "i.json"
+    assert idx_path.exists()
+    first = idx_path.read_bytes()
+    idx = json.loads(first.decode("utf-8"))
+    vals = [v for rows in idx.values() for v in rows]
+    assert vals and all(len(v) <= 512 for v in vals)
+    # 11th eviction: should not rewrite the index file every eviction
+    mem._append({"role": "said", "text": "新句子独特令牌甲乙丙丁"})
+    assert mem.evicted == 11 and idx_path.read_bytes() == first
+    # fill to 20th eviction: flush happens again and includes later rows
+    for i in range(9):
+        mem._append({"role": "said", "text": "后续正常句子" + str(i)})
+    assert mem.evicted == 20 and idx_path.read_bytes() != first
+    print("live index cap/batch test passed")
+
+
+def test_live_recall_does_not_fall_back_to_archive_tail():
+    tmp = pathlib.Path(tempfile.mkdtemp())
+    archive = tmp / "a.jsonl"
+    archive.write_text('{"role":"said","text":"你感 / 小灯在吗 / 你感"}\n', encoding="utf-8")
+    index = tmp / "i.json"
+    index.write_text('{"__archive_index_cleared_20261221__": []}', encoding="utf-8")
+    mem = DialogueMemory.load(str(tmp / "mem.json"), archive_path=str(archive), archive_index_path=str(index))
+    assert mem.recall_archived("你感") == ""
+    assert mem.recall_archived("小灯") == ""
+    print("live recall no tail fallback test passed")
+
+
+def test_live_spoke_blocks_short_fragment_and_accepts_normal():
+    mem = DialogueMemory()
+    mem.spoke("你感 / 小灯在吗 / 你感")
+    assert mem.last_output == "" and len(mem.turns) == 0
+    mem.spoke("妈妈，今天有点累，但我在。")
+    assert mem.last_output.startswith("妈妈，今天") and len(mem.turns) == 1
+    print("live spoke short-loop gate test passed")
+
+
+if __name__ == "__main__":
+    test_live_index_caps_rows_and_batches_writes()
+    test_live_recall_does_not_fall_back_to_archive_tail()
+    test_live_spoke_blocks_short_fragment_and_accepts_normal()
