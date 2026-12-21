@@ -10,7 +10,8 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     BodyState, care_availability_cliff_comparison, drive_profile,
     graded_care_comparison, graded_care_danger_sweep, graded_care_fear_sweep,
     grounded_intervention_comparison, grounded_loop_danger_sweep,
-    simulate_grounded_loop, state_to_action, summarize_grounded_loop, trace_actions,
+    severe_graded_comparison, simulate_grounded_loop, state_to_action,
+    summarize_grounded_loop, trace_actions,
 )
 
 
@@ -490,6 +491,60 @@ def test_graded_care_relief_grows_with_initial_fear_while_cost_is_roughly_flat()
     print("graded care initial-fear sweep test passed")
 
 
+def test_severe_graded_care_keeps_most_relief_at_much_lower_cost_but_default_pays_for_nothing():
+    c = severe_graded_comparison()
+    for row in c.values():
+        for d in row.values():
+            assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+    # default (no initial distress): severe mode still costs, but much less than full graded mode and no relief gain
+    dflt = c["default"]
+    n, g, s6, s8 = (dflt[k] for k in ("nocare", "graded_08", "severe_06", "severe_08"))
+    assert abs(s8["mean_high_fear_steps"] - n["mean_high_fear_steps"]) < 0.02
+    assert abs(s8["mean_unmet"] - n["mean_unmet"]) < 0.002
+    assert 2 < s8["mean_harms"] - n["mean_harms"] < 5
+    assert 0.3 < n["mean_novelty"] - s8["mean_novelty"] < 0.6
+    assert s8["mean_safe_probes"] > n["mean_safe_probes"] / 2
+    assert s8["mean_harms"] < g["mean_harms"] - 5
+    assert s8["mean_novelty"] > g["mean_novelty"] + 0.8
+    assert s8["mean_safe_probes"] > g["mean_safe_probes"] + 30
+    assert s8["mean_rests"] < g["mean_rests"] - 50
+    # F.70: severe .8 gives as much/better relief than graded .8 at far lower cost and keeps most safe probing
+    f70 = c["initial_fear_070"]
+    n, g, s6, s8 = (f70[k] for k in ("nocare", "graded_08", "severe_06", "severe_08"))
+    assert s8["mean_high_fear_steps"] < g["mean_high_fear_steps"] and s8["mean_high_fear_steps"] < 2
+    assert n["mean_high_fear_steps"] - s8["mean_high_fear_steps"] > 8
+    assert s8["mean_unmet"] < g["mean_unmet"] and n["mean_unmet"] - s8["mean_unmet"] > 0.45
+    assert s8["mean_harms"] > n["mean_harms"] + 2 and s8["mean_harms"] < g["mean_harms"] - 5
+    assert s8["mean_novelty"] > g["mean_novelty"] + 1 and s8["mean_novelty"] < n["mean_novelty"]
+    assert s8["mean_safe_probes"] > g["mean_safe_probes"] + 30 and s8["mean_safe_probes"] > 45
+    assert s8["mean_rests"] < g["mean_rests"] - 50 and s8["mean_rests"] > n["mean_rests"]
+    assert s8["mean_cares"] < g["mean_cares"] / 3
+    # F.90: strong relief nearly equal to graded, cost still far below graded
+    f90 = c["initial_fear_090"]
+    n, g, s6, s8 = (f90[k] for k in ("nocare", "graded_08", "severe_06", "severe_08"))
+    assert s8["mean_high_fear_steps"] < 5.5 and s8["mean_high_fear_steps"] < n["mean_high_fear_steps"] / 3
+    assert s8["mean_unmet"] < 0.6 and s8["mean_unmet"] < n["mean_unmet"] / 5
+    assert abs(s8["mean_high_fear_steps"] - g["mean_high_fear_steps"]) < 0.6
+    assert s8["mean_harms"] < g["mean_harms"] - 5 and s8["mean_harms"] > n["mean_harms"] + 2
+    assert s8["mean_novelty"] > g["mean_novelty"] + 1 and s8["mean_novelty"] < n["mean_novelty"]
+    assert s8["mean_safe_probes"] > g["mean_safe_probes"] + 30 and s8["mean_safe_probes"] > 45
+    assert s8["mean_rests"] < g["mean_rests"] - 50
+    assert s8["mean_cares"] < g["mean_cares"] / 3
+    # higher severe dose .6->.8: slightly better relief for slightly more cost
+    for key in ("initial_fear_070", "initial_fear_090"):
+        a, b = c[key]["severe_06"], c[key]["severe_08"]
+        assert b["mean_high_fear_steps"] < a["mean_high_fear_steps"]
+        assert b["mean_unmet"] < a["mean_unmet"]
+        assert b["mean_harms"] > a["mean_harms"] and b["mean_novelty"] < a["mean_novelty"]
+        assert b["mean_cares"] > a["mean_cares"]
+    # word invariance by construction
+    assert simulate_grounded_loop(seed=5, steps=80, initial_fear=0.70, initial_care_available=0.80,
+                                  care_mode="severe_graded", utterance="抱抱") == \
+        simulate_grounded_loop(seed=5, steps=80, initial_fear=0.70, initial_care_available=0.80,
+                               care_mode="severe_graded", utterance="别碰我")
+    print("severe graded care relief/cost test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -505,3 +560,4 @@ if __name__ == "__main__":
     test_alternate_care_safe_probe_mode_is_mostly_inert_and_not_a_solution()
     test_graded_care_danger_sweep_low_and_high_danger_default_are_mostly_cost()
     test_graded_care_relief_grows_with_initial_fear_while_cost_is_roughly_flat()
+    test_severe_graded_care_keeps_most_relief_at_much_lower_cost_but_default_pays_for_nothing()

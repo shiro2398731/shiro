@@ -113,6 +113,12 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
                 action = "seek_care"
             else:
                 action = state_to_action(BodyState(e, f, c, caution, tension, 0.0), utterance, "distress_first")
+        elif care_mode == "severe_graded":
+            severe = (f + caution >= 0.60) or (tension >= 0.85)
+            if e > 0.35 and severe and care > 0.0 and care_rng.random() < care:
+                action = "seek_care"
+            else:
+                action = state_to_action(BodyState(e, f, c, caution, tension, 0.0), utterance, "distress_first")
         elif care_mode == "care_alternate_safe_probe":
             fc_now = _clamp01(f + caution)
             if e > 0.35 and care >= 0.5 and (fc_now >= 0.45 or tension >= 0.65):
@@ -284,3 +290,19 @@ def graded_care_fear_sweep(seeds=range(40), fears=(0.10, 0.30, 0.50, 0.70, 0.90)
         }
         for f in fears
     }
+
+
+def severe_graded_comparison(seeds=range(40)) -> dict:
+    """Compare no-care, graded care (.8), and severe-only graded care (.6/.8) at default/F.70/F.90."""
+    configs = {
+        "nocare": {},
+        "graded_08": {"initial_care_available": 0.80, "care_mode": "graded_probability"},
+        "severe_06": {"initial_care_available": 0.60, "care_mode": "severe_graded"},
+        "severe_08": {"initial_care_available": 0.80, "care_mode": "severe_graded"},
+    }
+    out = {}
+    for label, base in (("default", {}), ("initial_fear_070", {"initial_fear": 0.70}),
+                        ("initial_fear_090", {"initial_fear": 0.90})):
+        out[label] = {name: summarize_grounded_loop(seeds=seeds, p_harm=0.45, **base, **kw)
+                      for name, kw in configs.items()}
+    return out
