@@ -88,7 +88,8 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
                            severe_tension_threshold: float = 0.85, severe_soft_gain: float = 2.0,
                            severe_soft_min_ratio: float = 0.35, rest_energy_gain: float = 0.12,
                            care_min_energy: float = 0.35, post_care_protect_steps: int = 0,
-                           post_harm_protect_steps: int = 0, fatigue_guard_energy: float = 0.0) -> dict:
+                           post_harm_protect_steps: int = 0, fatigue_guard_energy: float = 0.0,
+                           severe_fear_boost: float = 0.0) -> dict:
     """Closed-loop toy: body scalars -> state_to_action -> body updates (utterance ignored).
 
     Constructed sandbox only: no live P2, no learning, no LLM. The return includes the
@@ -129,7 +130,9 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
             ex_fc = (f + caution - severe_fc_threshold) / max(1e-9, 1.0 - severe_fc_threshold)
             ex_t = (tension - severe_tension_threshold) / max(1e-9, 1.0 - severe_tension_threshold)
             excess = max(0.0, ex_fc, ex_t)
-            p_care = care * min(1.0, excess * severe_soft_gain)
+            fear_excess = _clamp01((f - 0.70) / 0.20)
+            effective_gain = severe_soft_gain * (1.0 + severe_fear_boost * fear_excess)
+            p_care = care * min(1.0, excess * effective_gain)
             if e > care_min_energy and p_care > 0.0 and care_rng.random() < p_care:
                 action = "seek_care"
             else:
@@ -917,3 +920,27 @@ def high_gain_reliability_sweep(seeds=range(40)) -> dict:
                 "total_crashes": sum(r["crashes"] for r in runs),
             }
     return out
+
+
+def fear_boost_sweep(seeds=range(40), boosts=(0.0, 2.0, 4.0, 8.0, 16.0)) -> dict:
+    """Test state-scaled gain boost above fear .70 (severe_fear_boost) for g3/g5, care .8/1.0."""
+    contexts = {
+        "f0.90_k30": dict(initial_fear=0.90, p_harm=0.45, post_harm_protect_steps=30),
+        "f0.70_k30": dict(initial_fear=0.70, p_harm=0.45, post_harm_protect_steps=30),
+        "e0.15_f0.70_k30": dict(initial_fear=0.70, initial_energy=0.15, p_harm=0.45, post_harm_protect_steps=30),
+    }
+    modes = {
+        "g3_c0.8": dict(initial_care_available=0.80, care_mode="severe_graded_soft", severe_soft_gain=3.0),
+        "g3_c1.0": dict(initial_care_available=1.00, care_mode="severe_graded_soft", severe_soft_gain=3.0),
+        "g5_c0.8": dict(initial_care_available=0.80, care_mode="severe_graded_soft", severe_soft_gain=5.0),
+        "g5_c1.0": dict(initial_care_available=1.00, care_mode="severe_graded_soft", severe_soft_gain=5.0),
+    }
+    return {
+        ctx: {
+            nm: {str(float(b)): summarize_grounded_loop(seeds=seeds, post_care_protect_steps=30,
+                                                        severe_fear_boost=float(b), **base, **mk)
+                 for b in boosts}
+            for nm, mk in modes.items()
+        }
+        for ctx, base in contexts.items()
+    }

@@ -24,6 +24,7 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     soft_gain_escalation,
     care_reliability_sweep,
     high_gain_reliability_sweep,
+    fear_boost_sweep,
     severe_min_energy_comparison, severe_slow_recovery_comparison,
     severe_soft_tail_risk, summarize_grounded_loop, trace_actions,
 )
@@ -1490,6 +1491,23 @@ def test_high_gain_plus_reliability_matches_hard_care1_tail_with_fewer_cares():
     print("high-gain x reliability tail test passed")
 
 
+def test_fear_scaled_gain_boost_above_0_70_is_inert_with_g3_g5_and_care_08_10():
+    s = fear_boost_sweep()
+    for ctx, modes in s.items():
+        for nm, rows in modes.items():
+            assert list(rows) == ["0.0", "2.0", "4.0", "8.0", "16.0"]
+            base = rows["0.0"]
+            for b in ("2.0", "4.0", "8.0", "16.0"):
+                assert rows[b] == base, (ctx, nm, b)
+            assert base["total_crashes"] == 0 and base["mean_low_energy_steps"] == 0
+    # anchors: residual tails remain identical despite fear boost
+    assert abs(s["f0.90_k30"]["g3_c0.8"]["0.0"]["mean_high_fear_steps"] - 4.03) < 0.05
+    assert abs(s["f0.90_k30"]["g5_c1.0"]["0.0"]["mean_high_fear_steps"] - 2.35) < 0.05
+    assert abs(s["f0.70_k30"]["g3_c0.8"]["0.0"]["mean_high_fear_steps"] - 0.85) < 0.05
+    assert abs(s["e0.15_f0.70_k30"]["g3_c1.0"]["0.0"]["mean_high_fear_steps"] - 3.0) < 0.05
+    print("fear-scaled gain boost inert test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -1529,3 +1547,4 @@ if __name__ == "__main__":
     test_soft_gain5_clears_g3_residual_high_fear_at_fear70_but_not_extreme_contexts()
     test_care_reliability_1_cheaply_closes_g3_tail_at_fear70_and_g5_care1_cuts_extreme_tail_to_4()
     test_high_gain_plus_reliability_matches_hard_care1_tail_with_fewer_cares()
+    test_fear_scaled_gain_boost_above_0_70_is_inert_with_g3_g5_and_care_08_10()
