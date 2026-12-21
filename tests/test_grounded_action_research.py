@@ -243,6 +243,52 @@ def test_grounded_care_seeking_priority_and_mixed_closed_loop_consequences():
     print("grounded care-seeking mixed-consequence test passed")
 
 
+def test_grounded_tension_only_after_safety_care_mode_avoids_harm_but_barely_helps():
+    # static: safety comes before care in the alternative mode; care only replaces self-soothe for tension
+    assert state_to_action(BodyState(0.85, 0.70, 0.80, 0.0, 0.10, 0.80),
+                           care_mode="tension_only_after_safety") == "safe_probe"
+    assert state_to_action(BodyState(0.85, 0.70, 0.80, 0.0, 0.10, 0.80),
+                           care_mode="distress_first") == "seek_care"
+    assert state_to_action(BodyState(0.85, 0.10, 0.80, 0.0, 0.80, 0.80),
+                           care_mode="tension_only_after_safety") == "seek_care"
+    assert state_to_action(BodyState(0.85, 0.10, 0.80, 0.0, 0.80, 0.0),
+                           care_mode="tension_only_after_safety") == "soothe"
+    assert state_to_action(BodyState(0.85, 0.70, 0.80, 0.0, 0.80, 0.80),
+                           care_mode="tension_only_after_safety") == "safe_probe"
+    # high fear + care available: alternative mode keeps protection but gives no fear relief (same as no care)
+    nocare = summarize_grounded_loop(seeds=range(40), initial_fear=0.70)
+    old = summarize_grounded_loop(seeds=range(40), initial_fear=0.70, initial_care_available=0.80)
+    new = summarize_grounded_loop(seeds=range(40), initial_fear=0.70, initial_care_available=0.80,
+                                  care_mode="tension_only_after_safety")
+    for d in (nocare, old, new):
+        assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+    assert new["mean_safe_probes"] > 70 and new["mean_avoids"] > 180
+    assert abs(new["mean_harms"] - nocare["mean_harms"]) < 0.1
+    assert abs(new["mean_high_fear_steps"] - nocare["mean_high_fear_steps"]) < 0.1
+    assert abs(new["mean_unmet"] - nocare["mean_unmet"]) < 0.01
+    assert abs(new["mean_novelty"] - nocare["mean_novelty"]) < 0.1
+    assert new["mean_cares"] < 5 and old["mean_cares"] > 100
+    assert new["mean_harms"] < old["mean_harms"] - 10
+    # default care available: alternative mode is near-neutral, rare care, no harm/novelty damage
+    d0 = summarize_grounded_loop(seeds=range(40))
+    dc = summarize_grounded_loop(seeds=range(40), initial_care_available=0.80,
+                                 care_mode="tension_only_after_safety")
+    assert dc["mean_cares"] > 0 and dc["mean_cares"] < 5 and dc["mean_soothes"] == 0
+    assert abs(dc["mean_harms"] - d0["mean_harms"]) < 0.1 and abs(dc["mean_novelty"] - d0["mean_novelty"]) < 0.1
+    assert dc["mean_safe_probes"] > 60 and dc["mean_low_energy_steps"] == 0
+    # high tension start: alternative mode gives mild early soothing (2 seek_care steps)
+    r = simulate_grounded_loop(seed=0, steps=30, initial_tension=0.85, initial_care_available=0.80,
+                               care_mode="tension_only_after_safety")
+    assert r["actions"][0] == "seek_care" and r["actions"][1] == "seek_care"
+    assert r["actions"][2] == "explore" and r["cares"] >= 1
+    # utterance still ignored by construction in this mode
+    assert simulate_grounded_loop(seed=5, steps=80, initial_tension=0.85, initial_care_available=0.80,
+                                  care_mode="tension_only_after_safety", utterance="好紧张") == \
+        simulate_grounded_loop(seed=5, steps=80, initial_tension=0.85, initial_care_available=0.80,
+                               care_mode="tension_only_after_safety", utterance="不紧张")
+    print("grounded tension-only-after-safety care-mode test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -252,3 +298,4 @@ if __name__ == "__main__":
     test_grounded_initial_state_interventions_shift_actions_without_words()
     test_grounded_tension_soothe_priority_and_word_invariance()
     test_grounded_care_seeking_priority_and_mixed_closed_loop_consequences()
+    test_grounded_tension_only_after_safety_care_mode_avoids_harm_but_barely_helps()

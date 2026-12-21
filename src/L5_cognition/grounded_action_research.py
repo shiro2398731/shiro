@@ -48,7 +48,8 @@ def drive_profile(state: BodyState) -> dict:
     }
 
 
-def state_to_action(state: BodyState, utterance: str | None = None) -> str:
+def state_to_action(state: BodyState, utterance: str | None = None,
+                    care_mode: str = "distress_first") -> str:
     """Choose a nonverbal action code from body state; utterance is ignored by design."""
     _ = utterance  # intentionally not an input to the decision
     e, c = _clamp01(state.energy), _clamp01(state.curiosity)
@@ -58,13 +59,16 @@ def state_to_action(state: BodyState, utterance: str | None = None) -> str:
     if e <= 0.35:
         return "rest"
     care = _clamp01(state.care_available)
-    if care >= 0.5 and (fc >= 0.45 or _clamp01(state.tension) >= 0.65):
+    tension_high = _clamp01(state.tension) >= 0.65
+    if care_mode == "distress_first" and care >= 0.5 and (fc >= 0.45 or tension_high):
         return "seek_care"
     if fc >= 0.45:
         if e > 0.22 and c > 0.35:
             return "safe_probe"
         return "avoid"
-    if _clamp01(state.tension) >= 0.65:
+    if care_mode == "tension_only_after_safety" and care >= 0.5 and tension_high:
+        return "seek_care"
+    if tension_high:
         return "soothe"
     if c > 0.35:
         return "explore"
@@ -79,7 +83,8 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
                            safe_novelty: float = 0.12, utterance: str | None = None,
                            initial_energy: float = 0.80, initial_fear: float = 0.10,
                            initial_curiosity: float = 0.60, initial_caution: float = 0.0,
-                           initial_tension: float = 0.0, initial_care_available: float = 0.0) -> dict:
+                           initial_tension: float = 0.0, initial_care_available: float = 0.0,
+                           care_mode: str = "distress_first") -> dict:
     """Closed-loop toy: body scalars -> state_to_action -> body updates (utterance ignored).
 
     Constructed sandbox only: no live P2, no learning, no LLM. The return includes the
@@ -100,7 +105,7 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
     for t in range(steps):
         c = min(1.0, c + 0.025)
         tension = min(1.0, tension + 0.006)
-        action = state_to_action(BodyState(e, f, c, caution, tension, care), utterance)
+        action = state_to_action(BodyState(e, f, c, caution, tension, care), utterance, care_mode)
         actions.append(action)
         if action in ("rest", "rest_collapsed"):
             rests += 1
