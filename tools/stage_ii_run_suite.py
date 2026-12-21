@@ -67,6 +67,7 @@ SUITE = [
     "tests/test_severe_protection_tail_validation.py",
     "tests/test_severe_harm_guard_validation.py",
     "tests/test_severe_harm_guard_boundary_validation.py",
+    "tests/test_severe_harm_guard_duration_validation.py",
     "tests/test_resource_alert_policy.py",
     "tests/test_watch_report.py",
 ]
