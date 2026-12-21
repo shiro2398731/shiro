@@ -40,6 +40,7 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
     rng = random.Random(int(seed))
     s = SafetyExplState(energy=rng.uniform(0.35, 0.85), curiosity=rng.uniform(0.4, 0.95),
                         fear=rng.uniform(0.05, 0.4))
+    caution = 0.0
     for _ in range(int(steps)):
         s.energy = max(0.0, min(1.0, s.energy - drift_e + rng.uniform(-0.005, 0.005)))
         s.curiosity = max(0.0, min(1.0, s.curiosity + drift_c + rng.uniform(-0.01, 0.01)))
@@ -56,6 +57,9 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
                       else ("safe" if s.energy > 0.22 and s.curiosity > cur_thr else "rest"))
         elif policy == "integrated":
             action = ("risky" if (s.energy > energy_thr and s.fear < fear_thr and s.curiosity > cur_thr)
+                      else ("safe" if s.energy > 0.22 and s.curiosity > cur_thr else "rest"))
+        elif policy == "adaptive_gate":
+            action = ("risky" if (s.energy > energy_thr and s.fear + caution < fear_thr and s.curiosity > cur_thr)
                       else ("safe" if s.energy > 0.22 and s.curiosity > cur_thr else "rest"))
         else:
             raise ValueError(f"unknown policy: {policy}")
@@ -81,8 +85,12 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
                 s.fear = min(1.0, s.fear + 0.32)
                 s.harms += 1
                 s.novelty_total += 0.15
+                if policy == "adaptive_gate":
+                    caution = min(0.5, caution + 0.15)
             else:
                 s.novelty_total += 0.35
+                if policy == "adaptive_gate":
+                    caution = max(0.0, caution - 0.02)
         s.low_energy_steps += int(s.energy <= low_energy_thr)
         s.crashes += int(s.energy <= crash_thr)
         s.high_fear_steps += int(s.fear >= high_fear_thr)
@@ -117,4 +125,15 @@ def integrated_threshold_sweep(seeds=range(1000, 1050), p_harm: float = 0.45,
             out[(float(et), float(ft))] = summarize_safety_exploration(
                 "integrated", seeds=seeds, p_harm=p_harm,
                 energy_thr=float(et), fear_thr=float(ft))
+    return out
+
+
+def adaptive_caution_comparison(seeds=range(40)) -> dict:
+    """Fixed triple gate vs harm-driven adaptive caution gate across danger levels."""
+    out = {}
+    for ph in (0.20, 0.45, 0.70):
+        out[str(ph)] = {
+            "integrated": summarize_safety_exploration("integrated", seeds=seeds, p_harm=ph),
+            "adaptive_gate": summarize_safety_exploration("adaptive_gate", seeds=seeds, p_harm=ph),
+        }
     return out
