@@ -203,3 +203,44 @@ def staleness_weight_sweep(weights=(0.0, 0.05, 0.10, 0.15, 0.20, 0.30),
                                        env_after=ENV_HEAVY_EXPENSIVE, switch_step=200, **kw),
         }
     return out
+
+
+def simulate_random_switch(policy: str = "learn_window_stale", seed: int = 0,
+                           steps: int = 2000, burn_in: int = 300,
+                           min_block: int = 40, max_block: int = 100,
+                           explore_prob: float = 0.12, window_k: int = 3,
+                           staleness_weight: float = 0.15):
+    """Random non-stationary A<->B switching; return (state, choice_quality).
+    After burn_in, a relief choice is 'good' if it uses the currently cheaper
+    efficiency option (light in A, heavy in B)."""
+    envs = [ENV_HEAVY_EXPENSIVE, ENV_HEAVY_EFFICIENT]
+    rng = random.Random(int(seed))
+    cur_index = 0
+    starts = [0]
+    env_indices = [cur_index]
+    schedule = []
+    start = 0
+    while start < int(steps):
+        start += rng.randint(int(min_block), int(max_block))
+        if start >= int(steps):
+            break
+        cur_index = 1 - cur_index
+        schedule.append((start, envs[cur_index]))
+        starts.append(start)
+        env_indices.append(cur_index)
+    state = simulate_relief(policy, envs[0], seed=seed, steps=steps,
+                            env_schedule=schedule, explore_prob=explore_prob,
+                            window_k=window_k, staleness_weight=staleness_weight)
+    good = bad = 0
+    for st, act in state.relief_log:
+        if st < int(burn_in):
+            continue
+        bi = max(i for i, s in enumerate(starts) if s <= st)
+        optimal = "light" if env_indices[bi] == 0 else "heavy"
+        if act == optimal:
+            good += 1
+        else:
+            bad += 1
+    return state, {"good": good, "bad": bad,
+                   "mismatch_rate": bad / max(1, good + bad),
+                   "reliefs_after_burn": good + bad}
