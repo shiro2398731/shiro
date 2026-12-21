@@ -25,10 +25,11 @@ def test_fresh_100_seed_safe_value_boundary_replicates_and_behavior_invariant():
         assert a["mean_low_energy_steps"] <= f["mean_low_energy_steps"]
         assert a["mean_risky_explores"] < f["mean_risky_explores"]
         assert a["mean_safe_explores"] > f["mean_safe_explores"] + 10
-        # reward value must not change action counts/caution/safety
-        for other in (mid, high):
-            for k in ("mean_risky_explores", "mean_safe_explores", "mean_caution", "mean_high_fear_steps", "mean_harms", "mean_unmet_integral"):
-                assert abs(row[name][k] - other[name][k]) < 1e-9, (sn, name, k)
+        # reward value must not change action counts/caution/safety for non-value-aware policies
+        for pol in ("integrated", "adaptive_gate", "adaptive_recover"):
+            for other in (mid, high):
+                for k in ("mean_risky_explores", "mean_safe_explores", "mean_caution", "mean_high_fear_steps", "mean_harms", "mean_unmet_integral"):
+                    assert abs(row[pol][k] - other[pol][k]) < 1e-9, (sn, pol, k)
     # low-value safe: caution costs substantial novelty
     assert low["adaptive_gate"]["mean_novelty_total"] < low["integrated"]["mean_novelty_total"] - 2
     assert low["adaptive_recover"]["mean_novelty_total"] < low["integrated"]["mean_novelty_total"] - 1.5
