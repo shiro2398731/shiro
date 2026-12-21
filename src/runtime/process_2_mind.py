@@ -885,6 +885,10 @@ def main() -> int:
         except OSError:
             pass
 
+    # Maintenance 2026-12-21: track real user input time so stale reply-origin
+    # candidates cannot be emitted when nobody actually spoke recently.
+    last_real_input = {"t": -1e9, "n": 0}
+
     def _submit_candidate(candidate: str | None,
                           origin: str = "reply",
                           remember: bool = True) -> None:
@@ -895,6 +899,12 @@ def main() -> int:
             print("[P2] candidate suppressed: only preset/self-narrative text",
                   flush=True)
             return
+        if str(origin) == "reply":
+            since_input = time.monotonic() - float(last_real_input["t"])
+            if since_input > 45.0:
+                print(f"[P2] stale reply-origin candidate suppressed: "
+                      f"no real input for {since_input:.0f}s head={candidate[:40]!r}", flush=True)
+                return
         if is_repetitive_text(candidate):
             print(f"[P2] repetitive candidate suppressed: "
                   f"len={len(candidate)} head={candidate[:40]!r}", flush=True)
@@ -1061,6 +1071,8 @@ def main() -> int:
             print(f"[P2] input truncated to {MAX_INPUT_CHARS} chars", flush=True)
         if text:
             if not probe:
+                last_real_input["t"] = time.monotonic()
+                last_real_input["n"] += 1
                 if not dialogue_memory.apply_correction(text):
                     dialogue_memory.observe_statement(text)
                 dialogue_memory.resolve_reference(text)

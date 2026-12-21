@@ -40,10 +40,10 @@ def test_goal_guard_boundary_false_positive_documented():
 
 
 def test_autonomous_output_allowed_gate():
-    for t in ("你感", "压力2", "长超长超", "妈妈抱抱"):
+    for t in ("你感", "压力2", "长超长超", "长超长聊", "你感妈", "妈妈抱抱"):
         r = autonomous_output_allowed(t)
         assert r["allowed"] is False, (t, r)
-    for t in ("今天有点安静", "妈妈我在", "今天天气好"):
+    for t in ("今天有点安静", "今天天气好", "我们去散步吧"):
         r = autonomous_output_allowed(t)
         assert r["allowed"] is True, (t, r)
     print("autonomous output gate test passed")

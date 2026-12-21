@@ -45,12 +45,13 @@ def is_degenerate_goal_text(text: str) -> bool:
 
 def autonomous_output_allowed(text: str) -> dict:
     """Maintenance 2026-12-21: quality floor for spontaneous/memory output.
-    Rejects <3 chars or <3 distinct chars, degenerate two-cycle repeats, and
-    digit-bearing autonomous fragments. Normal replies are not filtered here."""
+    Rejects <4 chars or <4 distinct chars, degenerate two-cycle repeats, and
+    digit-bearing autonomous fragments. Normal replies are not filtered here.
+    Floor raised from 3/3 after observing '长超长聊' (4 chars/3 distinct) leak."""
     t = str(text or "").strip()
     reasons = []
-    if len(t) < 3 or len(set(t)) < 3:
-        reasons.append("below_3char_3distinct_floor")
+    if len(t) < 4 or len(set(t)) < 4:
+        reasons.append("below_4char_4distinct_floor")
     info = goal_text_reasons(t)
     if info.get("degenerate"):
         reasons.extend(info.get("reasons") or ["degenerate"])
