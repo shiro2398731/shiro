@@ -371,6 +371,45 @@ def test_graded_probability_care_mode_smooths_cliff_with_continuous_tradeoff():
     print("graded-probability care mode smooth trade-off test passed")
 
 
+def test_alternate_care_safe_probe_mode_is_mostly_inert_and_not_a_solution():
+    # default start: alternating never gets a chance because care already drops distress below threshold
+    alt0 = simulate_grounded_loop(seed=0, steps=120, initial_care_available=0.80,
+                                  care_mode="care_alternate_safe_probe")
+    old0 = simulate_grounded_loop(seed=0, steps=120, initial_care_available=0.80,
+                                  care_mode="distress_first")
+    assert alt0 == old0
+    c = grounded_intervention_comparison()
+    a = c["high_fear_070_with_care_080"]
+    assert a["mean_safe_probes"] == 0 and a["mean_cares"] > 100  # intervention comparison uses default distress_first
+    # explicit 40-seed comparison at initial fear .70
+    nocare = summarize_grounded_loop(seeds=range(40), initial_fear=0.70)
+    old = summarize_grounded_loop(seeds=range(40), initial_fear=0.70, initial_care_available=0.80)
+    alt = summarize_grounded_loop(seeds=range(40), initial_fear=0.70, initial_care_available=0.80,
+                                  care_mode="care_alternate_safe_probe")
+    for d in (nocare, old, alt):
+        assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+    # only a couple of safe probes appear; the rest of the negative pattern remains
+    assert 0 < alt["mean_safe_probes"] < 5 and old["mean_safe_probes"] == 0
+    assert alt["mean_harms"] > nocare["mean_harms"] + 10
+    assert alt["mean_harms"] < old["mean_harms"]
+    assert alt["mean_novelty"] < nocare["mean_novelty"] - 1
+    assert alt["mean_novelty"] > old["mean_novelty"]
+    assert alt["mean_rests"] > nocare["mean_rests"] + 100
+    assert alt["mean_explores"] > nocare["mean_explores"] + 20 and alt["mean_avoids"] == 0
+    # distress relief is worse than always-care while harms/novelty stay close to the bad old mode
+    assert alt["mean_high_fear_steps"] > old["mean_high_fear_steps"]
+    assert alt["mean_unmet"] > old["mean_unmet"]
+    assert alt["mean_high_fear_steps"] < nocare["mean_high_fear_steps"]
+    assert alt["mean_unmet"] < nocare["mean_unmet"]
+    assert alt["mean_cares"] > 100
+    # utterance still ignored by construction
+    assert simulate_grounded_loop(seed=5, steps=80, initial_fear=0.70, initial_care_available=0.80,
+                                  care_mode="care_alternate_safe_probe", utterance="抱抱") == \
+        simulate_grounded_loop(seed=5, steps=80, initial_fear=0.70, initial_care_available=0.80,
+                               care_mode="care_alternate_safe_probe", utterance="别碰我")
+    print("alternate care/safe-probe mode negative test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -383,3 +422,4 @@ if __name__ == "__main__":
     test_grounded_tension_only_after_safety_care_mode_avoids_harm_but_barely_helps()
     test_care_availability_is_a_hard_threshold_cliff_not_a_dose_response()
     test_graded_probability_care_mode_smooths_cliff_with_continuous_tradeoff()
+    test_alternate_care_safe_probe_mode_is_mostly_inert_and_not_a_solution()

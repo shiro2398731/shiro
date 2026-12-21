@@ -103,6 +103,7 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
     novelty = harms = rests = collapsed = avoids = explores = safe_probes = soothes = cares = 0
     low_e = crashes = high_f = 0
     unmet = 0.0
+    last_action = None
     for t in range(steps):
         c = min(1.0, c + 0.025)
         tension = min(1.0, tension + 0.006)
@@ -110,6 +111,15 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
             distressed = (f + caution >= 0.45) or (tension >= 0.65)
             if e > 0.35 and distressed and care > 0.0 and care_rng.random() < care:
                 action = "seek_care"
+            else:
+                action = state_to_action(BodyState(e, f, c, caution, tension, 0.0), utterance, "distress_first")
+        elif care_mode == "care_alternate_safe_probe":
+            fc_now = _clamp01(f + caution)
+            if e > 0.35 and care >= 0.5 and (fc_now >= 0.45 or tension >= 0.65):
+                if last_action == "seek_care" and fc_now >= 0.45 and c > 0.35:
+                    action = "safe_probe"
+                else:
+                    action = "seek_care"
             else:
                 action = state_to_action(BodyState(e, f, c, caution, tension, 0.0), utterance, "distress_first")
         else:
@@ -171,6 +181,7 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
         crashes += int(e <= 0.0)
         high_f += int(f >= 0.60)
         unmet += max(0.0, c - 0.75) + max(0.0, f - 0.60)
+        last_action = action
     return {"seed": seed, "steps": steps, "novelty": novelty, "harms": harms,
             "low_energy_steps": low_e, "crashes": crashes, "high_fear_steps": high_f,
             "unmet_integral": unmet, "rests": rests, "collapsed": collapsed,
