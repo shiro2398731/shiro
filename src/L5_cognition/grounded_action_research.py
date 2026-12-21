@@ -87,7 +87,8 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
                            care_mode: str = "distress_first", severe_fc_threshold: float = 0.60,
                            severe_tension_threshold: float = 0.85, severe_soft_gain: float = 2.0,
                            severe_soft_min_ratio: float = 0.35, rest_energy_gain: float = 0.12,
-                           care_min_energy: float = 0.35, post_care_protect_steps: int = 0) -> dict:
+                           care_min_energy: float = 0.35, post_care_protect_steps: int = 0,
+                           post_harm_protect_steps: int = 0) -> dict:
     """Closed-loop toy: body scalars -> state_to_action -> body updates (utterance ignored).
 
     Constructed sandbox only: no live P2, no learning, no LLM. The return includes the
@@ -108,6 +109,7 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
     unmet = 0.0
     last_action = None
     protect_left = 0
+    harm_protect_left = 0
     for t in range(steps):
         c = min(1.0, c + 0.025)
         tension = min(1.0, tension + 0.006)
@@ -153,12 +155,14 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
                 action = state_to_action(BodyState(e, f, c, caution, tension, 0.0), utterance, "distress_first")
         else:
             action = state_to_action(BodyState(e, f, c, caution, tension, care), utterance, care_mode)
-        if protect_left > 0 and action == "explore":
+        if (protect_left > 0 or harm_protect_left > 0) and action == "explore":
             action = "safe_probe"
         if action == "seek_care":
             protect_left = max(0, int(post_care_protect_steps))
         elif protect_left > 0:
             protect_left -= 1
+        if harm_protect_left > 0:
+            harm_protect_left -= 1
         actions.append(action)
         if action in ("rest", "rest_collapsed"):
             rests += 1
@@ -209,6 +213,7 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
                 caution = min(0.5, caution + 0.15)
                 tension = min(1.0, tension + 0.15)
                 novelty += 0.15
+                harm_protect_left = max(0, int(post_harm_protect_steps))
             else:
                 caution = max(0.0, caution - 0.02)
                 novelty += 0.35
@@ -666,4 +671,28 @@ def protection_window_tail_risk(seeds=range(40), p_harm: float = 0.45, initial_f
                 "max": max(vals),
             }
         out[name] = row
+    return out
+
+
+def harm_guard_comparison(seeds=range(40), initial_fears=(0.10, 0.70)) -> dict:
+    """Post-harm guard (after injury) vs post-care guard vs both, in no-care/hard/g3."""
+    out = {}
+    for f in initial_fears:
+        base = {"p_harm": 0.45, "initial_fear": float(f)}
+        modes = {
+            "nocare": {},
+            "hard": {"initial_care_available": 0.80, "care_mode": "severe_graded"},
+            "g3": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft", "severe_soft_gain": 3.0},
+        }
+        guards = {
+            "none": {},
+            "postharm30": {"post_harm_protect_steps": 30},
+            "postcare30": {"post_care_protect_steps": 30},
+            "both30": {"post_care_protect_steps": 30, "post_harm_protect_steps": 30},
+        }
+        out[str(float(f))] = {
+            m: {g: summarize_grounded_loop(seeds=seeds, **base, **mk, **gk)
+                for g, gk in guards.items()}
+            for m, mk in modes.items()
+        }
     return out

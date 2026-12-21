@@ -16,6 +16,7 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     severe_soft_energy_scaling_comparison, severe_soft_danger_sweep,
     post_care_protection_boundary, post_care_protection_comparison, post_harm_recovery_stats,
     protection_window_tail_risk,
+    harm_guard_comparison,
     severe_min_energy_comparison, severe_slow_recovery_comparison,
     severe_soft_tail_risk, summarize_grounded_loop, trace_actions,
 )
@@ -1116,6 +1117,51 @@ def test_protection_window_k30_cuts_worst_case_harms_and_high_fear_tails():
     print("protection window k30 tail-risk test passed")
 
 
+def test_post_harm_guard_reduces_injury_even_without_care_and_combines_with_post_care_guard():
+    c = harm_guard_comparison()
+    for f, modes in c.items():
+        for m, guards in modes.items():
+            for d in guards.values():
+                assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+    # F=.70
+    modes = c["0.7"]
+    n0, nh = modes["nocare"]["none"], modes["nocare"]["postharm30"]
+    h0, hh, hc, hb = (modes["hard"][k] for k in ("none", "postharm30", "postcare30", "both30"))
+    g0, gh, gc, gb = (modes["g3"][k] for k in ("none", "postharm30", "postcare30", "both30"))
+    # no-care + post-harm guard alone cuts harms by ~4, keeps high-fear unchanged, novelty up; costs rests up/explore down
+    assert nh["mean_harms"] < n0["mean_harms"] - 3 and abs(nh["mean_high_fear_steps"] - n0["mean_high_fear_steps"]) < 0.5
+    assert nh["mean_novelty"] > n0["mean_novelty"] and nh["mean_rests"] > n0["mean_rests"] + 80
+    assert nh["mean_explores"] < n0["mean_explores"] - 7 and nh["mean_safe_probes"] > n0["mean_safe_probes"] + 15
+    # hard/g3: post-harm guard alone also cuts harms a lot, but post-care guard is better at high-fear relief
+    assert hh["mean_harms"] < h0["mean_harms"] - 5 and gh["mean_harms"] < g0["mean_harms"] - 5
+    assert hc["mean_high_fear_steps"] < hh["mean_high_fear_steps"] and gc["mean_high_fear_steps"] < gh["mean_high_fear_steps"]
+    # both guards combine: lowest harms, best high-fear relief, highest novelty; cost is yet more rests/fewer explores
+    assert hb["mean_harms"] < hh["mean_harms"] and hb["mean_harms"] < hc["mean_harms"]
+    assert hb["mean_high_fear_steps"] < hh["mean_high_fear_steps"]
+    assert hb["mean_novelty"] > hc["mean_novelty"] and hb["mean_novelty"] > hh["mean_novelty"]
+    assert hb["mean_rests"] > hh["mean_rests"] and hb["mean_explores"] < hh["mean_explores"]
+    assert gb["mean_harms"] < gh["mean_harms"] and gb["mean_harms"] < gc["mean_harms"]
+    assert gb["mean_high_fear_steps"] < gh["mean_high_fear_steps"]
+    assert gb["mean_novelty"] > gc["mean_novelty"] and gb["mean_rests"] > gh["mean_rests"]
+    assert hb["mean_cares"] < hh["mean_cares"] < h0["mean_cares"]
+    # both guards beat no-care on harms/high-fear and raise novelty, but at much higher rests/lower explores
+    assert hb["mean_harms"] < n0["mean_harms"] and gb["mean_harms"] < n0["mean_harms"]
+    assert hb["mean_high_fear_steps"] < 0.3 and gb["mean_high_fear_steps"] < 1.0
+    assert hb["mean_novelty"] > n0["mean_novelty"] and gb["mean_novelty"] > n0["mean_novelty"]
+    assert hb["mean_rests"] > n0["mean_rests"] + 100 and gb["mean_rests"] > n0["mean_rests"] + 100
+    assert hb["mean_explores"] < n0["mean_explores"] - 7
+    # F=.10 (little fear to relieve): post-harm guard reduces harms even without care, care adds no relief gain
+    low = c["0.1"]
+    n0, nh = low["nocare"]["none"], low["nocare"]["postharm30"]
+    assert nh["mean_harms"] < n0["mean_harms"] - 3 and nh["mean_novelty"] > n0["mean_novelty"]
+    assert nh["mean_high_fear_steps"] <= n0["mean_high_fear_steps"] + 0.02
+    assert nh["mean_rests"] > n0["mean_rests"] + 80 and nh["mean_explores"] < n0["mean_explores"] - 7
+    hh, hb = low["hard"]["postharm30"], low["hard"]["both30"]
+    assert hh["mean_harms"] < low["hard"]["none"]["mean_harms"] - 5
+    assert abs(hb["mean_harms"] - hh["mean_harms"]) < 0.2 and hh["mean_high_fear_steps"] < 0.05
+    print("post-harm guard combination test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -1146,3 +1192,4 @@ if __name__ == "__main__":
     test_post_care_protection_window_turns_early_explore_into_safe_probe()
     test_post_care_protection_k30_holds_across_danger_fear_and_energy_but_always_costs_rest_explore()
     test_protection_window_k30_cuts_worst_case_harms_and_high_fear_tails()
+    test_post_harm_guard_reduces_injury_even_without_care_and_combines_with_post_care_guard()
