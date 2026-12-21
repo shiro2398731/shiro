@@ -35,8 +35,8 @@ def test_ledger_entries_paths_statuses_and_live_scope_consistent():
     grounded = next(e for e in ledger["entries"] if e["id"] == "grounded_action_proxy_constructed_interface")
     assert grounded["scope"] == "isolated_toy" and grounded["status"] == "mixed_or_limited"
     assert grounded["module"] == "src/L5_cognition/grounded_action_research.py"
-    assert len(grounded["docs"]) == 36
-    assert grounded["tests"] == ["tests/test_grounded_action_research.py", "tests/test_severe_care_validation.py", "tests/test_severe_care_danger_validation.py", "tests/test_severe_threshold_validation.py", "tests/test_severe_soft_validation.py", "tests/test_severe_soft_danger_validation.py", "tests/test_severe_care_energy_validation.py", "tests/test_severe_tension_gate_validation.py", "tests/test_severe_soft_tail_validation.py", "tests/test_severe_protection_boundary_validation.py", "tests/test_severe_protection_tail_validation.py"]
+    assert len(grounded["docs"]) == 38
+    assert grounded["tests"] == ["tests/test_grounded_action_research.py", "tests/test_severe_care_validation.py", "tests/test_severe_care_danger_validation.py", "tests/test_severe_threshold_validation.py", "tests/test_severe_soft_validation.py", "tests/test_severe_soft_danger_validation.py", "tests/test_severe_care_energy_validation.py", "tests/test_severe_tension_gate_validation.py", "tests/test_severe_soft_tail_validation.py", "tests/test_severe_protection_boundary_validation.py", "tests/test_severe_protection_tail_validation.py", "tests/test_severe_harm_guard_validation.py"]
     assert "docs/2026-12-21_grounded_action_tension_soothe.md" in grounded["docs"]
     assert "tension" in grounded["summary"] and "soothe" in grounded["summary"]
     assert "docs/2026-12-21_grounded_action_care_seeking.md" in grounded["docs"]
@@ -94,6 +94,9 @@ def test_ledger_entries_paths_statuses_and_live_scope_consistent():
     assert "docs/2026-12-21_protection_window_tail_risk.md" in grounded["docs"]
     assert "docs/2026-12-21_protection_window_tail_100seed_validation.md" in grounded["docs"]
     assert "PROTECTION-WINDOW TAIL RISK" in grounded["summary"] and "g3 k30 high-fear p90 down4->3 but max9 residual tail remains" in grounded["summary"]
+    assert "docs/2026-12-21_post_harm_protection_window.md" in grounded["docs"]
+    assert "docs/2026-12-21_post_harm_guard_100seed_validation.md" in grounded["docs"]
+    assert "POST-HARM PROTECTION WINDOW" in grounded["summary"] and "acts as an injury brake even with no care" in grounded["summary"]
     assert "BY CONSTRUCTION" in grounded["summary"] and "NOT evidence" in grounded["summary"]
     print("evidence ledger consistency test passed")
 
