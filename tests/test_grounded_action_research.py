@@ -14,7 +14,8 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     severe_soft_comparison, simulate_grounded_loop, state_to_action,
     severe_care_energy_sweep, severe_care_tension_gate_comparison,
     severe_soft_energy_scaling_comparison, severe_soft_danger_sweep,
-    severe_slow_recovery_comparison, summarize_grounded_loop, trace_actions,
+    severe_min_energy_comparison, severe_slow_recovery_comparison,
+    summarize_grounded_loop, trace_actions,
 )
 
 
@@ -892,6 +893,44 @@ def test_slow_recovery_still_fails_energy_scaled_gain_and_kills_care_value_at_ex
     print("slow recovery/energy-scaled soft gain negative follow-up test passed")
 
 
+def test_requiring_higher_minimum_energy_for_soft_care_is_a_bad_trade():
+    c = severe_min_energy_comparison()
+    for e, by_gain in c.items():
+        for g, by_me in by_gain.items():
+            for d in by_me.values():
+                assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+    # E=.15: raising min-energy to .50/.65 nearly throws away relief while saving only ~.1-.3 harm
+    d = c["0.15"]
+    for g, base_hi in (("1.0", 4.00), ("3.0", 3.70)):
+        base, m50, m65, m80 = (d[g][k] for k in ("0.35", "0.5", "0.65", "0.8"))
+        assert base["mean_high_fear_steps"] < base_hi + 0.1
+        for x in (m50, m65, m80):
+            assert x["mean_high_fear_steps"] > base["mean_high_fear_steps"] + 1.8
+            assert x["mean_unmet"] > base["mean_unmet"] + 0.08
+            assert x["mean_harms"] > base["mean_harms"] - 0.4
+            assert x["mean_cares"] > base["mean_cares"] - 3.0
+    # E=.50: raising min-energy to .50 almost eliminates relief (high-fear returns near no-care 8.75/.50)
+    d = c["0.5"]
+    for g, base_hi in (("1.0", 4.38), ("3.0", 2.52)):
+        base, m50 = d[g]["0.35"], d[g]["0.5"]
+        assert abs(base["mean_high_fear_steps"] - base_hi) < 0.1
+        assert m50["mean_high_fear_steps"] > base["mean_high_fear_steps"] + 3.5
+        assert m50["mean_unmet"] > base["mean_unmet"] + 0.15
+        assert m50["mean_harms"] > base["mean_harms"] - 0.5
+        assert m50["mean_cares"] > base["mean_cares"] - 3.0
+    # E=.80: minE=.50 equals default (.35) exactly; minE=.80 almost eliminates relief yet still pays cost
+    d = c["0.8"]
+    for g in ("1.0", "3.0"):
+        assert d[g]["0.5"] == d[g]["0.35"]
+        m80 = d[g]["0.8"]
+        assert m80["mean_high_fear_steps"] > 9.5
+        assert m80["mean_unmet"] > 0.5
+        assert m80["mean_cares"] > 10 and m80["mean_harms"] > 15.0
+    assert c["0.8"]["1.0"]["0.65"]["mean_high_fear_steps"] > c["0.8"]["1.0"]["0.35"]["mean_high_fear_steps"] + 0.5
+    assert c["0.8"]["3.0"]["0.65"]["mean_high_fear_steps"] > c["0.8"]["3.0"]["0.35"]["mean_high_fear_steps"] + 0.3
+    print("higher minimum-energy care gate negative test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -916,3 +955,4 @@ if __name__ == "__main__":
     test_severe_tension_gate_does_not_hijack_soothe_and_helps_with_fear()
     test_instantaneous_energy_scaling_of_soft_gain_is_limited_not_a_win()
     test_slow_recovery_still_fails_energy_scaled_gain_and_kills_care_value_at_extreme()
+    test_requiring_higher_minimum_energy_for_soft_care_is_a_bad_trade()

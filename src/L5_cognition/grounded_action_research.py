@@ -86,7 +86,8 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
                            initial_tension: float = 0.0, initial_care_available: float = 0.0,
                            care_mode: str = "distress_first", severe_fc_threshold: float = 0.60,
                            severe_tension_threshold: float = 0.85, severe_soft_gain: float = 2.0,
-                           severe_soft_min_ratio: float = 0.35, rest_energy_gain: float = 0.12) -> dict:
+                           severe_soft_min_ratio: float = 0.35, rest_energy_gain: float = 0.12,
+                           care_min_energy: float = 0.35) -> dict:
     """Closed-loop toy: body scalars -> state_to_action -> body updates (utterance ignored).
 
     Constructed sandbox only: no live P2, no learning, no LLM. The return includes the
@@ -117,7 +118,7 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
                 action = state_to_action(BodyState(e, f, c, caution, tension, 0.0), utterance, "distress_first")
         elif care_mode == "severe_graded":
             severe = (f + caution >= severe_fc_threshold) or (tension >= severe_tension_threshold)
-            if e > 0.35 and severe and care > 0.0 and care_rng.random() < care:
+            if e > care_min_energy and severe and care > 0.0 and care_rng.random() < care:
                 action = "seek_care"
             else:
                 action = state_to_action(BodyState(e, f, c, caution, tension, 0.0), utterance, "distress_first")
@@ -126,7 +127,7 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
             ex_t = (tension - severe_tension_threshold) / max(1e-9, 1.0 - severe_tension_threshold)
             excess = max(0.0, ex_fc, ex_t)
             p_care = care * min(1.0, excess * severe_soft_gain)
-            if e > 0.35 and p_care > 0.0 and care_rng.random() < p_care:
+            if e > care_min_energy and p_care > 0.0 and care_rng.random() < p_care:
                 action = "seek_care"
             else:
                 action = state_to_action(BodyState(e, f, c, caution, tension, 0.0), utterance, "distress_first")
@@ -136,7 +137,7 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
             excess = max(0.0, ex_fc, ex_t)
             energy_scale = min(1.0, max(severe_soft_min_ratio, (e - 0.35) / 0.45))
             p_care = care * min(1.0, excess * severe_soft_gain * energy_scale)
-            if e > 0.35 and p_care > 0.0 and care_rng.random() < p_care:
+            if e > care_min_energy and p_care > 0.0 and care_rng.random() < p_care:
                 action = "seek_care"
             else:
                 action = state_to_action(BodyState(e, f, c, caution, tension, 0.0), utterance, "distress_first")
@@ -480,4 +481,23 @@ def severe_slow_recovery_comparison(seeds=range(40), rest_gains=(0.12, 0.06, 0.0
                                                       rest_energy_gain=float(rg), **kw)
                          for name, kw in configs.items()}
         for rg in rest_gains
+    }
+
+
+def severe_min_energy_comparison(seeds=range(40), energies=(0.15, 0.50, 0.80),
+                                 min_energies=(0.35, 0.50, 0.65, 0.80),
+                                 gains=(1.0, 3.0)) -> dict:
+    """Negative/limited prototype: requiring higher energy before seeking soft care."""
+    return {
+        str(float(e)): {
+            str(float(g)): {
+                str(float(me)): summarize_grounded_loop(
+                    seeds=seeds, initial_energy=float(e), initial_fear=0.70,
+                    initial_care_available=0.80, care_mode="severe_graded_soft",
+                    severe_soft_gain=float(g), care_min_energy=float(me))
+                for me in min_energies
+            }
+            for g in gains
+        }
+        for e in energies
     }
