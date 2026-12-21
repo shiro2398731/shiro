@@ -8,6 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.secure_base_exploration_research import (  # noqa: E402
     secure_base_policy_comparison, simulate_secure_base, summarize_secure_base,
+    threat_frequency_sweep,
 )
 
 
@@ -115,8 +116,47 @@ def test_dual_t2_almost_degenerates_to_window4_and_window_size_tradeoff():
     print("secure-base dual_t2/window-size tradeoff test passed")
 
 
+def test_threat_frequency_boundary_floor_mid_and_high_harness_cost():
+    sw = threat_frequency_sweep()
+    for pt, row in sw.items():
+        for name, d in row.items():
+            assert d["total_crashes"] == 0, (pt, name)
+    # low threat .03: floor effect, all policies similar and tiny care effect
+    low = sw[0.03]
+    assert low["no_care"]["mean_low_energy_steps"] < 5 and low["no_care"]["mean_high_fear_steps"] < 1
+    assert low["trust_window"]["mean_low_energy_steps"] < 5 and low["trust_window"]["mean_high_fear_steps"] < 1
+    nv = [low[p]["mean_novelty_total"] for p in ("no_care", "always_seek", "trust_window")]
+    assert max(nv) - min(nv) < 0.1
+    # moderate .08: secure-base benefit strong
+    mid = sw[0.08]
+    assert mid["trust_window"]["mean_novelty_total"] > mid["no_care"]["mean_novelty_total"] + 0.3
+    assert mid["trust_window"]["mean_low_energy_steps"] < mid["no_care"]["mean_low_energy_steps"] / 5
+    assert mid["trust_window"]["mean_high_fear_steps"] < mid["no_care"]["mean_high_fear_steps"] / 3
+    # high threat .15: no_care collapses; always-seek oracle best;
+    # trust_window much better than no_care but pays rising noise/self-soothe cost
+    high = sw[0.15]
+    no, seek, trust = high["no_care"], high["always_seek"], high["trust_window"]
+    assert no["mean_low_energy_steps"] > 100 and no["mean_high_fear_steps"] > 50
+    assert no["mean_unmet_integral"] > 40 and no["mean_novelty_total"] < 10
+    assert seek["mean_low_energy_steps"] < 5 and seek["mean_high_fear_steps"] < 5
+    assert seek["mean_novelty_total"] > 13.5
+    assert trust["mean_low_energy_steps"] > 3 * seek["mean_low_energy_steps"]
+    assert trust["mean_high_fear_steps"] > 2 * seek["mean_high_fear_steps"]
+    assert trust["mean_novelty_total"] < seek["mean_novelty_total"]
+    assert trust["mean_low_energy_steps"] < no["mean_low_energy_steps"] / 4
+    assert trust["mean_high_fear_steps"] < no["mean_high_fear_steps"] / 4
+    assert trust["mean_novelty_total"] > no["mean_novelty_total"] + 5
+    assert trust["mean_self_soothes"] > 10
+    # reproducibility
+    a = simulate_secure_base("trust_window", seed=3, steps=150, p_care=0.85, p_threat=0.15)
+    b = simulate_secure_base("trust_window", seed=3, steps=150, p_care=0.85, p_threat=0.15)
+    assert a == b
+    print("secure-base threat-frequency boundary test passed")
+
+
 if __name__ == "__main__":
     test_reliable_care_releases_energy_and_exploration_secure_base_effect()
     test_unreliable_care_collapse_vs_adaptive_tradeoff()
     test_switch_down_and_up_trust_window_vs_always_seek_and_no_care()
     test_dual_t2_almost_degenerates_to_window4_and_window_size_tradeoff()
+    test_threat_frequency_boundary_floor_mid_and_high_harness_cost()

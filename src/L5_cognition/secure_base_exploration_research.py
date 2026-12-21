@@ -164,3 +164,14 @@ def secure_base_policy_comparison(seeds=range(40)) -> dict:
         "window_2": summarize_secure_base("trust_window", seeds=seeds, window_k=2, **kw),
         "dual_t2": summarize_secure_base("trust_dual", seeds=seeds, window_k=4, **kw),
     } for case, kw in cases.items()}
+
+
+def threat_frequency_sweep(threats=(0.03, 0.08, 0.15), seeds=range(40)) -> dict:
+    """Reliable caregiver (.85): effect of ambient threat frequency on policies."""
+    out = {}
+    for pt in threats:
+        out[float(pt)] = {}
+        for p in ("no_care", "always_seek", "trust_window"):
+            out[float(pt)][p] = summarize_secure_base(
+                p, seeds=seeds, p_care=0.85, p_threat=float(pt))
+    return out
