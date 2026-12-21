@@ -6,7 +6,7 @@ and chooses the higher-efficiency relief when soothing is most urgent.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import random
 import statistics
 
@@ -44,6 +44,8 @@ class ReliefState:
     heavy_late: int = 0
     light_late: int = 0
     probe_budget: int = 0
+    window_heavy: list = field(default_factory=list)
+    window_light: list = field(default_factory=list)
 
 
 def simulate_relief(policy: str = "learn", env: ReliefEnv = ENV_HEAVY_EXPENSIVE,
@@ -52,7 +54,8 @@ def simulate_relief(policy: str = "learn", env: ReliefEnv = ENV_HEAVY_EXPENSIVE,
                     switch_step: int | None = None,
                     drift_energy: float = 0.05, drift_tension: float = 0.045,
                     rest_energy: float = 0.08, rest_tension: float = 0.002,
-                    low_energy_floor: float = 0.18, explore_prob: float = 0.06) -> ReliefState:
+                    low_energy_floor: float = 0.18, explore_prob: float = 0.06,
+                    window_k: int = 4) -> ReliefState:
     rng = random.Random(int(seed))
     s = ReliefState(energy=rng.uniform(0.3, 0.85), tension=rng.uniform(0.2, 0.8))
     for step in range(int(steps)):
@@ -67,11 +70,18 @@ def simulate_relief(policy: str = "learn", env: ReliefEnv = ENV_HEAVY_EXPENSIVE,
         if s.energy >= low_energy_floor and u_tension > u_rest and u_tension >= 0.05:
             if policy == "max_relief":
                 action = "heavy"
-            elif policy in ("learn", "learn_reset"):
+            elif policy in ("learn", "learn_reset", "learn_window"):
                 if s.samples_heavy < 1:
                     action = "heavy"
                 elif s.samples_light < 1:
                     action = "light"
+                elif policy == "learn_window":
+                    if rng.random() < explore_prob:
+                        action = rng.choice(["heavy", "light"])
+                    else:
+                        eh = statistics.fmean(s.window_heavy) if s.window_heavy else 4.0
+                        el = statistics.fmean(s.window_light) if s.window_light else 4.0
+                        action = "heavy" if eh >= el else "light"
                 elif policy == "learn_reset" and s.probe_budget > 0:
                     s.probe_budget -= 1
                     action = rng.choice(["heavy", "light"])
@@ -101,6 +111,11 @@ def simulate_relief(policy: str = "learn", env: ReliefEnv = ENV_HEAVY_EXPENSIVE,
                 if (policy == "learn_reset" and prev_eff is not None
                         and abs(eff - prev_eff) / max(abs(prev_eff), 0.01) > 0.30):
                     s.eff_heavy = 4.0; s.eff_light = 4.0; s.probe_budget = 4
+                if policy == "learn_window":
+                    s.window_heavy.append(eff)
+                    if len(s.window_heavy) > int(window_k):
+                        del s.window_heavy[:-int(window_k)]
+                    s.eff_heavy = statistics.fmean(s.window_heavy)
                 if switch_step is not None and step >= switch_step:
                     s.heavy_late += 1
                 else:
@@ -113,6 +128,11 @@ def simulate_relief(policy: str = "learn", env: ReliefEnv = ENV_HEAVY_EXPENSIVE,
                 if (policy == "learn_reset" and prev_eff is not None
                         and abs(eff - prev_eff) / max(abs(prev_eff), 0.01) > 0.30):
                     s.eff_heavy = 4.0; s.eff_light = 4.0; s.probe_budget = 4
+                if policy == "learn_window":
+                    s.window_light.append(eff)
+                    if len(s.window_light) > int(window_k):
+                        del s.window_light[:-int(window_k)]
+                    s.eff_light = statistics.fmean(s.window_light)
                 if switch_step is not None and step >= switch_step:
                     s.light_late += 1
                 else:

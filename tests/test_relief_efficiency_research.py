@@ -78,7 +78,39 @@ def test_environment_reversals_plain_learn_and_surprise_reset_limits():
     print("relief relearning limits test passed")
 
 
+def test_window_learner_adapts_static_and_reversals_with_relearning_lag():
+    kw = dict(explore_prob=0.12, window_k=3)
+    a_static = summarize_relief("learn_window", ENV_HEAVY_EXPENSIVE, **kw)
+    b_static = summarize_relief("learn_window", ENV_HEAVY_EFFICIENT, **kw)
+    assert a_static["mean_light_uses"] > 70 and a_static["mean_eff_light"] > a_static["mean_eff_heavy"]
+    assert b_static["mean_heavy_uses"] > 50 and b_static["mean_eff_heavy"] > b_static["mean_eff_light"]
+    assert a_static["total_crashes"] == 0 and b_static["total_crashes"] == 0
+    ab = summarize_relief("learn_window", ENV_HEAVY_EXPENSIVE,
+                          env_after=ENV_HEAVY_EFFICIENT, switch_step=200, **kw)
+    ba = summarize_relief("learn_window", ENV_HEAVY_EFFICIENT,
+                          env_after=ENV_HEAVY_EXPENSIVE, switch_step=200, **kw)
+    plain_ba = summarize_relief("learn", ENV_HEAVY_EFFICIENT,
+                                env_after=ENV_HEAVY_EXPENSIVE, switch_step=200)
+    # A->B: clean reversal to heavy; efficiency correct at end
+    assert ab["mean_light_early"] > ab["mean_heavy_early"]
+    assert ab["mean_heavy_late"] > 3 * ab["mean_light_late"]
+    assert ab["mean_eff_heavy"] > ab["mean_eff_light"]
+    assert ab["mean_energy"] >= 0.95 and ab["mean_low_energy_steps"] == 0
+    # B->A: efficiency estimates eventually correct (plain learner stays wrong)
+    assert ba["mean_eff_light"] > ba["mean_eff_heavy"]
+    assert plain_ba["mean_eff_heavy"] > plain_ba["mean_eff_light"]
+    assert ba["mean_light_late"] > plain_ba["mean_light_late"] * 5
+    # still a lag: through the second half heavy usage remains > light;
+    # tension also slightly higher than plain, while final energy is higher
+    assert ba["mean_heavy_late"] > ba["mean_light_late"]
+    assert ba["mean_energy"] >= plain_ba["mean_energy"]
+    assert ba["mean_tension"] > plain_ba["mean_tension"]
+    assert ba["total_crashes"] == 0 and ab["total_crashes"] == 0
+    print("window learner static/reversal/lag test passed")
+
+
 if __name__ == "__main__":
     test_env_a_learns_light_efficient_relief_and_saves_energy_with_tension_tradeoff()
     test_env_b_learns_heavy_efficient_and_matches_no_favorite_action()
     test_environment_reversals_plain_learn_and_surprise_reset_limits()
+    test_window_learner_adapts_static_and_reversals_with_relearning_lag()
