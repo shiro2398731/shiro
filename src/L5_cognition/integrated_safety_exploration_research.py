@@ -51,6 +51,7 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
                                 caution_decay_growth: float = 0.00004,
                                 caution_decay_max: float = 0.006,
                                 safe_novelty: float = 0.12,
+                                safe_novelty_after: float | None = None,
                                 safe_value_threshold: float = 0.06) -> SafetyExplState:
     rng = random.Random(int(seed))
     s = SafetyExplState(energy=rng.uniform(0.35, 0.85), curiosity=rng.uniform(0.4, 0.95),
@@ -60,6 +61,8 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
     safe_value_ema = 0.12
     for step in range(int(steps)):
         cur_p_harm = (p_harm if p_harm_after is None or step < switch_step else p_harm_after)
+        cur_safe_novelty = (safe_novelty if safe_novelty_after is None or step < switch_step
+                            else safe_novelty_after)
         nov_before = s.novelty_total
         s.energy = max(0.0, min(1.0, s.energy - drift_e + rng.uniform(-0.005, 0.005)))
         s.curiosity = max(0.0, min(1.0, s.curiosity + drift_c + rng.uniform(-0.01, 0.01)))
@@ -115,7 +118,7 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
             s.curiosity = max(0.0, s.curiosity - 0.09)
             s.fear = max(0.0, s.fear - 0.01)
             s.safe_explores += 1
-            s.novelty_total += safe_novelty
+            s.novelty_total += cur_safe_novelty
             if policy in ("adaptive_gate_recover", "adaptive_gate_value_aware", "adaptive_gate_value_aware_mix"):
                 caution = max(0.0, caution - caution_safe_decay)
             elif policy == "adaptive_gate_recover_growing":
@@ -123,7 +126,7 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
                 caution = max(0.0, caution - eff)
                 since_harm += 1
             if policy in ("adaptive_gate_value_aware", "adaptive_gate_value_aware_mix"):
-                safe_value_ema = 0.8 * safe_value_ema + 0.2 * safe_novelty
+                safe_value_ema = 0.8 * safe_value_ema + 0.2 * cur_safe_novelty
         else:
             s.energy = max(0.0, s.energy - risky_e)
             s.curiosity = max(0.0, s.curiosity - 0.22)
@@ -305,5 +308,29 @@ def safe_value_comparison(seeds=range(40), safe_novelties=(0.02, 0.06, 0.12, 0.3
             "adaptive_value_mix": summarize_safety_exploration(
                 "adaptive_gate_value_aware_mix", seeds=seeds, p_harm=0.45, safe_novelty=float(sn),
                 caution_safe_decay=0.003, safe_value_threshold=0.06),
+        }
+    return out
+
+
+def safe_value_switch_comparison(seeds=range(40)) -> dict:
+    """Safe-alt value reversals (.02<->.30) under fixed p_harm .45 for value-aware policies."""
+    cases = {
+        "stable_low": dict(safe_novelty=0.02, safe_novelty_after=0.02),
+        "stable_high": dict(safe_novelty=0.30, safe_novelty_after=0.30),
+        "low_to_high": dict(safe_novelty=0.02, safe_novelty_after=0.30),
+        "high_to_low": dict(safe_novelty=0.30, safe_novelty_after=0.02),
+    }
+    out = {}
+    for case, kw in cases.items():
+        out[case] = {
+            "integrated": summarize_safety_exploration("integrated", seeds=seeds, p_harm=0.45, **kw),
+            "adaptive_recover": summarize_safety_exploration(
+                "adaptive_gate_recover", seeds=seeds, p_harm=0.45, caution_safe_decay=0.003, **kw),
+            "adaptive_value_aware": summarize_safety_exploration(
+                "adaptive_gate_value_aware", seeds=seeds, p_harm=0.45, caution_safe_decay=0.003,
+                safe_value_threshold=0.06, **kw),
+            "adaptive_value_mix": summarize_safety_exploration(
+                "adaptive_gate_value_aware_mix", seeds=seeds, p_harm=0.45, caution_safe_decay=0.003,
+                safe_value_threshold=0.06, **kw),
         }
     return out

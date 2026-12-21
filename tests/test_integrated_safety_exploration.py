@@ -9,7 +9,7 @@ sys.path.insert(0, str(ROOT))
 from src.L5_cognition.integrated_safety_exploration_research import (  # noqa: E402
     adaptive_caution_comparison, caution_decay_sweep, caution_recovery_comparison,
     danger_switch_comparison, growing_caution_comparison, simulate_safety_exploration,
-    safe_value_comparison, summarize_safety_exploration,
+    safe_value_comparison, safe_value_switch_comparison, summarize_safety_exploration,
 )
 
 
@@ -387,6 +387,53 @@ def test_value_aware_mix_fallback_gets_modest_low_value_novelty_gain_without_unm
     print("value-aware mix fallback modest-gain test passed")
 
 
+def test_safe_value_switch_valueaware_lockin_mix_recovers_both_directions():
+    c = safe_value_switch_comparison()
+    for case_name, row in c.items():
+        for name, d in row.items():
+            assert d["total_crashes"] == 0, (case_name, name)
+    # low -> high: full-rest value_aware never probes safe again; stays locked in low-value phase
+    lh = c["low_to_high"]
+    f, r, v, mx = (lh[k] for k in ("integrated", "adaptive_recover", "adaptive_value_aware", "adaptive_value_mix"))
+    assert v["mean_late_safe_explores"] == 0
+    assert abs(v["mean_late_novelty_total"] - c["stable_low"]["adaptive_value_aware"]["mean_late_novelty_total"]) < 1e-9
+    assert v["mean_late_novelty_total"] < r["mean_late_novelty_total"] / 2
+    assert v["mean_unmet_integral"] > 20
+    assert v["mean_harms"] > f["mean_harms"]
+    # mix periodically re-probes, discovers improved value, recovers late novelty/unmet, adds whole-run novelty
+    assert mx["mean_late_novelty_total"] > 2 * v["mean_late_novelty_total"]
+    assert mx["mean_late_novelty_total"] > 0.95 * r["mean_late_novelty_total"]
+    assert mx["mean_late_harms"] < r["mean_late_harms"]
+    assert mx["mean_novelty_total"] > r["mean_novelty_total"]
+    assert mx["mean_unmet_integral"] < r["mean_unmet_integral"] * 1.2
+    assert mx["mean_high_fear_steps"] < r["mean_high_fear_steps"]
+    assert mx["mean_harms"] < f["mean_harms"]
+    # high -> low: mix also improves whole/late novelty and keeps protection vs recover
+    hl = c["high_to_low"]
+    f, r, v, mx = (hl[k] for k in ("integrated", "adaptive_recover", "adaptive_value_aware", "adaptive_value_mix"))
+    assert mx["mean_novelty_total"] > r["mean_novelty_total"] and mx["mean_novelty_total"] > f["mean_novelty_total"]
+    assert mx["mean_late_novelty_total"] > r["mean_late_novelty_total"]
+    assert mx["mean_harms"] < r["mean_harms"] and mx["mean_late_harms"] < r["mean_late_harms"]
+    assert mx["mean_high_fear_steps"] < 1
+    assert mx["mean_unmet_integral"] < r["mean_unmet_integral"] * 1.2
+    assert mx["mean_late_risky_explores"] > r["mean_late_risky_explores"]
+    assert mx["mean_late_safe_explores"] < r["mean_late_safe_explores"]
+    # full-rest value_aware loses protection / accumulates unmet during high->low transition
+    assert v["mean_harms"] > r["mean_harms"]
+    assert v["mean_unmet_integral"] > 10 * r["mean_unmet_integral"]
+    # stable high: value-aware/mix same as recover (EMA stays above threshold)
+    sh = c["stable_high"]
+    for metric in ("mean_novelty_total", "mean_high_fear_steps", "mean_harms", "mean_unmet_integral", "mean_risky_explores", "mean_safe_explores"):
+        assert abs(sh["adaptive_value_mix"][metric] - sh["adaptive_recover"][metric]) < 1e-9, metric
+    # reproducible
+    s1 = simulate_safety_exploration("adaptive_gate_value_aware_mix", seed=11, steps=250, p_harm=0.45,
+                                     safe_novelty=0.02, safe_novelty_after=0.30, switch_step=125)
+    s2 = simulate_safety_exploration("adaptive_gate_value_aware_mix", seed=11, steps=250, p_harm=0.45,
+                                     safe_novelty=0.02, safe_novelty_after=0.30, switch_step=125)
+    assert s1 == s2
+    print("safe-value switch lock-in/recovery test passed")
+
+
 if __name__ == "__main__":
     test_moderate_danger_integrated_triple_gate_dominates_single_gates()
     test_dangerous_and_safe_regimes_tradeoffs_hold()
@@ -399,3 +446,4 @@ if __name__ == "__main__":
     test_safe_exploration_value_boundary_caution_novelty_depends_on_alternatives()
     test_value_aware_low_safe_fallback_restores_novelty_but_costs_curiosity_unmet_protection()
     test_value_aware_mix_fallback_gets_modest_low_value_novelty_gain_without_unmet_blowup()
+    test_safe_value_switch_valueaware_lockin_mix_recovers_both_directions()
