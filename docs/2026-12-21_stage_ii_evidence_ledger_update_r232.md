@@ -4,7 +4,7 @@
 
 ## 审计（14:46:39）
 
-- P2：`ok=true`、critical/warnings=[]；WS0.17GB、OS可用17.24GB、C盘free18.31GB；index42B/archive5,290,979,296,000?原文5,290,979,296B未变；turns4/evicted1158/recalls0/active空。真实用户输入窗口未测。
+- P2：`ok=true`、critical/warnings=[]；WS0.17GB、OS可用17.24GB、C盘free18.31GB；index42B/archive5,290,979,296B未变；turns4/evicted1158/recalls0/active空。真实用户输入窗口未测。
 - 全套59/59过（132.58s；S2-230已push`58e1b0a`）。
 
 ## 复现
