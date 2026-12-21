@@ -46,6 +46,39 @@ def test_env_b_learns_heavy_efficient_and_matches_no_favorite_action():
     print("relief efficiency env B / adaptiveness test passed")
 
 
+def test_environment_reversals_plain_learn_and_surprise_reset_limits():
+    ab_plain = summarize_relief("learn", ENV_HEAVY_EXPENSIVE,
+                                env_after=ENV_HEAVY_EFFICIENT, switch_step=200)
+    ba_plain = summarize_relief("learn", ENV_HEAVY_EFFICIENT,
+                                env_after=ENV_HEAVY_EXPENSIVE, switch_step=200)
+    # plain learner handles A->B ...
+    assert ab_plain["mean_light_early"] > ab_plain["mean_heavy_early"]
+    assert ab_plain["mean_heavy_late"] > ab_plain["mean_light_late"]
+    assert ab_plain["mean_eff_heavy"] > ab_plain["mean_eff_light"]
+    # ... but gets stuck on old heavy when B->A (rare exploration + slow EMA)
+    assert ba_plain["mean_heavy_early"] > ba_plain["mean_light_early"]
+    assert ba_plain["mean_heavy_late"] > ba_plain["mean_light_late"] * 5
+    assert ba_plain["mean_eff_heavy"] > ba_plain["mean_eff_light"]
+    # surprise-reset probes more after reversal but does NOT converge cleanly
+    ab_reset = summarize_relief("learn_reset", ENV_HEAVY_EXPENSIVE,
+                                env_after=ENV_HEAVY_EFFICIENT, switch_step=200)
+    ba_reset = summarize_relief("learn_reset", ENV_HEAVY_EFFICIENT,
+                                env_after=ENV_HEAVY_EXPENSIVE, switch_step=200)
+    assert ab_reset["mean_light_late"] > 10 and ab_reset["mean_heavy_late"] > 10
+    assert ba_reset["mean_light_late"] > 10
+    assert ba_reset["mean_heavy_late"] > ba_reset["mean_light_late"]
+    assert abs(ab_reset["mean_eff_heavy"] - 4.0) < 0.2
+    assert abs(ab_reset["mean_eff_light"] - 4.0) < 0.2
+    assert ab_reset["total_crashes"] == 0 and ba_reset["total_crashes"] == 0
+    # no-switch static A/B: reset adds no false changes (identical to learn)
+    a_reset = summarize_relief("learn_reset", ENV_HEAVY_EXPENSIVE)
+    a_learn = summarize_relief("learn", ENV_HEAVY_EXPENSIVE)
+    assert abs(a_reset["mean_heavy_uses"] - a_learn["mean_heavy_uses"]) < 0.01
+    assert abs(a_reset["mean_light_uses"] - a_learn["mean_light_uses"]) < 0.01
+    print("relief relearning limits test passed")
+
+
 if __name__ == "__main__":
     test_env_a_learns_light_efficient_relief_and_saves_energy_with_tension_tradeoff()
     test_env_b_learns_heavy_efficient_and_matches_no_favorite_action()
+    test_environment_reversals_plain_learn_and_surprise_reset_limits()

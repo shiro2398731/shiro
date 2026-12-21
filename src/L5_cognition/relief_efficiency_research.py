@@ -39,16 +39,25 @@ class ReliefState:
     eff_light: float = 4.0
     samples_heavy: int = 0
     samples_light: int = 0
+    heavy_early: int = 0
+    light_early: int = 0
+    heavy_late: int = 0
+    light_late: int = 0
+    probe_budget: int = 0
 
 
 def simulate_relief(policy: str = "learn", env: ReliefEnv = ENV_HEAVY_EXPENSIVE,
                     seed: int = 0, steps: int = 400, *,
+                    env_after: ReliefEnv | None = None,
+                    switch_step: int | None = None,
                     drift_energy: float = 0.05, drift_tension: float = 0.045,
                     rest_energy: float = 0.08, rest_tension: float = 0.002,
                     low_energy_floor: float = 0.18, explore_prob: float = 0.06) -> ReliefState:
     rng = random.Random(int(seed))
     s = ReliefState(energy=rng.uniform(0.3, 0.85), tension=rng.uniform(0.2, 0.8))
-    for _ in range(int(steps)):
+    for step in range(int(steps)):
+        cur_env = (env if env_after is None or switch_step is None or step < switch_step
+                   else env_after)
         # drift first (unknown to agent), then choose an action
         s.energy = max(0.0, min(1.0, s.energy - drift_energy + rng.uniform(-0.01, 0.01)))
         s.tension = max(0.0, min(1.0, s.tension + drift_tension + rng.uniform(-0.01, 0.01)))
@@ -58,11 +67,14 @@ def simulate_relief(policy: str = "learn", env: ReliefEnv = ENV_HEAVY_EXPENSIVE,
         if s.energy >= low_energy_floor and u_tension > u_rest and u_tension >= 0.05:
             if policy == "max_relief":
                 action = "heavy"
-            elif policy == "learn":
+            elif policy in ("learn", "learn_reset"):
                 if s.samples_heavy < 1:
                     action = "heavy"
                 elif s.samples_light < 1:
                     action = "light"
+                elif policy == "learn_reset" and s.probe_budget > 0:
+                    s.probe_budget -= 1
+                    action = rng.choice(["heavy", "light"])
                 elif rng.random() < explore_prob:
                     action = rng.choice(["heavy", "light"])
                 else:
@@ -75,20 +87,36 @@ def simulate_relief(policy: str = "learn", env: ReliefEnv = ENV_HEAVY_EXPENSIVE,
             s.tension = max(0.0, s.tension - rest_tension)
             s.rests += 1
         else:
-            cost = env.heavy_cost if action == "heavy" else env.light_cost
-            relief = env.heavy_relief if action == "heavy" else env.light_relief
+            cost = cur_env.heavy_cost if action == "heavy" else cur_env.light_cost
+            relief = cur_env.heavy_relief if action == "heavy" else cur_env.light_relief
             s.energy = max(0.0, s.energy - cost)
             s.tension = max(0.0, s.tension - relief)
             s.reliefs += 1
             eff = max(0.0, t0 - s.tension) / max(0.005, e0 - s.energy)
             if action == "heavy":
+                prev_eff = s.eff_heavy if s.samples_heavy >= 2 else None
                 s.heavy_uses += 1
                 s.eff_heavy = eff if s.samples_heavy < 1 else 0.85 * s.eff_heavy + 0.15 * eff
                 s.samples_heavy += 1
+                if (policy == "learn_reset" and prev_eff is not None
+                        and abs(eff - prev_eff) / max(abs(prev_eff), 0.01) > 0.30):
+                    s.eff_heavy = 4.0; s.eff_light = 4.0; s.probe_budget = 4
+                if switch_step is not None and step >= switch_step:
+                    s.heavy_late += 1
+                else:
+                    s.heavy_early += 1
             else:
+                prev_eff = s.eff_light if s.samples_light >= 2 else None
                 s.light_uses += 1
                 s.eff_light = eff if s.samples_light < 1 else 0.85 * s.eff_light + 0.15 * eff
                 s.samples_light += 1
+                if (policy == "learn_reset" and prev_eff is not None
+                        and abs(eff - prev_eff) / max(abs(prev_eff), 0.01) > 0.30):
+                    s.eff_heavy = 4.0; s.eff_light = 4.0; s.probe_budget = 4
+                if switch_step is not None and step >= switch_step:
+                    s.light_late += 1
+                else:
+                    s.light_early += 1
         s.low_energy_steps += int(s.energy <= 0.20)
         s.crashes += int(s.energy <= 0.02)
         s.high_tension_steps += int(s.tension >= 0.80)
@@ -111,4 +139,8 @@ def summarize_relief(policy: str = "learn", env: ReliefEnv = ENV_HEAVY_EXPENSIVE
             "mean_heavy_uses": statistics.fmean(r.heavy_uses for r in runs),
             "mean_light_uses": statistics.fmean(r.light_uses for r in runs),
             "mean_eff_heavy": statistics.fmean(r.eff_heavy for r in runs),
-            "mean_eff_light": statistics.fmean(r.eff_light for r in runs)}
+            "mean_eff_light": statistics.fmean(r.eff_light for r in runs),
+            "mean_heavy_early": statistics.fmean(r.heavy_early for r in runs),
+            "mean_light_early": statistics.fmean(r.light_early for r in runs),
+            "mean_heavy_late": statistics.fmean(r.heavy_late for r in runs),
+            "mean_light_late": statistics.fmean(r.light_late for r in runs)}
