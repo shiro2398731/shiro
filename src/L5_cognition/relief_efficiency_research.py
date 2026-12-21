@@ -48,12 +48,14 @@ class ReliefState:
     window_light: list = field(default_factory=list)
     reliefs_since_heavy: int = 0
     reliefs_since_light: int = 0
+    relief_log: list = field(default_factory=list)
 
 
 def simulate_relief(policy: str = "learn", env: ReliefEnv = ENV_HEAVY_EXPENSIVE,
                     seed: int = 0, steps: int = 400, *,
                     env_after: ReliefEnv | None = None,
                     switch_step: int | None = None,
+                    env_schedule: list[tuple[int, ReliefEnv]] | None = None,
                     drift_energy: float = 0.05, drift_tension: float = 0.045,
                     rest_energy: float = 0.08, rest_tension: float = 0.002,
                     low_energy_floor: float = 0.18, explore_prob: float = 0.06,
@@ -62,8 +64,14 @@ def simulate_relief(policy: str = "learn", env: ReliefEnv = ENV_HEAVY_EXPENSIVE,
     rng = random.Random(int(seed))
     s = ReliefState(energy=rng.uniform(0.3, 0.85), tension=rng.uniform(0.2, 0.8))
     for step in range(int(steps)):
-        cur_env = (env if env_after is None or switch_step is None or step < switch_step
-                   else env_after)
+        if env_schedule:
+            cur_env = env
+            for _start, _env in env_schedule:
+                if step >= int(_start):
+                    cur_env = _env
+        else:
+            cur_env = (env if env_after is None or switch_step is None or step < switch_step
+                       else env_after)
         # drift first (unknown to agent), then choose an action
         s.energy = max(0.0, min(1.0, s.energy - drift_energy + rng.uniform(-0.01, 0.01)))
         s.tension = max(0.0, min(1.0, s.tension + drift_tension + rng.uniform(-0.01, 0.01)))
@@ -108,6 +116,7 @@ def simulate_relief(policy: str = "learn", env: ReliefEnv = ENV_HEAVY_EXPENSIVE,
             s.energy = max(0.0, s.energy - cost)
             s.tension = max(0.0, s.tension - relief)
             s.reliefs += 1
+            s.relief_log.append((step, action))
             eff = max(0.0, t0 - s.tension) / max(0.005, e0 - s.energy)
             if action == "heavy":
                 prev_eff = s.eff_heavy if s.samples_heavy >= 2 else None

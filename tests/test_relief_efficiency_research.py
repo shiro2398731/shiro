@@ -143,9 +143,40 @@ def test_staleness_bonus_learner_reverses_both_directions_with_small_tension_cos
     print("staleness-bonus reversal test passed")
 
 
+def test_repeated_reversals_tracked_across_four_blocks():
+    schedule = [(100, ENV_HEAVY_EFFICIENT), (200, ENV_HEAVY_EXPENSIVE),
+                (300, ENV_HEAVY_EFFICIENT)]
+    kw = dict(explore_prob=0.12, window_k=3, staleness_weight=0.15,
+              env_schedule=schedule)
+    runs = [simulate_relief("learn_window_stale", ENV_HEAVY_EXPENSIVE, seed=i, **kw)
+            for i in range(20)]
+
+    def counts(lo, hi):
+        h = sum(sum(1 for st, a in r.relief_log if lo <= st < hi and a == "heavy") for r in runs)
+        l = sum(sum(1 for st, a in r.relief_log if lo <= st < hi and a == "light") for r in runs)
+        return h, l
+
+    h1, l1 = counts(0, 100)     # A: light efficient
+    h2, l2 = counts(100, 200)   # B: heavy efficient
+    h3, l3 = counts(200, 300)   # A again
+    h4, l4 = counts(300, 400)   # B again
+    assert l1 > 3 * h1
+    assert h2 > 3 * l2
+    assert l3 > h3                    # reverses back to light (less decisive)
+    assert h4 > 3 * l4
+    assert sum(r.crashes for r in runs) == 0
+    assert sum(r.low_energy_steps for r in runs) == 0
+    import statistics
+    assert statistics.fmean(r.energy for r in runs) >= 0.95
+    assert statistics.fmean(r.tension for r in runs) <= 0.25
+    assert sum(r.eff_heavy for r in runs) / len(runs) > sum(r.eff_light for r in runs) / len(runs)
+    print("repeated reversals test passed")
+
+
 if __name__ == "__main__":
     test_env_a_learns_light_efficient_relief_and_saves_energy_with_tension_tradeoff()
     test_env_b_learns_heavy_efficient_and_matches_no_favorite_action()
     test_environment_reversals_plain_learn_and_surprise_reset_limits()
     test_window_learner_adapts_static_and_reversals_with_relearning_lag()
     test_staleness_bonus_learner_reverses_both_directions_with_small_tension_cost()
+    test_repeated_reversals_tracked_across_four_blocks()
