@@ -7,7 +7,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.secure_base_exploration_research import (  # noqa: E402
-    simulate_secure_base, summarize_secure_base,
+    secure_base_policy_comparison, simulate_secure_base, summarize_secure_base,
 )
 
 
@@ -75,7 +75,48 @@ def test_switch_down_and_up_trust_window_vs_always_seek_and_no_care():
     print("secure-base switch/limits test passed")
 
 
+def test_dual_t2_almost_degenerates_to_window4_and_window_size_tradeoff():
+    c = secure_base_policy_comparison()
+    for case_name, case in c.items():
+        for name, d in case.items():
+            assert d["total_crashes"] == 0, (case_name, name)
+    reli, unrel = c["reliable"], c["unreliable"]
+    down, up = c["down_85_to_15"], c["up_15_to_85"]
+    # reliable: dual_t2 only marginally better than window4; window2 costs more
+    w4, w2, d2 = reli["window_4"], reli["window_2"], reli["dual_t2"]
+    assert abs(d2["mean_low_energy_steps"] - w4["mean_low_energy_steps"]) < 0.05
+    assert d2["mean_novelty_total"] >= w4["mean_novelty_total"] - 0.01
+    assert d2["mean_self_soothes"] <= w4["mean_self_soothes"] + 0.01
+    assert w2["mean_low_energy_steps"] > w4["mean_low_energy_steps"] + 1
+    assert w2["mean_novelty_total"] < w4["mean_novelty_total"]
+    # unreliable/up: dual_t2 is numerically identical to window4; no magic recovery
+    for case in (unrel, up):
+        for metric in ("mean_fear", "mean_low_energy_steps", "mean_high_fear_steps",
+                       "mean_unmet_integral", "mean_novelty_total", "mean_seeks"):
+            assert abs(case["dual_t2"][metric] - case["window_4"][metric]) < 1e-9, metric
+    # down: window4 slightly beats dual_t2; both beat no_care on low-energy/novelty
+    dw4, dd2 = down["window_4"], down["dual_t2"]
+    assert dw4["mean_low_energy_steps"] < dd2["mean_low_energy_steps"]
+    assert dw4["mean_high_fear_steps"] < dd2["mean_high_fear_steps"]
+    assert dw4["mean_unmet_integral"] < dd2["mean_unmet_integral"]
+    assert dw4["mean_novelty_total"] > dd2["mean_novelty_total"]
+    assert dd2["mean_low_energy_steps"] < down["no_care"]["mean_low_energy_steps"]
+    assert dd2["mean_novelty_total"] > down["no_care"]["mean_novelty_total"]
+    # up: tiny window helps exploration/energy vs window4, but hurts reliable steady state
+    uw4, uw2 = up["window_4"], up["window_2"]
+    assert uw2["mean_low_energy_steps"] < uw4["mean_low_energy_steps"]
+    assert uw2["mean_unmet_integral"] < uw4["mean_unmet_integral"]
+    assert uw2["mean_novelty_total"] > uw4["mean_novelty_total"]
+    assert uw2["mean_care_successes"] > uw4["mean_care_successes"]
+    # reproducibility
+    a = simulate_secure_base("trust_dual", seed=9, steps=120, p_care=0.85)
+    b = simulate_secure_base("trust_dual", seed=9, steps=120, p_care=0.85)
+    assert a == b
+    print("secure-base dual_t2/window-size tradeoff test passed")
+
+
 if __name__ == "__main__":
     test_reliable_care_releases_energy_and_exploration_secure_base_effect()
     test_unreliable_care_collapse_vs_adaptive_tradeoff()
     test_switch_down_and_up_trust_window_vs_always_seek_and_no_care()
+    test_dual_t2_almost_degenerates_to_window4_and_window_size_tradeoff()

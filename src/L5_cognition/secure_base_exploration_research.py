@@ -43,6 +43,9 @@ def simulate_secure_base(policy: str = "trust_window", seed: int = 0, steps: int
     s = SecureBaseState(energy=rng.uniform(0.45, 0.85), fear=rng.uniform(0.05, 0.35),
                         curiosity=rng.uniform(0.3, 0.8))
     recent = []
+    long_success = 0.0
+    long_trials = 0.0
+    fast_mode = False
     for step in range(int(steps)):
         pc = p_care if (switch_to is None or step < switch_step) else switch_to
         s.energy = max(0.0, min(1.0, s.energy - drift_e + rng.uniform(-0.005, 0.005)))
@@ -60,6 +63,15 @@ def simulate_secure_base(policy: str = "trust_window", seed: int = 0, steps: int
                 action = "seek"
             elif policy == "trust_window":
                 est = statistics.fmean(recent) if recent else 0.5
+                if rng.random() < epsilon:
+                    action = "seek"
+                else:
+                    action = "seek" if est >= 0.5 else "self"
+            elif policy == "trust_dual":
+                if fast_mode and recent:
+                    est = statistics.fmean(recent)
+                else:
+                    est = (long_success + 0.5 * 2.0) / (long_trials + 2.0)
                 if rng.random() < epsilon:
                     action = "seek"
                 else:
@@ -83,13 +95,23 @@ def simulate_secure_base(policy: str = "trust_window", seed: int = 0, steps: int
             s.energy = max(0.0, s.energy - seek_e)
             if rng.random() < pc:
                 s.care_successes += 1
+                long_success += 1.0
                 s.fear = max(0.0, s.fear - seek_relief)
                 recent.append(1.0)
             else:
                 s.fear = min(1.0, s.fear + 0.04)
                 recent.append(0.0)
+            long_trials += 1.0
             if len(recent) > int(window_k):
                 del recent[:-int(window_k)]
+            if policy == "trust_dual" and len(recent) >= int(window_k):
+                recent_sum = sum(recent)
+                if recent_sum == 0:
+                    fast_mode = True
+                elif recent_sum >= 2:
+                    long_success = recent_sum
+                    long_trials = float(len(recent))
+                    fast_mode = False
         else:
             s.explores += 1
             s.energy = max(0.0, s.energy - 0.08)
@@ -125,3 +147,20 @@ def summarize_secure_base(policy: str = "trust_window", seeds=range(40), **kwarg
             "mean_explores": statistics.fmean(r.explores for r in runs),
             "mean_novelty_total": statistics.fmean(r.novelty_total for r in runs),
             "mean_harms": statistics.fmean(r.harms for r in runs)}
+
+
+def secure_base_policy_comparison(seeds=range(40)) -> dict:
+    """Compare no_care, window K4/K2, and dual-memory threshold2 across cases."""
+    cases = {
+        "reliable": dict(p_care=0.85),
+        "unreliable": dict(p_care=0.15),
+        "down_85_to_15": dict(p_care=0.85, switch_to=0.15),
+        "up_15_to_85": dict(p_care=0.15, switch_to=0.85),
+    }
+    return {case: {
+        "no_care": summarize_secure_base("no_care", seeds=seeds, **kw),
+        "always_seek": summarize_secure_base("always_seek", seeds=seeds, **kw),
+        "window_4": summarize_secure_base("trust_window", seeds=seeds, window_k=4, **kw),
+        "window_2": summarize_secure_base("trust_window", seeds=seeds, window_k=2, **kw),
+        "dual_t2": summarize_secure_base("trust_dual", seeds=seeds, window_k=4, **kw),
+    } for case, kw in cases.items()}
