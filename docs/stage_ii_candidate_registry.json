@@ -1,0 +1,90 @@
+{
+  "updated": "2026-12-21",
+  "note": "Stage II candidate registry. live_integrated = imported by live P2 code (process_2_mind.py or framework/dialogue.py); isolated_toy = research/sandbox only. Equivalent logic may be hand-written in live code even when a candidate module is isolated; notes say so.",
+  "live_files_checked": [
+    "src/runtime/process_2_mind.py",
+    "src/L5_cognition/framework/dialogue.py"
+  ],
+  "modules": [
+    {
+      "name": "short_loop_research",
+      "path": "src/L5_cognition/short_loop_research.py",
+      "stage": "stage II",
+      "status": "live_integrated",
+      "primary_tests": ["tests/test_short_loop_research.py", "tests/test_p2_live_maintenance_guards.py"],
+      "notes": "2026-12-21 maintenance: should_hold_reply wired into process_2_mind._submit_candidate and DialogueMemory.spoke; internal/cross-turn fragment detectors also used in archive recall/association filters."
+    },
+    {
+      "name": "goal_guard_research",
+      "path": "src/L5_cognition/goal_guard_research.py",
+      "stage": "stage II",
+      "status": "live_integrated",
+      "primary_tests": ["tests/test_goal_guard_research.py", "tests/test_p2_live_maintenance_guards.py"],
+      "notes": "2026-12-21 maintenance: goal_text_reasons used by live dialogue archive filters; autonomous_output_allowed used by process_2_mind autonomous (spontaneous/memory) output gate (4char/4distinct floor, no digit, non-degenerate). Goal-text guard is not wired into goal selection because memory-only goal fallback is disabled instead."
+    },
+    {
+      "name": "dialogue_index_policy_research",
+      "path": "src/L5_cognition/dialogue_index_policy_research.py",
+      "stage": "stage II",
+      "status": "isolated_toy",
+      "primary_tests": ["tests/test_dialogue_index_policy_research.py"],
+      "notes": "Candidate ThrottledArchiveIndexMemory subclass is not imported live. Equivalent index batching/cap logic was hand-written into live dialogue.py (_index_archive_text only every 10 evictions + 512-char cap; rebuild refuses >64MB archive)."
+    },
+    {
+      "name": "goal_source_policy_research",
+      "path": "src/L5_cognition/goal_source_policy_research.py",
+      "stage": "stage II",
+      "status": "isolated_toy",
+      "primary_tests": ["tests/test_goal_source_policy_research.py"],
+      "notes": "Source-policy pure functions not imported live; used by stage_ii_source_policy_dryrun tool. Live maintenance instead disabled memory-only goal fallback and removed start_goal in recall path."
+    },
+    {
+      "name": "instinct_research",
+      "path": "src/L5_cognition/instinct_research.py",
+      "stage": "stage II",
+      "status": "isolated_toy",
+      "primary_tests": ["tests/test_instinct_research.py"],
+      "notes": "Core homeostatic/attachment/safety/trust/probe toy research; not wired live. Evidence is synthetic only."
+    },
+    {
+      "name": "exploration_fatigue_research",
+      "path": "src/L5_cognition/exploration_fatigue_research.py",
+      "stage": "stage II",
+      "status": "isolated_toy",
+      "primary_tests": ["tests/test_exploration_fatigue_research.py"],
+      "notes": "Energy/fatigue + curiosity-satiety gating toy; multiseed and initial-energy robustness; not wired live."
+    },
+    {
+      "name": "need_priority_research",
+      "path": "src/L5_cognition/need_priority_research.py",
+      "stage": "stage II",
+      "status": "isolated_toy",
+      "primary_tests": ["tests/test_need_priority_research.py"],
+      "notes": "Energy/tension/curiosity urgency arbitration + adaptive floors + harsh-tension ablations; toy only, not wired live."
+    },
+    {
+      "name": "relief_efficiency_research",
+      "path": "src/L5_cognition/relief_efficiency_research.py",
+      "stage": "stage II",
+      "status": "isolated_toy",
+      "primary_tests": ["tests/test_relief_efficiency_research.py", "tests/test_random_switch_validation.py"],
+      "notes": "Relief efficiency EMA/window/staleness learning, reversals, random switching; toy only, not wired live."
+    },
+    {
+      "name": "candidate_safe_memory",
+      "path": "src/L5_cognition/candidate_safe_memory.py",
+      "stage": "stage II",
+      "status": "isolated_toy",
+      "primary_tests": ["tests/test_candidate_safe_memory.py"],
+      "notes": "Composed candidate subclass (throttled index + output gate) for isolated tests; live DialogueMemory was not replaced by this class."
+    },
+    {
+      "name": "memory_research",
+      "path": "src/L5_cognition/memory_research.py",
+      "stage": "stage I",
+      "status": "isolated_toy",
+      "primary_tests": ["tests/test_memory_research.py"],
+      "notes": "Stage I capacity/forgetting policies operating on copies; not imported by checked live files."
+    }
+  ]
+}
