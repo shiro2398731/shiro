@@ -35,7 +35,7 @@ def test_ledger_entries_paths_statuses_and_live_scope_consistent():
     grounded = next(e for e in ledger["entries"] if e["id"] == "grounded_action_proxy_constructed_interface")
     assert grounded["scope"] == "isolated_toy" and grounded["status"] == "mixed_or_limited"
     assert grounded["module"] == "src/L5_cognition/grounded_action_research.py"
-    assert len(grounded["docs"]) == 44
+    assert len(grounded["docs"]) == 45
     assert grounded["tests"] == ["tests/test_grounded_action_research.py", "tests/test_severe_care_validation.py", "tests/test_severe_care_danger_validation.py", "tests/test_severe_threshold_validation.py", "tests/test_severe_soft_validation.py", "tests/test_severe_soft_danger_validation.py", "tests/test_severe_care_energy_validation.py", "tests/test_severe_tension_gate_validation.py", "tests/test_severe_soft_tail_validation.py", "tests/test_severe_protection_boundary_validation.py", "tests/test_severe_protection_tail_validation.py", "tests/test_severe_harm_guard_validation.py", "tests/test_severe_harm_guard_boundary_validation.py", "tests/test_severe_harm_guard_duration_validation.py"]
     assert "docs/2026-12-21_grounded_action_tension_soothe.md" in grounded["docs"]
     assert "tension" in grounded["summary"] and "soothe" in grounded["summary"]
@@ -108,6 +108,8 @@ def test_ledger_entries_paths_statuses_and_live_scope_consistent():
     assert "DURATION FRESH100 CONFIRMATION" in grounded["summary"] and "no k30 threshold" in grounded["summary"]
     assert "docs/2026-12-21_fatigue_guard_limited.md" in grounded["docs"]
     assert "FATIGUE-RESERVE GUARD — LIMITED/NEGATIVE" in grounded["summary"] and "not recommended as a new mechanism" in grounded["summary"]
+    assert "docs/2026-12-21_harm_guard_duration_tail_risk.md" in grounded["docs"]
+    assert "HARM-GUARD DURATION TAIL" in grounded["summary"] and "high-fear tail does NOT improve with longer duration" in grounded["summary"]
     assert "BY CONSTRUCTION" in grounded["summary"] and "NOT evidence" in grounded["summary"]
     print("evidence ledger consistency test passed")
 
