@@ -35,8 +35,8 @@ def test_ledger_entries_paths_statuses_and_live_scope_consistent():
     grounded = next(e for e in ledger["entries"] if e["id"] == "grounded_action_proxy_constructed_interface")
     assert grounded["scope"] == "isolated_toy" and grounded["status"] == "mixed_or_limited"
     assert grounded["module"] == "src/L5_cognition/grounded_action_research.py"
-    assert len(grounded["docs"]) == 48
-    assert grounded["tests"] == ["tests/test_grounded_action_research.py", "tests/test_severe_care_validation.py", "tests/test_severe_care_danger_validation.py", "tests/test_severe_threshold_validation.py", "tests/test_severe_soft_validation.py", "tests/test_severe_soft_danger_validation.py", "tests/test_severe_care_energy_validation.py", "tests/test_severe_tension_gate_validation.py", "tests/test_severe_soft_tail_validation.py", "tests/test_severe_protection_boundary_validation.py", "tests/test_severe_protection_tail_validation.py", "tests/test_severe_harm_guard_validation.py", "tests/test_severe_harm_guard_boundary_validation.py", "tests/test_severe_harm_guard_duration_validation.py", "tests/test_severe_harm_guard_duration_tail_validation.py", "tests/test_severe_soft_gain_escalation_validation.py"]
+    assert len(grounded["docs"]) == 50
+    assert grounded["tests"] == ["tests/test_grounded_action_research.py", "tests/test_severe_care_validation.py", "tests/test_severe_care_danger_validation.py", "tests/test_severe_threshold_validation.py", "tests/test_severe_soft_validation.py", "tests/test_severe_soft_danger_validation.py", "tests/test_severe_care_energy_validation.py", "tests/test_severe_tension_gate_validation.py", "tests/test_severe_soft_tail_validation.py", "tests/test_severe_protection_boundary_validation.py", "tests/test_severe_protection_tail_validation.py", "tests/test_severe_harm_guard_validation.py", "tests/test_severe_harm_guard_boundary_validation.py", "tests/test_severe_harm_guard_duration_validation.py", "tests/test_severe_harm_guard_duration_tail_validation.py", "tests/test_severe_soft_gain_escalation_validation.py", "tests/test_severe_care_reliability_validation.py"]
     assert "docs/2026-12-21_grounded_action_tension_soothe.md" in grounded["docs"]
     assert "tension" in grounded["summary"] and "soothe" in grounded["summary"]
     assert "docs/2026-12-21_grounded_action_care_seeking.md" in grounded["docs"]
@@ -115,6 +115,9 @@ def test_ledger_entries_paths_statuses_and_live_scope_consistent():
     assert "docs/2026-12-21_soft_gain_escalation_residual_tail.md" in grounded["docs"]
     assert "docs/2026-12-21_soft_gain_escalation_100seed_validation.md" in grounded["docs"]
     assert "SOFT-GAIN ESCALATION — PARTIAL TAIL RESCUE" in grounded["summary"] and "NOT universal" in grounded["summary"] and "g5 .29/0/1/2 (=hard .29/0/1/2)" in grounded["summary"]
+    assert "docs/2026-12-21_care_reliability_residual_tail.md" in grounded["docs"]
+    assert "docs/2026-12-21_care_reliability_100seed_validation.md" in grounded["docs"]
+    assert "CARE-RELIABILITY TAIL RESCUE — PARTIAL, 100-SEED CORRECTED" in grounded["summary"] and "max9->7->7->5" in grounded["summary"] and "max STAYS8" in grounded["summary"]
     assert "BY CONSTRUCTION" in grounded["summary"] and "NOT evidence" in grounded["summary"]
     print("evidence ledger consistency test passed")
 
