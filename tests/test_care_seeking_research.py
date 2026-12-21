@@ -8,7 +8,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.care_seeking_research import (  # noqa: E402
     simulate_care_seeking, summarize_care_seeking, trust_epsilon_sweep,
-    trust_memory_comparison, trust_policy_comparison, trust_window_sweep,
+    trust_dual_threshold_sweep, trust_memory_comparison, trust_policy_comparison,
+    trust_window_sweep,
 )
 
 
@@ -138,9 +139,40 @@ def test_dual_memory_change_detection_steady_and_down_help_but_weak_up():
     print("dual-memory change-detection tradeoff test passed")
 
 
+def test_dual_threshold2_improves_up_down_at_small_steady_cost():
+    sw = trust_dual_threshold_sweep()
+    for cfg in ((4, 2), (4, 3), (4, 4), (3, 2)):
+        for case, d in sw[cfg].items():
+            assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0, (cfg, case)
+            assert d["mean_high_fear_steps"] < 1, (cfg, case)
+    k4t2, k4t3, k4t4, k3t2 = sw[(4, 2)], sw[(4, 3)], sw[(4, 4)], sw[(3, 2)]
+    # reliable steady state: lower threshold = more reset noise (small cost)
+    assert k4t2["reliable"]["mean_self_soothes"] > k4t3["reliable"]["mean_self_soothes"] > k4t4["reliable"]["mean_self_soothes"]
+    assert k4t2["reliable"]["mean_fear"] > k4t3["reliable"]["mean_fear"] > k4t4["reliable"]["mean_fear"]
+    assert k4t2["reliable"]["mean_self_soothes"] < 6
+    # unreliable steady state remains safe
+    for d in (k4t2, k4t3, k4t4, k3t2):
+        assert d["unreliable"]["mean_seeks"] < 10
+    # down shift: threshold2 nearly eliminates high-fear/unmet cost
+    assert k4t2["down_85_to_15"]["mean_high_fear_steps"] < 0.05
+    assert k4t2["down_85_to_15"]["mean_unmet_integral"] < 0.02
+    assert k4t2["down_85_to_15"]["mean_unmet_integral"] < k4t3["down_85_to_15"]["mean_unmet_integral"] < k4t4["down_85_to_15"]["mean_unmet_integral"]
+    # up shift: threshold2 substantially improves over threshold3/4 and matches window K4
+    assert k4t2["up_15_to_85"]["mean_fear"] < k4t3["up_15_to_85"]["mean_fear"] - 0.01
+    assert k4t2["up_15_to_85"]["mean_seeks"] > k4t3["up_15_to_85"]["mean_seeks"]
+    assert k4t2["up_15_to_85"]["mean_care_successes"] > k4t3["up_15_to_85"]["mean_care_successes"]
+    win = trust_policy_comparison()["up_15_to_85"]["window_4"]
+    assert abs(k4t2["up_15_to_85"]["mean_fear"] - win["mean_fear"]) < 0.005
+    # K3 threshold2 beats K4 on reliable fear but is worse on upward relearning
+    assert k3t2["reliable"]["mean_fear"] < k4t2["reliable"]["mean_fear"]
+    assert k3t2["up_15_to_85"]["mean_fear"] > k4t2["up_15_to_85"]["mean_fear"]
+    print("dual threshold-2 improvement/tradeoff test passed")
+
+
 if __name__ == "__main__":
     test_reliable_and_unreliable_caregiver()
     test_caregiver_switch_down_adaptation_and_switch_up_lockin()
     test_trust_epsilon_sweep_tradeoff_no_full_recovery()
     test_trust_window_k4_balance_and_window_size_tradeoff()
     test_dual_memory_change_detection_steady_and_down_help_but_weak_up()
+    test_dual_threshold2_improves_up_down_at_small_steady_cost()

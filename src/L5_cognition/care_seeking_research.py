@@ -35,7 +35,8 @@ def simulate_care_seeking(policy: str = "trust", seed: int = 0, steps: int = 400
                           relief_care: float = 0.24, penalty_fail: float = 0.04,
                           trust_epsilon: float = 0.05,
                           trust_prior_n: float = 2.0,
-                          trust_window_k: int = 4) -> CareState:
+                          trust_window_k: int = 4,
+                          dual_success_threshold: int | None = None) -> CareState:
     rng = random.Random(int(seed))
     s = CareState(energy=rng.uniform(0.5, 0.9), fear=rng.uniform(0.1, 0.4))
     recent_care = []
@@ -104,7 +105,8 @@ def simulate_care_seeking(policy: str = "trust", seed: int = 0, steps: int = 400
                 recent_sum = sum(recent_care)
                 if recent_sum == 0:
                     fast_mode = True
-                elif recent_sum >= max(1, int(trust_window_k) - 1):
+                elif recent_sum >= (int(dual_success_threshold) if dual_success_threshold is not None
+                                    else max(1, int(trust_window_k) - 1)):
                     long_success = recent_sum
                     long_trials = float(len(recent_care))
                     fast_mode = False
@@ -190,5 +192,24 @@ def trust_policy_comparison(seeds=range(40), epsilon: float = 0.05) -> dict:
             "window_2": summarize_care_seeking("trust_window", seeds=seeds, trust_epsilon=epsilon, trust_window_k=2, **kw),
             "window_4": summarize_care_seeking("trust_window", seeds=seeds, trust_epsilon=epsilon, trust_window_k=4, **kw),
             "dual_k4": summarize_care_seeking("trust_dual", seeds=seeds, trust_epsilon=epsilon, trust_window_k=4, **kw),
+        }
+    return out
+
+
+def trust_dual_threshold_sweep(seeds=range(40), epsilon: float = 0.05) -> dict:
+    """Dual-memory success-threshold sensitivity for (window_k, threshold)."""
+    configs = [(4, 2), (4, 3), (4, 4), (3, 2)]
+    cases = {
+        "reliable": dict(p_care=0.85),
+        "unreliable": dict(p_care=0.15),
+        "down_85_to_15": dict(p_care=0.85, switch_to=0.15),
+        "up_15_to_85": dict(p_care=0.15, switch_to=0.85),
+    }
+    out = {}
+    for k, thr in configs:
+        out[(k, thr)] = {
+            name: summarize_care_seeking("trust_dual", seeds=seeds, trust_epsilon=epsilon,
+                                         trust_window_k=k, dual_success_threshold=thr, **kw)
+            for name, kw in cases.items()
         }
     return out
