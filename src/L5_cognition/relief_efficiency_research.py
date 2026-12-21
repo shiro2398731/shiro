@@ -46,6 +46,8 @@ class ReliefState:
     probe_budget: int = 0
     window_heavy: list = field(default_factory=list)
     window_light: list = field(default_factory=list)
+    reliefs_since_heavy: int = 0
+    reliefs_since_light: int = 0
 
 
 def simulate_relief(policy: str = "learn", env: ReliefEnv = ENV_HEAVY_EXPENSIVE,
@@ -55,7 +57,8 @@ def simulate_relief(policy: str = "learn", env: ReliefEnv = ENV_HEAVY_EXPENSIVE,
                     drift_energy: float = 0.05, drift_tension: float = 0.045,
                     rest_energy: float = 0.08, rest_tension: float = 0.002,
                     low_energy_floor: float = 0.18, explore_prob: float = 0.06,
-                    window_k: int = 4) -> ReliefState:
+                    window_k: int = 4,
+                    staleness_weight: float = 0.15) -> ReliefState:
     rng = random.Random(int(seed))
     s = ReliefState(energy=rng.uniform(0.3, 0.85), tension=rng.uniform(0.2, 0.8))
     for step in range(int(steps)):
@@ -70,17 +73,20 @@ def simulate_relief(policy: str = "learn", env: ReliefEnv = ENV_HEAVY_EXPENSIVE,
         if s.energy >= low_energy_floor and u_tension > u_rest and u_tension >= 0.05:
             if policy == "max_relief":
                 action = "heavy"
-            elif policy in ("learn", "learn_reset", "learn_window"):
+            elif policy in ("learn", "learn_reset", "learn_window", "learn_window_stale"):
                 if s.samples_heavy < 1:
                     action = "heavy"
                 elif s.samples_light < 1:
                     action = "light"
-                elif policy == "learn_window":
+                elif policy in ("learn_window", "learn_window_stale"):
                     if rng.random() < explore_prob:
                         action = rng.choice(["heavy", "light"])
                     else:
                         eh = statistics.fmean(s.window_heavy) if s.window_heavy else 4.0
                         el = statistics.fmean(s.window_light) if s.window_light else 4.0
+                        if policy == "learn_window_stale":
+                            eh += staleness_weight * s.reliefs_since_heavy
+                            el += staleness_weight * s.reliefs_since_light
                         action = "heavy" if eh >= el else "light"
                 elif policy == "learn_reset" and s.probe_budget > 0:
                     s.probe_budget -= 1
@@ -111,11 +117,13 @@ def simulate_relief(policy: str = "learn", env: ReliefEnv = ENV_HEAVY_EXPENSIVE,
                 if (policy == "learn_reset" and prev_eff is not None
                         and abs(eff - prev_eff) / max(abs(prev_eff), 0.01) > 0.30):
                     s.eff_heavy = 4.0; s.eff_light = 4.0; s.probe_budget = 4
-                if policy == "learn_window":
+                if policy in ("learn_window", "learn_window_stale"):
                     s.window_heavy.append(eff)
                     if len(s.window_heavy) > int(window_k):
                         del s.window_heavy[:-int(window_k)]
                     s.eff_heavy = statistics.fmean(s.window_heavy)
+                s.reliefs_since_heavy = 0
+                s.reliefs_since_light += 1
                 if switch_step is not None and step >= switch_step:
                     s.heavy_late += 1
                 else:
@@ -128,11 +136,13 @@ def simulate_relief(policy: str = "learn", env: ReliefEnv = ENV_HEAVY_EXPENSIVE,
                 if (policy == "learn_reset" and prev_eff is not None
                         and abs(eff - prev_eff) / max(abs(prev_eff), 0.01) > 0.30):
                     s.eff_heavy = 4.0; s.eff_light = 4.0; s.probe_budget = 4
-                if policy == "learn_window":
+                if policy in ("learn_window", "learn_window_stale"):
                     s.window_light.append(eff)
                     if len(s.window_light) > int(window_k):
                         del s.window_light[:-int(window_k)]
                     s.eff_light = statistics.fmean(s.window_light)
+                s.reliefs_since_light = 0
+                s.reliefs_since_heavy += 1
                 if switch_step is not None and step >= switch_step:
                     s.light_late += 1
                 else:

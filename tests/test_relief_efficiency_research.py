@@ -109,8 +109,43 @@ def test_window_learner_adapts_static_and_reversals_with_relearning_lag():
     print("window learner static/reversal/lag test passed")
 
 
+def test_staleness_bonus_learner_reverses_both_directions_with_small_tension_cost():
+    kw = dict(explore_prob=0.12, window_k=3, staleness_weight=0.15)
+    a_static = summarize_relief("learn_window_stale", ENV_HEAVY_EXPENSIVE, **kw)
+    b_static = summarize_relief("learn_window_stale", ENV_HEAVY_EFFICIENT, **kw)
+    ab = summarize_relief("learn_window_stale", ENV_HEAVY_EXPENSIVE,
+                          env_after=ENV_HEAVY_EFFICIENT, switch_step=200, **kw)
+    ba = summarize_relief("learn_window_stale", ENV_HEAVY_EFFICIENT,
+                          env_after=ENV_HEAVY_EXPENSIVE, switch_step=200, **kw)
+    plain_ba = summarize_relief("learn", ENV_HEAVY_EFFICIENT,
+                                env_after=ENV_HEAVY_EXPENSIVE, switch_step=200)
+    plain_ab = summarize_relief("learn", ENV_HEAVY_EXPENSIVE,
+                                env_after=ENV_HEAVY_EFFICIENT, switch_step=200)
+    # static preferences and efficiencies still correct
+    assert a_static["mean_light_uses"] > 70 and a_static["mean_eff_light"] > a_static["mean_eff_heavy"]
+    assert b_static["mean_heavy_uses"] > 50 and b_static["mean_eff_heavy"] > b_static["mean_eff_light"]
+    # A->B clean reversal
+    assert ab["mean_light_early"] > ab["mean_heavy_early"]
+    assert ab["mean_heavy_late"] > 3 * ab["mean_light_late"]
+    assert ab["mean_eff_heavy"] > ab["mean_eff_light"]
+    assert ab["mean_low_energy_steps"] == 0 and ab["total_crashes"] == 0
+    # B->A now reverses too, where plain learner stayed stuck
+    assert plain_ba["mean_heavy_late"] > plain_ba["mean_light_late"] * 5
+    assert ba["mean_heavy_early"] > ba["mean_light_early"]
+    assert ba["mean_light_late"] > 3 * ba["mean_heavy_late"]
+    assert ba["mean_eff_light"] > ba["mean_eff_heavy"]
+    assert ba["mean_low_energy_steps"] <= 0.1 and ba["total_crashes"] == 0
+    # tradeoff: more frequent light reliefs leave slightly higher final tension
+    # than plain learner (but higher final energy)
+    assert ba["mean_tension"] > plain_ba["mean_tension"]
+    assert ba["mean_energy"] > plain_ba["mean_energy"]
+    assert all(x["total_crashes"] == 0 for x in (a_static, b_static, ab, ba, plain_ab))
+    print("staleness-bonus reversal test passed")
+
+
 if __name__ == "__main__":
     test_env_a_learns_light_efficient_relief_and_saves_energy_with_tension_tradeoff()
     test_env_b_learns_heavy_efficient_and_matches_no_favorite_action()
     test_environment_reversals_plain_learn_and_surprise_reset_limits()
     test_window_learner_adapts_static_and_reversals_with_relearning_lag()
+    test_staleness_bonus_learner_reverses_both_directions_with_small_tension_cost()
