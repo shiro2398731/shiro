@@ -93,3 +93,17 @@ def summarize_care_seeking(policy: str = "trust", seeds=range(40), **kwargs) -> 
             "mean_seeks": statistics.fmean(r.seeks for r in runs),
             "mean_self_soothes": statistics.fmean(r.self_soothes for r in runs),
             "mean_care_successes": statistics.fmean(r.care_successes for r in runs)}
+
+
+def trust_epsilon_sweep(epsilons=(0.05, 0.10, 0.15, 0.20, 0.30),
+                        seeds=range(40)) -> dict:
+    """Exploration-rate tradeoff for trust: reliable/unreliable/down/up cases."""
+    cases = {
+        "reliable": dict(p_care=0.85),
+        "unreliable": dict(p_care=0.15),
+        "down_85_to_15": dict(p_care=0.85, switch_to=0.15),
+        "up_15_to_85": dict(p_care=0.15, switch_to=0.85),
+    }
+    return {float(eps): {name: summarize_care_seeking("trust", seeds=seeds, trust_epsilon=float(eps), **kw)
+                         for name, kw in cases.items()}
+            for eps in epsilons}

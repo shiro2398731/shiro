@@ -6,7 +6,9 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-from src.L5_cognition.care_seeking_research import simulate_care_seeking, summarize_care_seeking  # noqa: E402
+from src.L5_cognition.care_seeking_research import (  # noqa: E402
+    simulate_care_seeking, summarize_care_seeking, trust_epsilon_sweep,
+)
 
 
 def test_reliable_and_unreliable_caregiver():
@@ -42,6 +44,39 @@ def test_caregiver_switch_down_adaptation_and_switch_up_lockin():
     print("care seeking adaptation/lock-in test passed")
 
 
+def test_trust_epsilon_sweep_tradeoff_no_full_recovery():
+    eps = (0.05, 0.10, 0.15, 0.20, 0.30)
+    sw = trust_epsilon_sweep(eps)
+    always_seek_up = summarize_care_seeking("always_seek", p_care=0.15, switch_to=0.85)
+    # no crashes across any case/eps in this benign toy regime
+    for e in eps:
+        for case, d in sw[e].items():
+            assert d["total_crashes"] == 0, (e, case)
+    # unreliable: more exploration means more failed bids, costs rise with eps
+    seeks = [sw[e]["unreliable"]["mean_seeks"] for e in eps]
+    lowe = [sw[e]["unreliable"]["mean_low_energy_steps"] for e in eps]
+    highf = [sw[e]["unreliable"]["mean_high_fear_steps"] for e in eps]
+    assert all(b > a for a, b in zip(seeks, seeks[1:]))
+    assert all(b >= a for a, b in zip(lowe, lowe[1:]))
+    assert all(b >= a for a, b in zip(highf, highf[1:]))
+    assert sw[0.30]["unreliable"]["mean_high_fear_steps"] > 0
+    # down switch: costs also rise monotonically with eps
+    for metric in ("mean_low_energy_steps", "mean_high_fear_steps", "mean_unmet_integral"):
+        vals = [sw[e]["down_85_to_15"][metric] for e in eps]
+        assert all(b > a for a, b in zip(vals, vals[1:])), (metric, vals)
+    # up switch: seeking/successes rise with eps, but fear improvement is small
+    # and remains worse than always_seek even at eps=.30
+    ups = [sw[e]["up_15_to_85"]["mean_seeks"] for e in eps]
+    succ = [sw[e]["up_15_to_85"]["mean_care_successes"] for e in eps]
+    fear = [sw[e]["up_15_to_85"]["mean_fear"] for e in eps]
+    assert all(b > a for a, b in zip(ups, ups[1:]))
+    assert all(b > a for a, b in zip(succ, succ[1:]))
+    assert min(fear) >= always_seek_up["mean_fear"] + 0.02
+    assert max(fear) - min(fear) <= 0.05
+    print("trust epsilon tradeoff/no full recovery test passed")
+
+
 if __name__ == "__main__":
     test_reliable_and_unreliable_caregiver()
     test_caregiver_switch_down_adaptation_and_switch_up_lockin()
+    test_trust_epsilon_sweep_tradeoff_no_full_recovery()
