@@ -7,8 +7,9 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.grounded_action_research import (  # noqa: E402
-    BodyState, drive_profile, grounded_intervention_comparison, grounded_loop_danger_sweep,
-    simulate_grounded_loop, state_to_action, summarize_grounded_loop, trace_actions,
+    BodyState, care_availability_cliff_comparison, drive_profile,
+    grounded_intervention_comparison, grounded_loop_danger_sweep, simulate_grounded_loop,
+    state_to_action, summarize_grounded_loop, trace_actions,
 )
 
 
@@ -289,6 +290,47 @@ def test_grounded_tension_only_after_safety_care_mode_avoids_harm_but_barely_hel
     print("grounded tension-only-after-safety care-mode test passed")
 
 
+def test_care_availability_is_a_hard_threshold_cliff_not_a_dose_response():
+    c = care_availability_cliff_comparison()
+    metrics = ("mean_novelty", "mean_harms", "mean_high_fear_steps", "mean_unmet",
+               "mean_cares", "mean_safe_probes", "mean_explores", "mean_rests")
+    # distress_first: care 0/.4/.49 identical no-care; .5/.6/.8/1.0 identical full-care
+    for label in ("default", "initial_fear_070"):
+        row = c[label]["distress_first"]
+        for ca in (0.0, 0.40, 0.49):
+            for k in metrics:
+                assert abs(row[ca][k] - row[0.0][k]) < 1e-9, (label, ca, k)
+        for ca in (0.50, 0.60, 0.80, 1.0):
+            for k in metrics:
+                assert abs(row[ca][k] - row[0.50][k]) < 1e-9, (label, ca, k)
+        low, high = row[0.49], row[0.50]
+        assert abs(low["mean_cares"]) < 1e-9 and high["mean_cares"] > 100
+        assert high["mean_safe_probes"] == 0 and low["mean_safe_probes"] > 60
+        assert high["mean_harms"] > low["mean_harms"] + 10
+        assert high["mean_novelty"] < low["mean_novelty"] - 1
+        assert high["mean_explores"] > low["mean_explores"] + 20
+        assert high["mean_rests"] > low["mean_rests"] + 100
+        if label == "initial_fear_070":
+            assert high["mean_high_fear_steps"] < low["mean_high_fear_steps"] / 10
+            assert high["mean_unmet"] < low["mean_unmet"] / 10
+    # tension_only_after_safety: same hard gate, but effect is small/neutral and keeps protection
+    for label in ("default", "initial_fear_070"):
+        row = c[label]["tension_only_after_safety"]
+        for ca in (0.0, 0.40, 0.49):
+            for k in metrics:
+                assert abs(row[ca][k] - row[0.0][k]) < 1e-9, (label, ca, k)
+        for ca in (0.50, 0.60, 0.80, 1.0):
+            for k in metrics:
+                assert abs(row[ca][k] - row[0.50][k]) < 1e-9, (label, ca, k)
+        low, high = row[0.49], row[0.50]
+        assert low["mean_cares"] == 0 and 0 < high["mean_cares"] < 5
+        assert low["mean_soothes"] > 0 and high["mean_soothes"] == 0
+        assert high["mean_safe_probes"] > 60 and high["mean_avoids"] > 180
+        assert abs(high["mean_harms"] - low["mean_harms"]) < 0.1
+        assert abs(high["mean_high_fear_steps"] - low["mean_high_fear_steps"]) < 0.01
+    print("care availability hard-threshold cliff test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -299,3 +341,4 @@ if __name__ == "__main__":
     test_grounded_tension_soothe_priority_and_word_invariance()
     test_grounded_care_seeking_priority_and_mixed_closed_loop_consequences()
     test_grounded_tension_only_after_safety_care_mode_avoids_harm_but_barely_helps()
+    test_care_availability_is_a_hard_threshold_cliff_not_a_dose_response()

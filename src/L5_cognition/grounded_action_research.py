@@ -209,3 +209,18 @@ def grounded_intervention_comparison(seeds=range(40)) -> dict:
         summary["seed0_first10"] = simulate_grounded_loop(seed=0, steps=10, **kw)["actions"]
         out[name] = summary
     return out
+
+
+def care_availability_cliff_comparison(seeds=range(40),
+                                       care_levels=(0.0, 0.40, 0.49, 0.50, 0.60, 0.80, 1.0)) -> dict:
+    """Threshold-discontinuity check for care_available (toy policy uses a hard >=.5 gate)."""
+    out = {}
+    for label, base in (("default", {}), ("initial_fear_070", {"initial_fear": 0.70})):
+        out[label] = {}
+        for mode in ("distress_first", "tension_only_after_safety"):
+            out[label][mode] = {
+                float(ca): summarize_grounded_loop(seeds=seeds, initial_care_available=float(ca),
+                                                    care_mode=mode, **base)
+                for ca in care_levels
+            }
+    return out
