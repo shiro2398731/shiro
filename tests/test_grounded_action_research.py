@@ -23,6 +23,7 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     harm_guard_duration_tail,
     soft_gain_escalation,
     care_reliability_sweep,
+    high_gain_reliability_sweep,
     severe_min_energy_comparison, severe_slow_recovery_comparison,
     severe_soft_tail_risk, summarize_grounded_loop, trace_actions,
 )
@@ -1451,6 +1452,44 @@ def test_care_reliability_1_cheaply_closes_g3_tail_at_fear70_and_g5_care1_cuts_e
     print("care-reliability tail-rescue test passed")
 
 
+def test_high_gain_plus_reliability_matches_hard_care1_tail_with_fewer_cares():
+    s = high_gain_reliability_sweep()
+    for ctx, modes in s.items():
+        for d in modes.values():
+            assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+    # F=.90: g8+care1 matches hard care1 high-fear mean2/median2/p902/max2 with fewer cares/rests
+    f9 = s["f0.90_k30"]
+    h1, g8 = f9["hard_c1.0"], f9["g8_c1.0"]
+    assert h1["mean_high_fear_steps"] == g8["mean_high_fear_steps"] == 2.0
+    assert h1["high_fear_max"] == g8["high_fear_max"] == 2.0 and g8["high_fear_p90"] == 2.0
+    assert abs(g8["mean_harms"] - h1["mean_harms"]) < 0.03 and abs(g8["mean_unmet"] - h1["mean_unmet"]) < 0.01
+    assert g8["mean_cares"] < h1["mean_cares"] - 0.5 and g8["mean_rests"] < h1["mean_rests"] - 3
+    assert g8["mean_novelty"] >= h1["mean_novelty"] - 0.03
+    # g8 care.8 leaves max8 tail; care1 closes it; g12/20 care1 same high-fear tail but more cares than g8
+    assert f9["g8_c0.8"]["high_fear_max"] == 8.0 and f9["g8_c1.0"]["high_fear_max"] == 2.0
+    assert f9["g12_c1.0"]["mean_high_fear_steps"] == 2.0 and f9["g12_c1.0"]["high_fear_max"] == 2.0
+    assert f9["g20_c1.0"]["mean_high_fear_steps"] == 2.0 and f9["g20_c1.0"]["high_fear_max"] == 2.0
+    assert g8["mean_cares"] < f9["g12_c1.0"]["mean_cares"] < f9["g20_c1.0"]["mean_cares"]
+    assert f9["g5_c1.0"]["high_fear_max"] == 4.0 and f9["g5_c1.0"]["mean_cares"] < g8["mean_cares"]
+    # deep fatigue: g8+care1 leaves max5; g12+care1 matches hard care1 mean2/max2 with fewer cares/rests
+    e = s["e0.15_f0.70_k30"]
+    h1, g12 = e["hard_c1.0"], e["g12_c1.0"]
+    assert e["g8_c1.0"]["mean_high_fear_steps"] > 2.2 and e["g8_c1.0"]["high_fear_max"] == 5.0
+    assert g12["mean_high_fear_steps"] == h1["mean_high_fear_steps"] == 2.0
+    assert g12["high_fear_max"] == h1["high_fear_max"] == 2.0 and g12["high_fear_p90"] == 2.0
+    assert abs(g12["mean_harms"] - h1["mean_harms"]) < 0.04 and abs(g12["mean_unmet"] - h1["mean_unmet"]) < 0.01
+    assert g12["mean_cares"] < h1["mean_cares"] - 0.3 and g12["mean_rests"] < h1["mean_rests"] - 2
+    assert g12["mean_novelty"] >= h1["mean_novelty"] - 0.02
+    # F=.70: at reliability1 high-fear already zero for g5/g8/g12/g20; more gain only costs small extra cares/rests
+    f7 = s["f0.70_k30"]
+    for nm in ("g5_c1.0", "g8_c1.0", "g12_c1.0", "g20_c1.0"):
+        assert f7[nm]["mean_high_fear_steps"] == 0 and f7[nm]["high_fear_max"] == 0
+        assert abs(f7[nm]["mean_harms"] - 9.45) < 0.08
+    assert f7["g5_c1.0"]["mean_cares"] < f7["g8_c1.0"]["mean_cares"] < f7["g12_c1.0"]["mean_cares"] < f7["g20_c1.0"]["mean_cares"]
+    assert f7["g5_c1.0"]["mean_rests"] < f7["g8_c1.0"]["mean_rests"] < f7["g12_c1.0"]["mean_rests"]
+    print("high-gain x reliability tail test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -1489,3 +1528,4 @@ if __name__ == "__main__":
     test_duration_tail_k60_cuts_worst_case_harms_and_novelty_floor_but_not_residual_high_fear_or_rest_explore_cost()
     test_soft_gain5_clears_g3_residual_high_fear_at_fear70_but_not_extreme_contexts()
     test_care_reliability_1_cheaply_closes_g3_tail_at_fear70_and_g5_care1_cuts_extreme_tail_to_4()
+    test_high_gain_plus_reliability_matches_hard_care1_tail_with_fewer_cares()
