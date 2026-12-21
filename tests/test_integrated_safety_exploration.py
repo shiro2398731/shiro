@@ -7,8 +7,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.integrated_safety_exploration_research import (  # noqa: E402
-    adaptive_caution_comparison, danger_switch_comparison, simulate_safety_exploration,
-    summarize_safety_exploration,
+    adaptive_caution_comparison, caution_recovery_comparison, danger_switch_comparison,
+    simulate_safety_exploration, summarize_safety_exploration,
 )
 
 
@@ -116,9 +116,70 @@ def test_caution_danger_switches_sticky_but_safe_alternative_limits_novelty_cost
     print("caution danger-switch sticky-but-safe tradeoff test passed")
 
 
+def test_safe_period_caution_decay_recovers_low_danger_without_losing_protection():
+    c = caution_recovery_comparison()
+    for case_name, row in c.items():
+        for name, d in row.items():
+            assert d["total_crashes"] == 0, (case_name, name)
+    # stable low: recovers caution and novelty, keeps most protection
+    low = c["stable_low"]
+    f, a, r = low["integrated"], low["adaptive_gate"], low["adaptive_recover"]
+    assert r["mean_caution"] < a["mean_caution"] / 2
+    assert r["mean_novelty_total"] > a["mean_novelty_total"]
+    assert r["mean_novelty_total"] <= f["mean_novelty_total"] + 0.05
+    assert r["mean_high_fear_steps"] < f["mean_high_fear_steps"] / 5
+    assert r["mean_harms"] < f["mean_harms"]
+    assert r["mean_unmet_integral"] < f["mean_unmet_integral"] / 5
+    # some safety margin is traded vs no-decay adaptive (harms slightly higher)
+    assert r["mean_harms"] > a["mean_harms"]
+    # stable mid/high: retains most protection while caution is a little lower
+    for case_name, fixed_ratio in (("stable_mid", 10), ("stable_high", 10)):
+        row = c[case_name]
+        f, a, r = row["integrated"], row["adaptive_gate"], row["adaptive_recover"]
+        assert r["mean_caution"] < a["mean_caution"]
+        assert r["mean_high_fear_steps"] < f["mean_high_fear_steps"] / fixed_ratio
+        assert r["mean_harms"] < f["mean_harms"]
+        assert r["mean_novelty_total"] > f["mean_novelty_total"]
+        assert r["mean_harms"] > a["mean_harms"]  # small protection cost vs no-decay
+    assert c["stable_high"]["adaptive_recover"]["mean_high_fear_steps"] < 2.0
+    # high -> low: late novelty recovers near fixed, final caution much lower,
+    # while late harms remain below fixed and late high-fear stays low
+    hl = c["high_to_low"]
+    f, a, r = hl["integrated"], hl["adaptive_gate"], hl["adaptive_recover"]
+    assert r["mean_late_novelty_total"] > a["mean_late_novelty_total"]
+    assert r["mean_late_novelty_total"] >= f["mean_late_novelty_total"] - 0.05
+    assert r["mean_caution"] < a["mean_caution"] / 1.5
+    assert r["mean_caution"] > 0.05
+    assert r["mean_late_high_fear_steps"] < 1
+    assert r["mean_late_harms"] < f["mean_late_harms"]
+    assert r["mean_late_risky_explores"] > a["mean_late_risky_explores"]
+    assert r["mean_novelty_total"] > a["mean_novelty_total"]
+    # low -> high: still protects quickly, never loses caution, novelty >= fixed
+    lh = c["low_to_high"]
+    f, a, r = lh["integrated"], lh["adaptive_gate"], lh["adaptive_recover"]
+    assert r["mean_high_fear_steps"] < f["mean_high_fear_steps"] / 10
+    assert r["mean_late_high_fear_steps"] < 1
+    assert r["mean_late_harms"] < f["mean_late_harms"]
+    assert r["mean_caution"] > 0.3
+    assert r["mean_novelty_total"] > f["mean_novelty_total"]
+    assert r["mean_harms"] > a["mean_harms"]  # slight protection cost vs no-decay
+    # too-fast decay .01 loses protection in stable high threat
+    fast = summarize_safety_exploration("adaptive_gate_recover", p_harm=0.70,
+                                        p_harm_after=0.70, caution_safe_decay=0.01)
+    assert fast["mean_high_fear_steps"] > 20 and fast["mean_caution"] < 0.2
+    # reproducibility
+    s1 = simulate_safety_exploration("adaptive_gate_recover", seed=5, steps=150,
+                                     p_harm=0.70, p_harm_after=0.20, caution_safe_decay=0.003)
+    s2 = simulate_safety_exploration("adaptive_gate_recover", seed=5, steps=150,
+                                     p_harm=0.70, p_harm_after=0.20, caution_safe_decay=0.003)
+    assert s1 == s2
+    print("caution safe-period decay recovery test passed")
+
+
 if __name__ == "__main__":
     test_moderate_danger_integrated_triple_gate_dominates_single_gates()
     test_dangerous_and_safe_regimes_tradeoffs_hold()
     test_random_seed_reproducible_and_numeric_only()
     test_adaptive_caution_gate_reduces_harm_high_fear_unmet_at_small_low_danger_novelty_cost()
     test_caution_danger_switches_sticky_but_safe_alternative_limits_novelty_cost()
+    test_safe_period_caution_decay_recovers_low_danger_without_losing_protection()

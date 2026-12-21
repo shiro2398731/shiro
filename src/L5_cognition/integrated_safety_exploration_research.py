@@ -45,7 +45,8 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
                                 risky_e: float = 0.13, cur_thr: float = 0.35,
                                 energy_thr: float = 0.35, fear_thr: float = 0.55,
                                 low_energy_thr: float = 0.20,
-                                crash_thr: float = 0.02, high_fear_thr: float = 0.70) -> SafetyExplState:
+                                crash_thr: float = 0.02, high_fear_thr: float = 0.70,
+                                caution_safe_decay: float = 0.003) -> SafetyExplState:
     rng = random.Random(int(seed))
     s = SafetyExplState(energy=rng.uniform(0.35, 0.85), curiosity=rng.uniform(0.4, 0.95),
                         fear=rng.uniform(0.05, 0.4))
@@ -69,7 +70,7 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
         elif policy == "integrated":
             action = ("risky" if (s.energy > energy_thr and s.fear < fear_thr and s.curiosity > cur_thr)
                       else ("safe" if s.energy > 0.22 and s.curiosity > cur_thr else "rest"))
-        elif policy == "adaptive_gate":
+        elif policy in ("adaptive_gate", "adaptive_gate_recover"):
             action = ("risky" if (s.energy > energy_thr and s.fear + caution < fear_thr and s.curiosity > cur_thr)
                       else ("safe" if s.energy > 0.22 and s.curiosity > cur_thr else "rest"))
         else:
@@ -79,12 +80,16 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
             s.fear = max(0.0, s.fear - rest_f)
             s.curiosity = min(1.0, s.curiosity + 0.01)
             s.rests += 1
+            if policy == "adaptive_gate_recover":
+                caution = max(0.0, caution - caution_safe_decay)
         elif action == "safe":
             s.energy = max(0.0, s.energy - safe_e)
             s.curiosity = max(0.0, s.curiosity - 0.09)
             s.fear = max(0.0, s.fear - 0.01)
             s.safe_explores += 1
             s.novelty_total += 0.12
+            if policy == "adaptive_gate_recover":
+                caution = max(0.0, caution - caution_safe_decay)
         else:
             s.energy = max(0.0, s.energy - risky_e)
             s.curiosity = max(0.0, s.curiosity - 0.22)
@@ -96,11 +101,11 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
                 s.fear = min(1.0, s.fear + 0.32)
                 s.harms += 1
                 s.novelty_total += 0.15
-                if policy == "adaptive_gate":
+                if policy in ("adaptive_gate", "adaptive_gate_recover"):
                     caution = min(0.5, caution + 0.15)
             else:
                 s.novelty_total += 0.35
-                if policy == "adaptive_gate":
+                if policy in ("adaptive_gate", "adaptive_gate_recover"):
                     caution = max(0.0, caution - 0.02)
         s.low_energy_steps += int(s.energy <= low_energy_thr)
         s.crashes += int(s.energy <= crash_thr)
@@ -176,3 +181,23 @@ def danger_switch_comparison(seeds=range(40)) -> dict:
     return {case: {p: summarize_safety_exploration(p, seeds=seeds, **kw)
                    for p in ("integrated", "adaptive_gate")}
             for case, kw in cases.items()}
+
+
+def caution_recovery_comparison(seeds=range(40), safe_decay: float = 0.003) -> dict:
+    """Fixed, harm-only adaptive, and safe-period-decay recovery caution policies."""
+    cases = {
+        "stable_low": dict(p_harm=0.20, p_harm_after=0.20),
+        "stable_mid": dict(p_harm=0.45, p_harm_after=0.45),
+        "stable_high": dict(p_harm=0.70, p_harm_after=0.70),
+        "high_to_low": dict(p_harm=0.70, p_harm_after=0.20),
+        "low_to_high": dict(p_harm=0.20, p_harm_after=0.70),
+    }
+    out = {}
+    for case, kw in cases.items():
+        out[case] = {
+            "integrated": summarize_safety_exploration("integrated", seeds=seeds, **kw),
+            "adaptive_gate": summarize_safety_exploration("adaptive_gate", seeds=seeds, **kw),
+            "adaptive_recover": summarize_safety_exploration(
+                "adaptive_gate_recover", seeds=seeds, caution_safe_decay=safe_decay, **kw),
+        }
+    return out
