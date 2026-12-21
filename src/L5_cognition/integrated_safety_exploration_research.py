@@ -201,3 +201,23 @@ def caution_recovery_comparison(seeds=range(40), safe_decay: float = 0.003) -> d
                 "adaptive_gate_recover", seeds=seeds, caution_safe_decay=safe_decay, **kw),
         }
     return out
+
+
+def caution_decay_sweep(decays=(0.0, 0.001, 0.002, 0.003, 0.005, 0.01),
+                        seeds=range(1000, 1100)) -> dict:
+    """Tradeoff curve of safe-period caution decay under stable/switching danger."""
+    cases = {
+        "stable_low": dict(p_harm=0.20, p_harm_after=0.20),
+        "stable_high": dict(p_harm=0.70, p_harm_after=0.70),
+        "high_to_low": dict(p_harm=0.70, p_harm_after=0.20),
+        "low_to_high": dict(p_harm=0.20, p_harm_after=0.70),
+    }
+    out = {}
+    for dec in decays:
+        out[float(dec)] = {
+            case: summarize_safety_exploration(
+                "adaptive_gate_recover", seeds=seeds,
+                caution_safe_decay=float(dec), **kw)
+            for case, kw in cases.items()
+        }
+    return out

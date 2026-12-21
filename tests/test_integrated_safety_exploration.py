@@ -7,8 +7,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.integrated_safety_exploration_research import (  # noqa: E402
-    adaptive_caution_comparison, caution_recovery_comparison, danger_switch_comparison,
-    simulate_safety_exploration, summarize_safety_exploration,
+    adaptive_caution_comparison, caution_decay_sweep, caution_recovery_comparison,
+    danger_switch_comparison, simulate_safety_exploration, summarize_safety_exploration,
 )
 
 
@@ -176,6 +176,45 @@ def test_safe_period_caution_decay_recovers_low_danger_without_losing_protection
     print("caution safe-period decay recovery test passed")
 
 
+def test_caution_decay_sweep_smooth_tradeoff_and_cliff_no_unique_optimum():
+    sw = caution_decay_sweep()
+    decs = (0.0, 0.001, 0.002, 0.003, 0.005, 0.01)
+    for dec in decs:
+        for case, d in sw[dec].items():
+            assert d["total_crashes"] == 0, (dec, case)
+    # caution drops monotonically with decay in every case
+    for case in ("stable_low", "stable_high", "high_to_low", "low_to_high"):
+        vals = [sw[d][case]["mean_caution"] for d in decs]
+        assert all(b < a for a, b in zip(vals, vals[1:])), (case, vals)
+    # stable high: high-fear/harms rise with decay; novelty peaks at .001, .01 is a cliff
+    for metric in ("mean_high_fear_steps", "mean_harms", "mean_unmet_integral"):
+        vals = [sw[d]["stable_high"][metric] for d in decs[1:]]
+        assert all(b > a for a, b in zip(vals, vals[1:])), (metric, vals)
+    nv = {d: sw[d]["stable_high"]["mean_novelty_total"] for d in decs[1:]}
+    assert nv[0.001] == max(nv.values())
+    assert nv[0.003] > nv[0.005] > nv[0.01]
+    assert sw[0.001]["stable_high"]["mean_high_fear_steps"] < sw[0.003]["stable_high"]["mean_high_fear_steps"]
+    assert sw[0.01]["stable_high"]["mean_high_fear_steps"] > 50
+    assert sw[0.005]["stable_high"]["mean_high_fear_steps"] < 2
+    # stable low: .003 recovers more novelty than .002/.001 and remains safer than .005/.01
+    assert sw[0.003]["stable_low"]["mean_novelty_total"] > sw[0.002]["stable_low"]["mean_novelty_total"]
+    assert sw[0.003]["stable_low"]["mean_novelty_total"] > sw[0.001]["stable_low"]["mean_novelty_total"]
+    assert sw[0.003]["stable_low"]["mean_novelty_total"] > sw[0.005]["stable_low"]["mean_novelty_total"]
+    assert sw[0.003]["stable_low"]["mean_caution"] < sw[0.001]["stable_low"]["mean_caution"]
+    # high->low: late novelty rises with decay, but high-fear/harms also rise; .01 cliff
+    for metric in ("mean_high_fear_steps", "mean_harms", "mean_unmet_integral", "mean_late_novelty_total"):
+        vals = [sw[d]["high_to_low"][metric] for d in decs[1:]]
+        assert all(b > a for a, b in zip(vals, vals[1:])), (metric, vals)
+    assert sw[0.01]["high_to_low"]["mean_high_fear_steps"] > 20
+    assert sw[0.003]["high_to_low"]["mean_high_fear_steps"] < 2
+    # low->high: protection erodes at high decay, especially .01
+    vals = [sw[d]["low_to_high"]["mean_high_fear_steps"] for d in decs[1:]]
+    assert all(b >= a for a, b in zip(vals, vals[1:])), vals
+    assert sw[0.01]["low_to_high"]["mean_high_fear_steps"] > 15
+    assert sw[0.003]["low_to_high"]["mean_high_fear_steps"] < 0.5
+    print("caution decay sweep tradeoff/cliff test passed")
+
+
 if __name__ == "__main__":
     test_moderate_danger_integrated_triple_gate_dominates_single_gates()
     test_dangerous_and_safe_regimes_tradeoffs_hold()
@@ -183,3 +222,4 @@ if __name__ == "__main__":
     test_adaptive_caution_gate_reduces_harm_high_fear_unmet_at_small_low_danger_novelty_cost()
     test_caution_danger_switches_sticky_but_safe_alternative_limits_novelty_cost()
     test_safe_period_caution_decay_recovers_low_danger_without_losing_protection()
+    test_caution_decay_sweep_smooth_tradeoff_and_cliff_no_unique_optimum()
