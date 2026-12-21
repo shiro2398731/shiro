@@ -12,7 +12,8 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     grounded_intervention_comparison, grounded_loop_danger_sweep,
     severe_graded_comparison, severe_graded_danger_sweep, severe_threshold_sweep,
     severe_soft_comparison, simulate_grounded_loop, state_to_action,
-    severe_care_energy_sweep, severe_care_tension_gate_comparison, severe_soft_danger_sweep,
+    severe_care_energy_sweep, severe_care_tension_gate_comparison,
+    severe_soft_energy_scaling_comparison, severe_soft_danger_sweep,
     summarize_grounded_loop, trace_actions,
 )
 
@@ -822,6 +823,35 @@ def test_severe_tension_gate_does_not_hijack_soothe_and_helps_with_fear():
     print("severe tension gate comparison test passed")
 
 
+def test_instantaneous_energy_scaling_of_soft_gain_is_limited_not_a_win():
+    c = severe_soft_energy_scaling_comparison()
+    for e, group in c.items():
+        for d in group.values():
+            assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+        n, g1, g3, ad = (group[k] for k in ("nocare", "static_gain1", "static_gain3", "energy_scaled_gain3"))
+        # adaptive still relieves vs no-care but behaves closer to gain3 in cost after energy recovers
+        assert ad["mean_high_fear_steps"] < n["mean_high_fear_steps"]
+        assert ad["mean_harms"] > g1["mean_harms"] + 0.4 and ad["mean_cares"] > g1["mean_cares"] + 4
+        assert ad["mean_safe_probes"] < g1["mean_safe_probes"] - 2 and ad["mean_novelty"] < g1["mean_novelty"] - 0.05
+        assert ad["mean_high_fear_steps"] > g3["mean_high_fear_steps"] - 0.05
+        assert ad["mean_harms"] > g3["mean_harms"] - 0.3
+        if e in ("0.15", "0.5"):
+            # gain1 dominates adaptive at these energies: same/slightly better relief at much lower cost
+            assert ad["mean_high_fear_steps"] > g1["mean_high_fear_steps"] - 0.1
+        if e == "0.15":
+            assert ad["mean_high_fear_steps"] > g3["mean_high_fear_steps"] and ad["mean_unmet"] > g3["mean_unmet"] - 0.005
+            # first two actions are still rest (fatigue priority)
+            sim = simulate_grounded_loop(seed=0, steps=6, initial_energy=0.15, initial_fear=0.70,
+                                         initial_care_available=0.80, care_mode="severe_graded_soft_energy",
+                                         severe_soft_gain=3.0, severe_soft_min_ratio=0.35)
+            assert sim["actions"][:2] == ["rest", "rest"], sim["actions"]
+        if e == "0.5":
+            # at E=.5 adaptive drops on high-fear relative to gain3 but saves almost nothing
+            assert ad["mean_high_fear_steps"] > g3["mean_high_fear_steps"] + 1.0
+            assert ad["mean_harms"] > g3["mean_harms"] - 0.3
+    print("instantaneous energy-scaled soft gain negative/limited test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -844,3 +874,4 @@ if __name__ == "__main__":
     test_severe_soft_care_boundary_holds_at_low_and_high_danger()
     test_severe_and_soft_care_under_initial_fatigue_do_not_crowd_out_rest_or_crash()
     test_severe_tension_gate_does_not_hijack_soothe_and_helps_with_fear()
+    test_instantaneous_energy_scaling_of_soft_gain_is_limited_not_a_win()

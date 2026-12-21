@@ -85,7 +85,8 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
                            initial_curiosity: float = 0.60, initial_caution: float = 0.0,
                            initial_tension: float = 0.0, initial_care_available: float = 0.0,
                            care_mode: str = "distress_first", severe_fc_threshold: float = 0.60,
-                           severe_tension_threshold: float = 0.85, severe_soft_gain: float = 2.0) -> dict:
+                           severe_tension_threshold: float = 0.85, severe_soft_gain: float = 2.0,
+                           severe_soft_min_ratio: float = 0.35) -> dict:
     """Closed-loop toy: body scalars -> state_to_action -> body updates (utterance ignored).
 
     Constructed sandbox only: no live P2, no learning, no LLM. The return includes the
@@ -125,6 +126,16 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
             ex_t = (tension - severe_tension_threshold) / max(1e-9, 1.0 - severe_tension_threshold)
             excess = max(0.0, ex_fc, ex_t)
             p_care = care * min(1.0, excess * severe_soft_gain)
+            if e > 0.35 and p_care > 0.0 and care_rng.random() < p_care:
+                action = "seek_care"
+            else:
+                action = state_to_action(BodyState(e, f, c, caution, tension, 0.0), utterance, "distress_first")
+        elif care_mode == "severe_graded_soft_energy":
+            ex_fc = (f + caution - severe_fc_threshold) / max(1e-9, 1.0 - severe_fc_threshold)
+            ex_t = (tension - severe_tension_threshold) / max(1e-9, 1.0 - severe_tension_threshold)
+            excess = max(0.0, ex_fc, ex_t)
+            energy_scale = min(1.0, max(severe_soft_min_ratio, (e - 0.35) / 0.45))
+            p_care = care * min(1.0, excess * severe_soft_gain * energy_scale)
             if e > 0.35 and p_care > 0.0 and care_rng.random() < p_care:
                 action = "seek_care"
             else:
@@ -431,4 +442,23 @@ def severe_care_tension_gate_comparison(seeds=range(40), tension: float = 0.90,
                                                      initial_fear=float(f), **kw)
                         for name, kw in configs.items()}
         for f in fears
+    }
+
+
+def severe_soft_energy_scaling_comparison(seeds=range(40), energies=(0.15, 0.30, 0.50, 0.65, 0.80)) -> dict:
+    """Negative/limited prototype: instantaneous energy-scaled soft gain vs static gain1/gain3."""
+    configs = {
+        "nocare": {},
+        "static_gain1": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft",
+                         "severe_soft_gain": 1.0},
+        "static_gain3": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft",
+                         "severe_soft_gain": 3.0},
+        "energy_scaled_gain3": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft_energy",
+                                "severe_soft_gain": 3.0, "severe_soft_min_ratio": 0.35},
+    }
+    return {
+        str(float(e)): {name: summarize_grounded_loop(seeds=seeds, initial_energy=float(e),
+                                                     initial_fear=0.70, **kw)
+                        for name, kw in configs.items()}
+        for e in energies
     }
