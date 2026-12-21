@@ -9,7 +9,7 @@ sys.path.insert(0, str(ROOT))
 from src.L5_cognition.integrated_safety_exploration_research import (  # noqa: E402
     adaptive_caution_comparison, caution_decay_sweep, caution_recovery_comparison,
     danger_switch_comparison, growing_caution_comparison, mix_need_probe_sweep,
-    mix_probe_sweep, simulate_safety_exploration,
+    mix_probe_sweep, pure_curiosity_probe_sweep, simulate_safety_exploration,
     safe_value_comparison, safe_value_switch_comparison, summarize_safety_exploration,
     value_aware_danger_robustness,
 )
@@ -544,6 +544,39 @@ def test_curiosity_need_probe_activates_at_long_period_low_thresholds_with_costs
     print("mix need-probe activation at long periods test passed")
 
 
+def test_pure_curiosity_triggered_probe_no_timer_matches_period3_novelty_lower_harms_unmet():
+    sw = pure_curiosity_probe_sweep()
+    th = sw["thresholds"]
+    rec, mix3 = sw["recover"], sw["mix_period3"]
+    for ct, d in th.items():
+        assert d["total_crashes"] == 0, ct
+        assert d["mean_high_fear_steps"] < 1.0
+        assert d["mean_unmet_integral"] < 0.5, ct
+    # ct=.4: matches period3 novelty, slightly lower harms/unmet/lowE, tiny highF difference
+    p4 = th[0.40]
+    assert p4["mean_novelty_total"] > rec["mean_novelty_total"] + 0.5
+    assert p4["mean_novelty_total"] >= mix3["mean_novelty_total"] - 0.05
+    assert p4["mean_harms"] < mix3["mean_harms"]
+    assert p4["mean_unmet_integral"] <= rec["mean_unmet_integral"] * 1.1
+    assert p4["mean_low_energy_steps"] < rec["mean_low_energy_steps"]
+    assert p4["mean_harms"] > rec["mean_harms"] and p4["mean_harms"] < rec["mean_harms"] + 1
+    # threshold .75: more novelty than ct=.4 but much higher harms; unmet still bounded (<.5) unlike timer
+    p75 = th[0.75]
+    assert p75["mean_novelty_total"] > p4["mean_novelty_total"] + 0.5
+    assert p75["mean_harms"] > p4["mean_harms"] + 2
+    assert p75["mean_safe_explores"] < p4["mean_safe_explores"] - 10
+    assert p75["mean_unmet_integral"] < 0.5
+    # reproducibility
+    a = simulate_safety_exploration("adaptive_gate_value_aware_need", seed=3, steps=150, p_harm=0.45,
+                                     safe_novelty=0.02, caution_safe_decay=0.003, safe_value_threshold=0.06,
+                                     mix_curiosity_threshold=0.40)
+    b = simulate_safety_exploration("adaptive_gate_value_aware_need", seed=3, steps=150, p_harm=0.45,
+                                     safe_novelty=0.02, caution_safe_decay=0.003, safe_value_threshold=0.06,
+                                     mix_curiosity_threshold=0.40)
+    assert a == b
+    print("pure curiosity-triggered probe test passed")
+
+
 if __name__ == "__main__":
     test_moderate_danger_integrated_triple_gate_dominates_single_gates()
     test_dangerous_and_safe_regimes_tradeoffs_hold()
@@ -560,3 +593,4 @@ if __name__ == "__main__":
     test_value_aware_mix_robust_across_low_high_harm_while_full_rest_valueaware_fails()
     test_mix_probe_period_tradeoff_and_curiosity_threshold_is_inert_here()
     test_curiosity_need_probe_activates_at_long_period_low_thresholds_with_costs()
+    test_pure_curiosity_triggered_probe_no_timer_matches_period3_novelty_lower_harms_unmet()
