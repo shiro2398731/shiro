@@ -51,7 +51,30 @@ def test_limit_high_tension_steps_not_strictly_lower_every_metric():
     print("urgency arbitration tradeoff/limit test passed")
 
 
+def test_scarcity_stress_tradeoff_and_safety_override_sensitivity():
+    stress = dict(drift_e=0.035, drift_t=0.045, rest_e=0.11, soothe_e=0.07)
+    f = summarize_need_runs("fixed", **stress)
+    u = summarize_need_runs("urgency", **stress)
+    # scarcity keeps both crash-free but urgency improves tension/unmet at
+    # the cost of more low-energy steps (no free lunch).
+    assert f["total_crashes"] == 0 and u["total_crashes"] == 0
+    assert u["mean_tension"] < f["mean_tension"]
+    assert u["mean_unmet_integral"] < f["mean_unmet_integral"]
+    assert u["mean_low_energy_steps"] > f["mean_low_energy_steps"]
+    # raising the urgency policy's safety override reduces low energy but
+    # increases high-tension steps/unmet need: threshold tradeoff, not monotone optimum
+    low = summarize_need_runs("urgency", safety_override=0.18, **stress)
+    mid = summarize_need_runs("urgency", safety_override=0.35, **stress)
+    hi = summarize_need_runs("urgency", safety_override=0.40, **stress)
+    assert low["mean_low_energy_steps"] > mid["mean_low_energy_steps"] > hi["mean_low_energy_steps"]
+    assert hi["mean_low_energy_steps"] == 0
+    assert low["mean_high_tension_steps"] < mid["mean_high_tension_steps"] < hi["mean_high_tension_steps"]
+    assert low["mean_unmet_integral"] < mid["mean_unmet_integral"] < hi["mean_unmet_integral"]
+    print("scarcity tradeoff / safety override sensitivity test passed")
+
+
 if __name__ == "__main__":
     test_action_choices_use_numeric_state_only()
     test_urgency_vs_fixed_summary_and_paired_robustness()
     test_limit_high_tension_steps_not_strictly_lower_every_metric()
+    test_scarcity_stress_tradeoff_and_safety_override_sensitivity()

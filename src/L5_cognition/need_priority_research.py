@@ -26,10 +26,12 @@ class NeedState:
     unmet_integral: float = 0.0
 
 
-def choose_action(state: NeedState, policy: str) -> str:
+def choose_action(state: NeedState, policy: str, *,
+                  safety_override: float = 0.18,
+                  fixed_rest: float = 0.35) -> str:
     """Return 'rest' | 'soothe' | 'explore' from numeric state only."""
     if policy == "fixed":
-        if state.energy < 0.35:
+        if state.energy < fixed_rest:
             return "rest"
         if state.tension > 0.65:
             return "soothe"
@@ -37,7 +39,7 @@ def choose_action(state: NeedState, policy: str) -> str:
             return "explore"
         return "rest"
     if policy == "urgency":
-        if state.energy < 0.18:  # safety override
+        if state.energy < safety_override:  # safety override
             return "rest"
         urgency = {
             "rest": max(0.0, (0.45 - state.energy) / 0.45),
@@ -49,26 +51,31 @@ def choose_action(state: NeedState, policy: str) -> str:
     raise ValueError(f"unknown policy: {policy}")
 
 
-def step_need(state: NeedState, action: str, rng: random.Random | None = None) -> None:
+def step_need(state: NeedState, action: str, rng: random.Random | None = None, *,
+              drift_e: float = 0.02, drift_t: float = 0.02, drift_c: float = 0.015,
+              rest_e: float = 0.18, rest_t: float = 0.02, rest_c: float = 0.03,
+              soothe_t: float = 0.25, soothe_e: float = 0.05,
+              explore_e: float = 0.12, explore_c: float = 0.28,
+              explore_t: float = 0.08) -> None:
     # small drift; rng optional for deterministic no-noise use
     jitter = (lambda s: rng.uniform(-s, s)) if rng is not None else (lambda s: 0.0)
-    state.energy = max(0.0, min(1.0, state.energy - 0.02 + jitter(0.01)))
-    state.tension = max(0.0, min(1.0, state.tension + 0.02 + jitter(0.01)))
-    state.curiosity = max(0.0, min(1.0, state.curiosity + 0.015 + jitter(0.01)))
+    state.energy = max(0.0, min(1.0, state.energy - drift_e + jitter(0.01)))
+    state.tension = max(0.0, min(1.0, state.tension + drift_t + jitter(0.01)))
+    state.curiosity = max(0.0, min(1.0, state.curiosity + drift_c + jitter(0.01)))
     if action == "rest":
-        state.energy = min(1.0, state.energy + 0.18)
-        state.tension = max(0.0, state.tension - 0.02)
-        state.curiosity = min(1.0, state.curiosity + 0.03)
+        state.energy = min(1.0, state.energy + rest_e)
+        state.tension = max(0.0, state.tension - rest_t)
+        state.curiosity = min(1.0, state.curiosity + rest_c)
         state.rests += 1
     elif action == "soothe":
-        state.tension = max(0.0, state.tension - 0.25)
-        state.energy = max(0.0, state.energy - 0.05)
+        state.tension = max(0.0, state.tension - soothe_t)
+        state.energy = max(0.0, state.energy - soothe_e)
         state.curiosity = min(1.0, state.curiosity + 0.02)
         state.soothes += 1
     elif action == "explore":
-        state.curiosity = max(0.0, state.curiosity - 0.28)
-        state.energy = max(0.0, state.energy - 0.12)
-        state.tension = min(1.0, state.tension + 0.08)
+        state.curiosity = max(0.0, state.curiosity - explore_c)
+        state.energy = max(0.0, state.energy - explore_e)
+        state.tension = min(1.0, state.tension + explore_t)
         state.explores += 1
     else:
         raise ValueError(action)
@@ -79,19 +86,31 @@ def step_need(state: NeedState, action: str, rng: random.Random | None = None) -
 
 
 def simulate_need_priority(policy: str = "urgency", seed: int = 0,
-                           steps: int = 300) -> NeedState:
+                           steps: int = 300, *,
+                           drift_e: float = 0.02, drift_t: float = 0.02,
+                           drift_c: float = 0.015, rest_e: float = 0.18,
+                           rest_t: float = 0.02, rest_c: float = 0.03,
+                           soothe_t: float = 0.25, soothe_e: float = 0.05,
+                           explore_e: float = 0.12, explore_c: float = 0.28,
+                           explore_t: float = 0.08,
+                           safety_override: float = 0.18,
+                           fixed_rest: float = 0.35) -> NeedState:
     rng = random.Random(int(seed))
     state = NeedState(energy=rng.uniform(0.35, 0.95),
                       tension=rng.uniform(0.0, 0.9),
                       curiosity=rng.uniform(0.1, 0.95))
     for _ in range(int(steps)):
-        action = choose_action(state, policy)
-        step_need(state, action, rng)
+        action = choose_action(state, policy, safety_override=safety_override,
+                               fixed_rest=fixed_rest)
+        step_need(state, action, rng, drift_e=drift_e, drift_t=drift_t,
+                  drift_c=drift_c, rest_e=rest_e, rest_t=rest_t, rest_c=rest_c,
+                  soothe_t=soothe_t, soothe_e=soothe_e, explore_e=explore_e,
+                  explore_c=explore_c, explore_t=explore_t)
     return state
 
 
-def summarize_need_runs(policy: str = "urgency", seeds=range(20)) -> dict:
-    runs = [simulate_need_priority(policy, s) for s in seeds]
+def summarize_need_runs(policy: str = "urgency", seeds=range(20), **kwargs) -> dict:
+    runs = [simulate_need_priority(policy, s, **kwargs) for s in seeds]
     return {"policy": policy, "n_seeds": len(runs),
             "mean_energy": statistics.fmean(r.energy for r in runs),
             "mean_tension": statistics.fmean(r.tension for r in runs),
