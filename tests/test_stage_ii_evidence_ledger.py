@@ -35,7 +35,7 @@ def test_ledger_entries_paths_statuses_and_live_scope_consistent():
     grounded = next(e for e in ledger["entries"] if e["id"] == "grounded_action_proxy_constructed_interface")
     assert grounded["scope"] == "isolated_toy" and grounded["status"] == "mixed_or_limited"
     assert grounded["module"] == "src/L5_cognition/grounded_action_research.py"
-    assert len(grounded["docs"]) == 41
+    assert len(grounded["docs"]) == 42
     assert grounded["tests"] == ["tests/test_grounded_action_research.py", "tests/test_severe_care_validation.py", "tests/test_severe_care_danger_validation.py", "tests/test_severe_threshold_validation.py", "tests/test_severe_soft_validation.py", "tests/test_severe_soft_danger_validation.py", "tests/test_severe_care_energy_validation.py", "tests/test_severe_tension_gate_validation.py", "tests/test_severe_soft_tail_validation.py", "tests/test_severe_protection_boundary_validation.py", "tests/test_severe_protection_tail_validation.py", "tests/test_severe_harm_guard_validation.py", "tests/test_severe_harm_guard_boundary_validation.py"]
     assert "docs/2026-12-21_grounded_action_tension_soothe.md" in grounded["docs"]
     assert "tension" in grounded["summary"] and "soothe" in grounded["summary"]
@@ -101,7 +101,9 @@ def test_ledger_entries_paths_statuses_and_live_scope_consistent():
     assert "docs/2026-12-21_harm_guard_boundary_100seed_validation.md" in grounded["docs"]
     assert "HARM-GUARD BOUNDARY" in grounded["summary"] and "low danger .20" in grounded["summary"] and "residual high-fear hard both2.94/g3 4.98" in grounded["summary"]
     assert "docs/2026-12-21_harm_guard_duration_sweep.md" in grounded["docs"]
-    assert "HARM-GUARD DURATION SWEEP" in grounded["summary"] and "k30 is a grid transition point" in grounded["summary"]
+    assert "HARM-GUARD DURATION SWEEP" in grounded["summary"] and "CORRECTED S2-232" in grounded["summary"]
+    assert "k30 is NOT a discrete threshold" in grounded["summary"] and "coarse-grid artifact" in grounded["summary"]
+    assert "docs/2026-12-21_harm_guard_duration_correction.md" in grounded["docs"]
     assert "BY CONSTRUCTION" in grounded["summary"] and "NOT evidence" in grounded["summary"]
     print("evidence ledger consistency test passed")
 
