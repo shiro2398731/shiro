@@ -38,7 +38,8 @@ def simulate_secure_base(policy: str = "trust_window", seed: int = 0, steps: int
                          drift_c: float = 0.025, p_threat: float = 0.08,
                          explore_harm: float = 0.06, rest_e: float = 0.05,
                          self_e: float = 0.05, self_relief: float = 0.10,
-                         seek_e: float = 0.015, seek_relief: float = 0.24) -> SecureBaseState:
+                         seek_e: float = 0.015, seek_relief: float = 0.24,
+                         trust_discount: float = 0.95) -> SecureBaseState:
     rng = random.Random(int(seed))
     s = SecureBaseState(energy=rng.uniform(0.45, 0.85), fear=rng.uniform(0.05, 0.35),
                         curiosity=rng.uniform(0.3, 0.8))
@@ -46,6 +47,8 @@ def simulate_secure_base(policy: str = "trust_window", seed: int = 0, steps: int
     long_success = 0.0
     long_trials = 0.0
     fast_mode = False
+    disc_success = 0.0
+    disc_fail = 0.0
     for step in range(int(steps)):
         pc = p_care if (switch_to is None or step < switch_step) else switch_to
         s.energy = max(0.0, min(1.0, s.energy - drift_e + rng.uniform(-0.005, 0.005)))
@@ -92,6 +95,12 @@ def simulate_secure_base(policy: str = "trust_window", seed: int = 0, steps: int
                     action = "seek"
                 else:
                     action = "seek" if est >= 0.5 else "self"
+            elif policy == "trust_discount":
+                est = (disc_success + 0.5 * 2.0) / (disc_success + disc_fail + 2.0)
+                if rng.random() < epsilon:
+                    action = "seek"
+                else:
+                    action = "seek" if est >= 0.5 else "self"
             else:
                 raise ValueError(f"unknown policy: {policy}")
         elif s.curiosity >= 0.40 and s.energy > 0.26:
@@ -112,9 +121,13 @@ def simulate_secure_base(policy: str = "trust_window", seed: int = 0, steps: int
             if rng.random() < pc:
                 s.care_successes += 1
                 long_success += 1.0
+                disc_success = trust_discount * disc_success + 1.0
+                disc_fail = trust_discount * disc_fail
                 s.fear = max(0.0, s.fear - seek_relief)
                 recent.append(1.0)
             else:
+                disc_success = trust_discount * disc_success
+                disc_fail = trust_discount * disc_fail + 1.0
                 s.fear = min(1.0, s.fear + 0.04)
                 recent.append(0.0)
             long_trials += 1.0
@@ -225,5 +238,25 @@ def multi_window_policy_comparison(seeds=range(40)) -> dict:
             "window_4": summarize_secure_base("trust_window", seeds=seeds, window_k=4, **kw),
             "window_12": summarize_secure_base("trust_window", seeds=seeds, window_k=12, **kw),
             "dual_window": summarize_secure_base("trust_dual_window", seeds=seeds, window_k=12, **kw),
+        }
+    return out
+
+
+def discount_trust_comparison(seeds=range(40)) -> dict:
+    """Fixed windows K4/K12 vs discounted-Beta trust gamma=.90/.95 across cases."""
+    cases = {
+        "reliable_mid": dict(p_care=0.85, p_threat=0.08),
+        "reliable_high": dict(p_care=0.85, p_threat=0.15),
+        "unreliable_mid": dict(p_care=0.15, p_threat=0.08),
+        "down_85_to_15": dict(p_care=0.85, switch_to=0.15, p_threat=0.08),
+        "up_15_to_85": dict(p_care=0.15, switch_to=0.85, p_threat=0.08),
+    }
+    out = {}
+    for case, kw in cases.items():
+        out[case] = {
+            "window_4": summarize_secure_base("trust_window", seeds=seeds, window_k=4, **kw),
+            "window_12": summarize_secure_base("trust_window", seeds=seeds, window_k=12, **kw),
+            "discount_90": summarize_secure_base("trust_discount", seeds=seeds, trust_discount=0.90, **kw),
+            "discount_95": summarize_secure_base("trust_discount", seeds=seeds, trust_discount=0.95, **kw),
         }
     return out

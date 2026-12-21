@@ -7,8 +7,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.secure_base_exploration_research import (  # noqa: E402
-    multi_window_policy_comparison, secure_base_policy_comparison, simulate_secure_base,
-    summarize_secure_base, threat_frequency_sweep, window_size_case_sweep,
+    discount_trust_comparison, multi_window_policy_comparison, secure_base_policy_comparison,
+    simulate_secure_base, summarize_secure_base, threat_frequency_sweep, window_size_case_sweep,
 )
 
 
@@ -246,6 +246,57 @@ def test_dual_window_two_failure_override_too_jumpy_and_not_a_solution():
     print("secure-base dual-window negative tradeoff test passed")
 
 
+def test_discount_beta_trust_mixed_gains_not_full_solution():
+    c = discount_trust_comparison()
+    for case_name, row in c.items():
+        for name, d in row.items():
+            assert d["total_crashes"] == 0, (case_name, name)
+    # reliable moderate: gamma .95 beats window4 and approaches window12
+    mid = c["reliable_mid"]
+    d95, k4, k12, d90 = mid["discount_95"], mid["window_4"], mid["window_12"], mid["discount_90"]
+    assert d95["mean_low_energy_steps"] < k4["mean_low_energy_steps"]
+    assert d95["mean_high_fear_steps"] < k4["mean_high_fear_steps"]
+    assert d95["mean_unmet_integral"] < k4["mean_unmet_integral"]
+    assert d95["mean_self_soothes"] < k4["mean_self_soothes"]
+    assert d95["mean_low_energy_steps"] > k12["mean_low_energy_steps"]  # not as calm as K12
+    assert d90["mean_low_energy_steps"] > d95["mean_low_energy_steps"]
+    # reliable high threat: discount .90 beats window4, but gamma .95 is noisier and both lag K12
+    high = c["reliable_high"]
+    d90h, d95h, k4h, k12h = high["discount_90"], high["discount_95"], high["window_4"], high["window_12"]
+    for m in ("mean_low_energy_steps", "mean_high_fear_steps", "mean_unmet_integral", "mean_self_soothes"):
+        assert d90h[m] < k4h[m], m
+    assert d90h["mean_novelty_total"] > k4h["mean_novelty_total"]
+    assert d90h["mean_low_energy_steps"] < d95h["mean_low_energy_steps"]
+    assert d90h["mean_high_fear_steps"] < d95h["mean_high_fear_steps"]
+    assert d90h["mean_low_energy_steps"] > k12h["mean_low_energy_steps"]
+    assert d90h["mean_high_fear_steps"] > k12h["mean_high_fear_steps"]
+    # unreliable: mixed versus window4
+    un = c["unreliable_mid"]
+    assert un["discount_90"]["mean_low_energy_steps"] > un["window_4"]["mean_low_energy_steps"]
+    assert un["discount_90"]["mean_high_fear_steps"] < un["window_4"]["mean_high_fear_steps"]
+    assert un["discount_90"]["mean_unmet_integral"] < un["window_4"]["mean_unmet_integral"]
+    assert un["discount_90"]["mean_novelty_total"] < un["window_4"]["mean_novelty_total"]
+    # down-switch: much slower than window4 (worse on all four), only partial edge over K12
+    down = c["down_85_to_15"]
+    for m in ("mean_low_energy_steps", "mean_high_fear_steps", "mean_unmet_integral"):
+        assert down["discount_90"][m] > down["window_4"][m], m
+    assert down["discount_90"]["mean_novelty_total"] < down["window_4"]["mean_novelty_total"]
+    assert down["discount_90"]["mean_high_fear_steps"] < down["window_12"]["mean_high_fear_steps"]
+    assert down["discount_90"]["mean_unmet_integral"] < down["window_12"]["mean_unmet_integral"]
+    # up-switch: mixed—higher-fear/unmet/novelty better, low-energy/energy worse than window4
+    up = c["up_15_to_85"]
+    assert up["discount_90"]["mean_high_fear_steps"] < up["window_4"]["mean_high_fear_steps"]
+    assert up["discount_90"]["mean_unmet_integral"] < up["window_4"]["mean_unmet_integral"]
+    assert up["discount_90"]["mean_novelty_total"] > up["window_4"]["mean_novelty_total"]
+    assert up["discount_90"]["mean_low_energy_steps"] > up["window_4"]["mean_low_energy_steps"]
+    assert up["discount_90"]["mean_energy"] < up["window_4"]["mean_energy"]
+    # reproducibility
+    a = simulate_secure_base("trust_discount", seed=13, steps=150, p_care=0.85, p_threat=0.15, trust_discount=0.90)
+    b = simulate_secure_base("trust_discount", seed=13, steps=150, p_care=0.85, p_threat=0.15, trust_discount=0.90)
+    assert a == b
+    print("secure-base discount-Beta mixed tradeoff test passed")
+
+
 if __name__ == "__main__":
     test_reliable_care_releases_energy_and_exploration_secure_base_effect()
     test_unreliable_care_collapse_vs_adaptive_tradeoff()
@@ -254,3 +305,4 @@ if __name__ == "__main__":
     test_threat_frequency_boundary_floor_mid_and_high_harness_cost()
     test_window_size_tradeoff_large_wins_steady_high_threat_k4_down_k2_up()
     test_dual_window_two_failure_override_too_jumpy_and_not_a_solution()
+    test_discount_beta_trust_mixed_gains_not_full_solution()
