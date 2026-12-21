@@ -538,3 +538,55 @@ def severe_soft_tail_risk(seeds=range(40), p_harm: float = 0.45, initial_fear: f
             }
         out[name] = row
     return out
+
+
+def post_harm_recovery_stats(seeds=range(40), steps: int = 400, p_harm: float = 0.45,
+                             initial_fear: float = 0.70) -> dict:
+    """After each harm, what is the next action and how long until explore resumes?"""
+    configs = {
+        "nocare": {},
+        "hard_severe_08": {"initial_care_available": 0.80, "care_mode": "severe_graded"},
+        "soft_gain1": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft",
+                       "severe_soft_gain": 1.0},
+        "soft_gain3": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft",
+                       "severe_soft_gain": 3.0},
+    }
+    result = {}
+    for name, kw in configs.items():
+        harm_events = 0
+        waits = []
+        within = {1: 0, 3: 0, 5: 0, 10: 0}
+        next_counts = {}
+        for s in seeds:
+            r = simulate_grounded_loop(seed=s, steps=steps, p_harm=p_harm, initial_fear=initial_fear, **kw)
+            acts = r["actions"]
+            for i in r["harm_steps"]:
+                harm_events += 1
+                nxt = acts[i + 1] if i + 1 < len(acts) else "none"
+                next_counts[nxt] = next_counts.get(nxt, 0) + 1
+                wait = None
+                for k in range(1, len(acts) - i):
+                    if acts[i + k] == "explore":
+                        wait = k
+                        break
+                if wait is not None:
+                    waits.append(wait)
+                    for t in within:
+                        if wait <= t:
+                            within[t] += 1
+        resolved = len(waits)
+        result[name] = {
+            "harm_events": harm_events,
+            "explore_resolved": resolved,
+            "unresolved": harm_events - resolved,
+            "mean_wait_to_explore": (sum(waits) / resolved) if resolved else None,
+            "within_1": within[1] / resolved if resolved else 0.0,
+            "within_3": within[3] / resolved if resolved else 0.0,
+            "within_5": within[5] / resolved if resolved else 0.0,
+            "within_10": within[10] / resolved if resolved else 0.0,
+            "next_counts": next_counts,
+            "next_explore_frac": next_counts.get("explore", 0) / harm_events,
+            "next_avoid_frac": next_counts.get("avoid", 0) / harm_events,
+            "next_seek_care_frac": next_counts.get("seek_care", 0) / harm_events,
+        }
+    return result

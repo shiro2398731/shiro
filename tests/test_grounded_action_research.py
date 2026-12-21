@@ -14,7 +14,7 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     severe_soft_comparison, simulate_grounded_loop, state_to_action,
     severe_care_energy_sweep, severe_care_tension_gate_comparison,
     severe_soft_energy_scaling_comparison, severe_soft_danger_sweep,
-    severe_min_energy_comparison, severe_slow_recovery_comparison,
+    post_harm_recovery_stats, severe_min_energy_comparison, severe_slow_recovery_comparison,
     severe_soft_tail_risk, summarize_grounded_loop, trace_actions,
 )
 
@@ -965,6 +965,30 @@ def test_severe_soft_tail_risk_mean_hides_tail_tradeoffs():
     print("severe soft tail-risk test passed")
 
 
+def test_post_harm_restraint_and_care_accelerates_risky_explore_return():
+    s = post_harm_recovery_stats()
+    n, hard, g1, g3 = (s[k] for k in ("nocare", "hard_severe_08", "soft_gain1", "soft_gain3"))
+    # care modes have more harm events (they return to risky explore sooner / more often)
+    assert hard["harm_events"] > g3["harm_events"] > g1["harm_events"] > n["harm_events"]
+    # immediate and short-term restraint is universal: no explore on the next step or within 5 steps
+    for x in (n, hard, g1, g3):
+        assert x["next_explore_frac"] == 0.0
+        assert x["within_1"] == 0.0 and x["within_3"] == 0.0 and x["within_5"] == 0.0
+    # after harm, no-care mostly avoids; care modes often seek_care (especially hard/g3)
+    assert n["next_avoid_frac"] > 0.95
+    assert g1["next_seek_care_frac"] > 0.25 and hard["next_seek_care_frac"] > 0.65
+    assert hard["next_seek_care_frac"] > g3["next_seek_care_frac"] > g1["next_seek_care_frac"] > n["next_seek_care_frac"]
+    assert g1["next_avoid_frac"] > 0.5 and hard["next_avoid_frac"] < 0.3
+    # care shortens the post-harm wait to resume explore: hard < g3 < g1 < nocare
+    assert hard["mean_wait_to_explore"] < g3["mean_wait_to_explore"] < g1["mean_wait_to_explore"] < n["mean_wait_to_explore"]
+    assert hard["mean_wait_to_explore"] < 15 and n["mean_wait_to_explore"] > 18
+    # within-10-step return to explore increases with care intensity: hard > g3 > g1 > nocare
+    assert n["within_10"] < g1["within_10"] < g3["within_10"] < hard["within_10"]
+    assert hard["within_10"] > g3["within_10"] + 0.05 and g3["within_10"] > g1["within_10"] + 0.05
+    assert g1["within_10"] > n["within_10"] + 0.03
+    print("post-harm restraint/recovery trajectory test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -991,3 +1015,4 @@ if __name__ == "__main__":
     test_slow_recovery_still_fails_energy_scaled_gain_and_kills_care_value_at_extreme()
     test_requiring_higher_minimum_energy_for_soft_care_is_a_bad_trade()
     test_severe_soft_tail_risk_mean_hides_tail_tradeoffs()
+    test_post_harm_restraint_and_care_accelerates_risky_explore_return()
