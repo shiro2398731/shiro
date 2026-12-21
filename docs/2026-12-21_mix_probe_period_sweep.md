@@ -2,6 +2,8 @@
 
 > 隔离玩具；无LLM/不接活P2/非她本人内驱/情感证据。`integrated_safety_exploration_research.py`新增`mix_period`、`mix_curiosity_threshold`参数与`mix_probe_sweep`；`tests/test_integrated_safety_exploration.py` 14组全过（新增period/curiosity阈值敏感性测试）。40 seeds×400步，p_harm=.45，safe_novelty=.02低值safe；全部策略/工况total_crashes=0。
 
+> **后续校正（S2-150，2026-12-21 12:12）：** 本文“curiosity阈值.78~.95完全惰性”只在period=3这个网格成立；S2-150发现period=5/8且阈值.4~.7时，好奇阈值条款会激活（更多high-curiosity safe探索）并压低unmet/伤害，代价是更少新奇。不能外推为“好奇条款永远无效”。见`docs/2026-12-21_mix_need_probe_activation.md`。
+
 ## 结果（40seeds均值；curiosity threshold=.85）
 
 | mix_period | 新奇总量 | 高恐惧步 | 平均伤害 | 未满足 | 低能步 | 冒险/安全探索 | 最终谨慎 |

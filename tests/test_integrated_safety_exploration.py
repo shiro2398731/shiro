@@ -8,7 +8,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.integrated_safety_exploration_research import (  # noqa: E402
     adaptive_caution_comparison, caution_decay_sweep, caution_recovery_comparison,
-    danger_switch_comparison, growing_caution_comparison, mix_probe_sweep, simulate_safety_exploration,
+    danger_switch_comparison, growing_caution_comparison, mix_need_probe_sweep,
+    mix_probe_sweep, simulate_safety_exploration,
     safe_value_comparison, safe_value_switch_comparison, summarize_safety_exploration,
     value_aware_danger_robustness,
 )
@@ -508,6 +509,41 @@ def test_mix_probe_period_tradeoff_and_curiosity_threshold_is_inert_here():
     print("mix probe-period/curiosity-threshold sensitivity test passed")
 
 
+def test_curiosity_need_probe_activates_at_long_period_low_thresholds_with_costs():
+    sw = mix_need_probe_sweep()
+    for per, row in sw.items():
+        for ct, d in row.items():
+            assert d["total_crashes"] == 0, (per, ct)
+    p8 = sw["8"]
+    # at period 8, low curiosity thresholds force more safe probes: lower harms/unmet, similar/lower novelty
+    assert p8["0.4"]["mean_unmet_integral"] < 0.3 and p8["0.4"]["mean_harms"] < 17.0
+    assert p8["0.4"]["mean_safe_explores"] > p8["0.9"]["mean_safe_explores"] + 10
+    # raising threshold lets curiosity/unmet blow up, while buying some novelty
+    assert p8["0.8"]["mean_unmet_integral"] > 1.0
+    assert p8["0.9"]["mean_unmet_integral"] > 5.0
+    assert p8["0.95"]["mean_unmet_integral"] > 8.0
+    assert p8["0.9"]["mean_novelty_total"] > p8["0.4"]["mean_novelty_total"] + 0.5
+    assert p8["0.9"]["mean_harms"] > p8["0.4"]["mean_harms"] + 1.5
+    # period 5: threshold .4-.7 keeps unmet low; .9/.95 clearly activate (unmet explodes)
+    p5 = sw["5"]
+    assert p5["0.4"]["mean_unmet_integral"] < 0.3 and p5["0.4"]["mean_harms"] < 17.0
+    assert p5["0.9"]["mean_unmet_integral"] > 1.0
+    assert p5["0.95"]["mean_unmet_integral"] > 2.0
+    assert p5["0.95"]["mean_unmet_integral"] > p5["0.4"]["mean_unmet_integral"] * 5
+    # periodically probing every 5 steps with a low need threshold can nearly match period3 on novelty
+    # while slightly lowering harms/unmet, at some safe-exploration cost; not a clear free win
+    assert abs(p5["0.4"]["mean_novelty_total"] - 11.0) < 0.3
+    # reproducibility
+    a = simulate_safety_exploration("adaptive_gate_value_aware_mix", seed=3, steps=150, p_harm=0.45,
+                                     safe_novelty=0.02, caution_safe_decay=0.003, safe_value_threshold=0.06,
+                                     mix_period=8, mix_curiosity_threshold=0.4)
+    b = simulate_safety_exploration("adaptive_gate_value_aware_mix", seed=3, steps=150, p_harm=0.45,
+                                     safe_novelty=0.02, caution_safe_decay=0.003, safe_value_threshold=0.06,
+                                     mix_period=8, mix_curiosity_threshold=0.4)
+    assert a == b
+    print("mix need-probe activation at long periods test passed")
+
+
 if __name__ == "__main__":
     test_moderate_danger_integrated_triple_gate_dominates_single_gates()
     test_dangerous_and_safe_regimes_tradeoffs_hold()
@@ -523,3 +559,4 @@ if __name__ == "__main__":
     test_safe_value_switch_valueaware_lockin_mix_recovers_both_directions()
     test_value_aware_mix_robust_across_low_high_harm_while_full_rest_valueaware_fails()
     test_mix_probe_period_tradeoff_and_curiosity_threshold_is_inert_here()
+    test_curiosity_need_probe_activates_at_long_period_low_thresholds_with_costs()

@@ -372,3 +372,18 @@ def mix_probe_sweep(seeds=range(40), periods=(1, 2, 3, 4, 5, 8),
             "adaptive_gate_value_aware_mix", seeds=seeds, mix_period=3,
             mix_curiosity_threshold=float(ct), **base)
     return out
+
+
+def mix_need_probe_sweep(seeds=range(40), periods=(5, 8),
+                         curiosity_thresholds=(0.40, 0.50, 0.60, 0.70, 0.80, 0.90, 0.95)) -> dict:
+    """Curiosity-triggered safe probing at longer periods (where it can become active)."""
+    base = dict(p_harm=0.45, safe_novelty=0.02, caution_safe_decay=0.003, safe_value_threshold=0.06)
+    out = {}
+    for per in periods:
+        out[str(per)] = {
+            str(float(ct)): summarize_safety_exploration(
+                "adaptive_gate_value_aware_mix", seeds=seeds, mix_period=int(per),
+                mix_curiosity_threshold=float(ct), **base)
+            for ct in curiosity_thresholds
+        }
+    return out
