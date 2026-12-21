@@ -26,6 +26,7 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     high_gain_reliability_sweep,
     fear_boost_sweep,
     urgency_escalation_sweep,
+    triple_combo_sweep,
     severe_min_energy_comparison, severe_slow_recovery_comparison,
     severe_soft_tail_risk, summarize_grounded_loop, trace_actions,
 )
@@ -1568,6 +1569,52 @@ def test_urgency_escalation_fear90_only_partial_and_low_fear_small_premium():
     print("F.90 partial and low-fear escalation premium test passed")
 
 
+def test_triple_combo_limited_stacking_saturation_and_deep_fatigue_g8_synergy():
+    s = triple_combo_sweep()
+    for ctx, modes in s.items():
+        for nm, rows in modes.items():
+            assert list(rows) == ["0.0", "0.25", "0.5", "1.0", "2.0"]
+            for d in rows.values():
+                assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+    # F=.90: g8+care1.0 already clean tail mean2/max2; adding escalation only costs a little care, no tail gain
+    f9 = s["f0.90_k30"]["g8_c1.0"]
+    for esc in ("0.0", "0.25", "0.5", "1.0", "2.0"):
+        assert abs(f9[esc]["mean_high_fear_steps"] - 2.0) < 0.05 and f9[esc]["high_fear_max"] == 2.0
+        assert f9[esc]["high_fear_median"] == 2.0 and f9[esc]["high_fear_p90"] == 2.0
+    assert f9["0.0"]["mean_cares"] < f9["0.5"]["mean_cares"] < f9["2.0"]["mean_cares"]
+    assert abs(f9["0.0"]["mean_harms"] - f9["2.0"]["mean_harms"]) < 0.03
+    # F=.90: even triple with g5/g3 at esc2 does not reach mean2/max2
+    assert abs(s["f0.90_k30"]["g5_c1.0"]["2.0"]["mean_high_fear_steps"] - 2.23) < 0.05
+    assert s["f0.90_k30"]["g5_c1.0"]["2.0"]["high_fear_max"] == 3.0
+    assert abs(s["f0.90_k30"]["g3_c1.0"]["2.0"]["mean_high_fear_steps"] - 2.50) < 0.05
+    assert s["f0.90_k30"]["g3_c1.0"]["2.0"]["high_fear_max"] == 3.0
+    # Deep fatigue: g8+care1.0 esc.25 closes max5->2 AND reduces cares (fewer repeated misses)
+    e = s["e0.15_f0.70_k30"]["g8_c1.0"]
+    assert abs(e["0.0"]["mean_high_fear_steps"] - 2.30) < 0.05 and e["0.0"]["high_fear_max"] == 5.0
+    for esc in ("0.25", "0.5"):
+        assert abs(e[esc]["mean_high_fear_steps"] - 2.0) < 0.05 and e[esc]["high_fear_max"] == 2.0
+        assert abs(e[esc]["mean_cares"] - 4.50) < 0.05
+        assert e[esc]["mean_cares"] < e["0.0"]["mean_cares"] - 0.1  # 4.67 -> 4.50
+        assert abs(e[esc]["mean_harms"] - 9.45) < 0.05 and abs(e[esc]["mean_unmet"] - 0.11) < 0.005
+    assert abs(e["0.0"]["high_fear_p90"] - 3.0) < 0.05 and e["0.25"]["high_fear_p90"] == 2.0
+    assert e["0.25"]["mean_rests"] > e["0.0"]["mean_rests"]
+    # Deep fatigue: g3+care1.0 esc2 remains cheaper than g8+care1.0 esc.25 (cares4.10 vs4.50)
+    g3 = s["e0.15_f0.70_k30"]["g3_c1.0"]
+    assert g3["2.0"]["mean_high_fear_steps"] == 2.0 and g3["2.0"]["high_fear_max"] == 2.0
+    assert g3["2.0"]["mean_cares"] < e["0.25"]["mean_cares"] - 0.3
+    # F=.70: escalation adds nothing once tail is already zero (g5/g8 care1.0), only g3 with residual benefits
+    f7 = s["f0.70_k30"]
+    for nm in ("g5_c1.0", "g8_c1.0"):
+        for esc in ("0.0", "0.25", "0.5"):
+            assert f7[nm][esc]["mean_high_fear_steps"] == 0 and f7[nm][esc]["high_fear_max"] == 0
+    assert f7["g5_c1.0"]["0.25"]["mean_cares"] > f7["g5_c1.0"]["0.0"]["mean_cares"] + 0.05
+    assert abs(f7["g8_c1.0"]["0.25"]["mean_cares"] - f7["g8_c1.0"]["0.0"]["mean_cares"]) < 0.03
+    g3f = f7["g3_c1.0"]
+    assert g3f["0.0"]["mean_high_fear_steps"] > 0.15 and g3f["0.25"]["mean_high_fear_steps"] < 0.16
+    assert g3f["0.25"]["high_fear_max"] == 1.0 and g3f["0.0"]["high_fear_max"] == 2.0
+    print("triple-combo saturation/deep-fatigue synergy test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -1610,3 +1657,4 @@ if __name__ == "__main__":
     test_fear_scaled_gain_boost_above_0_70_is_inert_with_g3_g5_and_care_08_10()
     test_missed_care_urgency_escalation_cleans_tail_cheaply_at_fear70_and_deep_fatigue()
     test_urgency_escalation_fear90_only_partial_and_low_fear_small_premium()
+    test_triple_combo_limited_stacking_saturation_and_deep_fatigue_g8_synergy()
