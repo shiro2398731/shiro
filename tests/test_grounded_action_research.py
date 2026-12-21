@@ -8,8 +8,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.grounded_action_research import (  # noqa: E402
     BodyState, care_availability_cliff_comparison, drive_profile,
-    grounded_intervention_comparison, grounded_loop_danger_sweep, simulate_grounded_loop,
-    state_to_action, summarize_grounded_loop, trace_actions,
+    graded_care_comparison, grounded_intervention_comparison, grounded_loop_danger_sweep,
+    simulate_grounded_loop, state_to_action, summarize_grounded_loop, trace_actions,
 )
 
 
@@ -331,6 +331,46 @@ def test_care_availability_is_a_hard_threshold_cliff_not_a_dose_response():
     print("care availability hard-threshold cliff test passed")
 
 
+def test_graded_probability_care_mode_smooths_cliff_with_continuous_tradeoff():
+    c = graded_care_comparison()
+    levels = [0.0, 0.20, 0.40, 0.50, 0.60, 0.80, 1.0]
+    for label in ("default", "initial_fear_070"):
+        row = c[label]
+        for d in row.values():
+            assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+        # continuous monotone trade-off as care probability rises
+        for key, direction in (("mean_novelty", -1), ("mean_harms", 1), ("mean_cares", 1),
+                               ("mean_safe_probes", -1), ("mean_explores", 1), ("mean_rests", 1)):
+            vals = [row[x][key] for x in levels]
+            if direction > 0:
+                assert all(b > a for a, b in zip(vals, vals[1:])), (label, key, vals)
+            else:
+                assert all(b < a for a, b in zip(vals, vals[1:])), (label, key, vals)
+    f70 = c["initial_fear_070"]
+    # fear relief is graded too: high-fear steps and unmet monotonically fall as care probability rises
+    for key in ("mean_high_fear_steps", "mean_unmet"):
+        vals = [f70[x][key] for x in levels]
+        assert all(b < a for a, b in zip(vals, vals[1:])), (key, vals)
+    # no cliff at .49/.50: small changes only, unlike hard-gate mode
+    near = graded_care_comparison(seeds=range(40), care_levels=(0.49, 0.50))["default"]
+    assert abs(near[0.49]["mean_harms"] - near[0.50]["mean_harms"]) < 2
+    assert abs(near[0.49]["mean_novelty"] - near[0.50]["mean_novelty"]) < 0.2
+    assert abs(near[0.49]["mean_cares"] - near[0.50]["mean_cares"]) < 15
+    # endpoints match the old deterministic modes (care=0 no care; care=1 always seek_care on distress)
+    a = simulate_grounded_loop(seed=7, steps=120, initial_care_available=0.0, care_mode="graded_probability")
+    b = simulate_grounded_loop(seed=7, steps=120, initial_care_available=0.0, care_mode="distress_first")
+    assert a == b
+    a = simulate_grounded_loop(seed=7, steps=120, initial_care_available=1.0, care_mode="graded_probability")
+    b = simulate_grounded_loop(seed=7, steps=120, initial_care_available=1.0, care_mode="distress_first")
+    assert a == b
+    # utterance still ignored by construction in graded mode
+    assert simulate_grounded_loop(seed=5, steps=80, initial_fear=0.70, initial_care_available=0.50,
+                                  care_mode="graded_probability", utterance="抱抱") == \
+        simulate_grounded_loop(seed=5, steps=80, initial_fear=0.70, initial_care_available=0.50,
+                               care_mode="graded_probability", utterance="别碰我")
+    print("graded-probability care mode smooth trade-off test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -342,3 +382,4 @@ if __name__ == "__main__":
     test_grounded_care_seeking_priority_and_mixed_closed_loop_consequences()
     test_grounded_tension_only_after_safety_care_mode_avoids_harm_but_barely_helps()
     test_care_availability_is_a_hard_threshold_cliff_not_a_dose_response()
+    test_graded_probability_care_mode_smooths_cliff_with_continuous_tradeoff()

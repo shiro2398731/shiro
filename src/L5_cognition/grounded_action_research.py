@@ -91,6 +91,7 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
     action trace and harm-step indices so tests can inspect post-harm action shifts.
     """
     rng = random.Random(seed)
+    care_rng = random.Random((seed << 1) ^ 0x5EED)
     e = _clamp01(initial_energy)
     f = _clamp01(initial_fear)
     c = _clamp01(initial_curiosity)
@@ -105,7 +106,14 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
     for t in range(steps):
         c = min(1.0, c + 0.025)
         tension = min(1.0, tension + 0.006)
-        action = state_to_action(BodyState(e, f, c, caution, tension, care), utterance, care_mode)
+        if care_mode == "graded_probability":
+            distressed = (f + caution >= 0.45) or (tension >= 0.65)
+            if e > 0.35 and distressed and care > 0.0 and care_rng.random() < care:
+                action = "seek_care"
+            else:
+                action = state_to_action(BodyState(e, f, c, caution, tension, 0.0), utterance, "distress_first")
+        else:
+            action = state_to_action(BodyState(e, f, c, caution, tension, care), utterance, care_mode)
         actions.append(action)
         if action in ("rest", "rest_collapsed"):
             rests += 1
@@ -223,4 +231,17 @@ def care_availability_cliff_comparison(seeds=range(40),
                                                     care_mode=mode, **base)
                 for ca in care_levels
             }
+    return out
+
+
+def graded_care_comparison(seeds=range(40),
+                           care_levels=(0.0, 0.20, 0.40, 0.50, 0.60, 0.80, 1.0)) -> dict:
+    """Probabilistic graded care access (care_mode='graded_probability') sweep."""
+    out = {}
+    for label, base in (("default", {}), ("initial_fear_070", {"initial_fear": 0.70})):
+        out[label] = {
+            float(ca): summarize_grounded_loop(seeds=seeds, initial_care_available=float(ca),
+                                                care_mode="graded_probability", **base)
+            for ca in care_levels
+        }
     return out
