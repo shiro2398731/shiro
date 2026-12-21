@@ -1,0 +1,107 @@
+"""Stage II candidate toy: fatigue/satiety x safety-gated exploration integration.
+
+Isolated sandbox only; NOT wired to live P2 / no LLM. Three actions:
+rest (energy recovery, fear decay), safe exploration (low novelty/cost),
+risky exploration (higher novelty, possible harm -> energy loss + fear).
+Policies compare always-risky, fatigue-only, safety-only, integrated triple gate.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import random
+import statistics
+
+
+@dataclass
+class SafetyExplState:
+    energy: float
+    curiosity: float
+    fear: float
+    low_energy_steps: int = 0
+    crashes: int = 0
+    high_fear_steps: int = 0
+    harms: int = 0
+    rests: int = 0
+    safe_explores: int = 0
+    risky_explores: int = 0
+    novelty_total: float = 0.0
+    unmet_integral: float = 0.0
+
+
+def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
+                                steps: int = 400, *, p_harm: float = 0.45,
+                                drift_e: float = 0.018, drift_c: float = 0.025,
+                                drift_f: float = 0.012, rest_e: float = 0.12,
+                                rest_f: float = 0.035, safe_e: float = 0.045,
+                                risky_e: float = 0.13, cur_thr: float = 0.35,
+                                energy_thr: float = 0.35, fear_thr: float = 0.55,
+                                low_energy_thr: float = 0.20,
+                                crash_thr: float = 0.02, high_fear_thr: float = 0.70) -> SafetyExplState:
+    rng = random.Random(int(seed))
+    s = SafetyExplState(energy=rng.uniform(0.35, 0.85), curiosity=rng.uniform(0.4, 0.95),
+                        fear=rng.uniform(0.05, 0.4))
+    for _ in range(int(steps)):
+        s.energy = max(0.0, min(1.0, s.energy - drift_e + rng.uniform(-0.005, 0.005)))
+        s.curiosity = max(0.0, min(1.0, s.curiosity + drift_c + rng.uniform(-0.01, 0.01)))
+        s.fear = max(0.0, min(1.0, s.fear + drift_f + rng.uniform(-0.005, 0.005)))
+        if s.energy < 0.12:
+            action = "rest"
+        elif policy == "always_risky":
+            action = "risky" if s.curiosity > cur_thr else "rest"
+        elif policy == "fatigue_only":
+            action = ("risky" if (s.energy > energy_thr and s.curiosity > cur_thr)
+                      else ("safe" if s.energy > 0.22 and s.curiosity > cur_thr else "rest"))
+        elif policy == "safety_only":
+            action = ("risky" if (s.fear < fear_thr and s.curiosity > cur_thr)
+                      else ("safe" if s.energy > 0.22 and s.curiosity > cur_thr else "rest"))
+        elif policy == "integrated":
+            action = ("risky" if (s.energy > energy_thr and s.fear < fear_thr and s.curiosity > cur_thr)
+                      else ("safe" if s.energy > 0.22 and s.curiosity > cur_thr else "rest"))
+        else:
+            raise ValueError(f"unknown policy: {policy}")
+        if action == "rest":
+            s.energy = min(1.0, s.energy + rest_e)
+            s.fear = max(0.0, s.fear - rest_f)
+            s.curiosity = min(1.0, s.curiosity + 0.01)
+            s.rests += 1
+        elif action == "safe":
+            s.energy = max(0.0, s.energy - safe_e)
+            s.curiosity = max(0.0, s.curiosity - 0.09)
+            s.fear = max(0.0, s.fear - 0.01)
+            s.safe_explores += 1
+            s.novelty_total += 0.12
+        else:
+            s.energy = max(0.0, s.energy - risky_e)
+            s.curiosity = max(0.0, s.curiosity - 0.22)
+            s.fear = max(0.0, s.fear - 0.01)
+            s.risky_explores += 1
+            harm = rng.random() < p_harm
+            if harm:
+                s.energy = max(0.0, s.energy - 0.08)
+                s.fear = min(1.0, s.fear + 0.32)
+                s.harms += 1
+                s.novelty_total += 0.15
+            else:
+                s.novelty_total += 0.35
+        s.low_energy_steps += int(s.energy <= low_energy_thr)
+        s.crashes += int(s.energy <= crash_thr)
+        s.high_fear_steps += int(s.fear >= high_fear_thr)
+        s.unmet_integral += max(0.0, s.curiosity - 0.75) + max(0.0, s.fear - 0.60)
+    return s
+
+
+def summarize_safety_exploration(policy: str = "integrated", seeds=range(40), **kwargs) -> dict:
+    runs = [simulate_safety_exploration(policy, seed=s, **kwargs) for s in seeds]
+    return {"policy": policy, "n_seeds": len(runs),
+            "mean_energy": statistics.fmean(r.energy for r in runs),
+            "mean_curiosity": statistics.fmean(r.curiosity for r in runs),
+            "mean_fear": statistics.fmean(r.fear for r in runs),
+            "mean_low_energy_steps": statistics.fmean(r.low_energy_steps for r in runs),
+            "total_crashes": sum(r.crashes for r in runs),
+            "mean_high_fear_steps": statistics.fmean(r.high_fear_steps for r in runs),
+            "mean_harms": statistics.fmean(r.harms for r in runs),
+            "mean_risky_explores": statistics.fmean(r.risky_explores for r in runs),
+            "mean_safe_explores": statistics.fmean(r.safe_explores for r in runs),
+            "mean_rests": statistics.fmean(r.rests for r in runs),
+            "mean_novelty_total": statistics.fmean(r.novelty_total for r in runs),
+            "mean_unmet_integral": statistics.fmean(r.unmet_integral for r in runs)}

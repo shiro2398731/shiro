@@ -63,6 +63,14 @@
       "notes": "Energy/tension/curiosity urgency arbitration + adaptive floors + harsh-tension ablations; toy only, not wired live."
     },
     {
+      "name": "integrated_safety_exploration_research",
+      "path": "src/L5_cognition/integrated_safety_exploration_research.py",
+      "stage": "stage II",
+      "status": "isolated_toy",
+      "primary_tests": ["tests/test_integrated_safety_exploration.py"],
+      "notes": "Fatigue/satiety x safety-gated exploration integration toy (energy/curiosity/fear triple gate + safe alternative); not wired live."
+    },
+    {
       "name": "relief_efficiency_research",
       "path": "src/L5_cognition/relief_efficiency_research.py",
       "stage": "stage II",
