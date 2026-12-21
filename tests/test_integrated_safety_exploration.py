@@ -10,6 +10,7 @@ from src.L5_cognition.integrated_safety_exploration_research import (  # noqa: E
     adaptive_caution_comparison, caution_decay_sweep, caution_recovery_comparison,
     danger_switch_comparison, growing_caution_comparison, simulate_safety_exploration,
     safe_value_comparison, safe_value_switch_comparison, summarize_safety_exploration,
+    value_aware_danger_robustness,
 )
 
 
@@ -434,6 +435,40 @@ def test_safe_value_switch_valueaware_lockin_mix_recovers_both_directions():
     print("safe-value switch lock-in/recovery test passed")
 
 
+def test_value_aware_mix_robust_across_low_high_harm_while_full_rest_valueaware_fails():
+    c = value_aware_danger_robustness()
+    for ph, row in c.items():
+        for name, d in row.items():
+            assert d["total_crashes"] == 0, (ph, name)
+    # low harm .20: mix slightly beats recover on novelty/harms/lowE, keeps unmet tiny
+    low = c["0.2"]
+    f, r, v, mx = (low[k] for k in ("integrated", "adaptive_recover", "adaptive_value_aware", "adaptive_value_mix"))
+    assert mx["mean_novelty_total"] > r["mean_novelty_total"]
+    assert mx["mean_harms"] < r["mean_harms"]
+    assert mx["mean_low_energy_steps"] < r["mean_low_energy_steps"]
+    assert mx["mean_unmet_integral"] < r["mean_unmet_integral"] * 1.5
+    assert mx["mean_unmet_integral"] < f["mean_unmet_integral"]
+    assert mx["mean_high_fear_steps"] < 1 and mx["mean_high_fear_steps"] < f["mean_high_fear_steps"] / 5
+    # full-rest value_aware at low harm buys slightly more novelty than fixed but unmet far above recover/fixed
+    assert v["mean_novelty_total"] > f["mean_novelty_total"]
+    assert v["mean_unmet_integral"] > f["mean_unmet_integral"] * 2
+    assert v["mean_unmet_integral"] > r["mean_unmet_integral"] * 10
+    assert v["mean_harms"] > r["mean_harms"]
+    # high harm .70: mix retains safety/unmet near recover, small extra novelty & small harm cost
+    high = c["0.7"]
+    f, r, v, mx = (high[k] for k in ("integrated", "adaptive_recover", "adaptive_value_aware", "adaptive_value_mix"))
+    assert mx["mean_novelty_total"] > r["mean_novelty_total"] and mx["mean_novelty_total"] < f["mean_novelty_total"]
+    assert mx["mean_harms"] > r["mean_harms"] and mx["mean_harms"] < r["mean_harms"] + 1
+    assert mx["mean_harms"] < f["mean_harms"]
+    assert mx["mean_high_fear_steps"] < 2 and mx["mean_high_fear_steps"] < f["mean_high_fear_steps"] / 20
+    assert mx["mean_unmet_integral"] < r["mean_unmet_integral"] * 1.2
+    # full-rest value_aware at high harm is catastrophic: harms worse than fixed, unmet enormous
+    assert v["mean_harms"] > f["mean_harms"] and v["mean_harms"] > r["mean_harms"]
+    assert v["mean_unmet_integral"] > 50
+    assert v["mean_safe_explores"] < r["mean_safe_explores"] / 10
+    print("value-aware mix danger-level robustness test passed")
+
+
 if __name__ == "__main__":
     test_moderate_danger_integrated_triple_gate_dominates_single_gates()
     test_dangerous_and_safe_regimes_tradeoffs_hold()
@@ -447,3 +482,4 @@ if __name__ == "__main__":
     test_value_aware_low_safe_fallback_restores_novelty_but_costs_curiosity_unmet_protection()
     test_value_aware_mix_fallback_gets_modest_low_value_novelty_gain_without_unmet_blowup()
     test_safe_value_switch_valueaware_lockin_mix_recovers_both_directions()
+    test_value_aware_mix_robust_across_low_high_harm_while_full_rest_valueaware_fails()

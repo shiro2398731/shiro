@@ -334,3 +334,23 @@ def safe_value_switch_comparison(seeds=range(40)) -> dict:
                 safe_value_threshold=0.06, **kw),
         }
     return out
+
+
+def value_aware_danger_robustness(seeds=range(40), safe_novelty: float = 0.02) -> dict:
+    """Value-aware policies at low/high harm probability with low-value safe alternative."""
+    out = {}
+    for ph in (0.20, 0.70):
+        out[str(ph)] = {
+            "integrated": summarize_safety_exploration(
+                "integrated", seeds=seeds, p_harm=ph, safe_novelty=safe_novelty),
+            "adaptive_recover": summarize_safety_exploration(
+                "adaptive_gate_recover", seeds=seeds, p_harm=ph, safe_novelty=safe_novelty,
+                caution_safe_decay=0.003),
+            "adaptive_value_aware": summarize_safety_exploration(
+                "adaptive_gate_value_aware", seeds=seeds, p_harm=ph, safe_novelty=safe_novelty,
+                caution_safe_decay=0.003, safe_value_threshold=0.06),
+            "adaptive_value_mix": summarize_safety_exploration(
+                "adaptive_gate_value_aware_mix", seeds=seeds, p_harm=ph, safe_novelty=safe_novelty,
+                caution_safe_decay=0.003, safe_value_threshold=0.06),
+        }
+    return out
