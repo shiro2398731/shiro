@@ -105,3 +105,16 @@ def summarize_safety_exploration(policy: str = "integrated", seeds=range(40), **
             "mean_rests": statistics.fmean(r.rests for r in runs),
             "mean_novelty_total": statistics.fmean(r.novelty_total for r in runs),
             "mean_unmet_integral": statistics.fmean(r.unmet_integral for r in runs)}
+
+
+def integrated_threshold_sweep(seeds=range(1000, 1050), p_harm: float = 0.45,
+                               energy_thresholds=(0.25, 0.35, 0.45),
+                               fear_thresholds=(0.40, 0.55, 0.70)) -> dict:
+    """Cross energy/fear gate thresholds for the integrated toy policy."""
+    out = {}
+    for et in energy_thresholds:
+        for ft in fear_thresholds:
+            out[(float(et), float(ft))] = summarize_safety_exploration(
+                "integrated", seeds=seeds, p_harm=p_harm,
+                energy_thr=float(et), fear_thr=float(ft))
+    return out
