@@ -7,7 +7,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.grounded_action_research import (  # noqa: E402
-    BodyState, drive_profile, state_to_action, trace_actions,
+    BodyState, drive_profile, grounded_loop_danger_sweep, simulate_grounded_loop,
+    state_to_action, summarize_grounded_loop, trace_actions,
 )
 
 
@@ -74,7 +75,53 @@ def test_drive_profile_continuous_directions_and_bounds():
     print("drive-profile directions/bounds test passed")
 
 
+def test_grounded_closed_loop_regulation_word_invariance_and_post_harm_shift():
+    # utterance is ignored by construction, so the whole closed-loop trajectory is identical
+    a = simulate_grounded_loop(seed=5, steps=120, utterance="好害怕")
+    b = simulate_grounded_loop(seed=5, steps=120, utterance="出去玩吧")
+    assert a == b
+    s = summarize_grounded_loop(seeds=range(40))
+    assert s["total_crashes"] == 0
+    assert s["mean_low_energy_steps"] == 0
+    assert s["mean_high_fear_steps"] < 1
+    assert s["mean_unmet"] < 0.05
+    assert s["mean_novelty"] > 14 and s["mean_explores"] > 20 and s["mean_safe_probes"] > 40
+    assert s["mean_rests"] > 50 and s["mean_avoids"] > 100
+    # after every harm event the next action is never immediate risky explore
+    runs = [simulate_grounded_loop(seed=i) for i in range(40)]
+    post = [r["actions"][h + 1] for r in runs for h in r["harm_steps"] if h + 1 < len(r["actions"])]
+    assert len(post) > 100
+    assert "explore" not in set(post)
+    assert set(post) <= {"avoid", "safe_probe", "rest", "rest_collapsed"}
+    assert len(set(post)) >= 2
+    print("grounded closed-loop regulation/post-harm test passed")
+
+
+def test_grounded_closed_loop_danger_sweep_100_fresh_seeds_shifts_toward_safety():
+    sw = grounded_loop_danger_sweep()
+    for ph, d in sw.items():
+        assert d["total_crashes"] == 0, ph
+        assert d["mean_low_energy_steps"] == 0, ph
+        assert d["mean_high_fear_steps"] < 1, ph
+        assert d["mean_unmet"] < 0.02, ph
+        assert d["mean_explores"] > 0 and d["mean_safe_probes"] > 0, ph
+    low, mid, high = sw["0.2"], sw["0.45"], sw["0.7"]
+    for key, direction in (("mean_explores", -1), ("mean_safe_probes", 1), ("mean_avoids", 1),
+                           ("mean_rests", -1), ("mean_novelty", -1), ("mean_harms", 1),
+                           ("mean_final_caution", 1)):
+        vals = [low[key], mid[key], high[key]]
+        if direction > 0:
+            assert all(b > a for a, b in zip(vals, vals[1:])), (key, vals)
+        else:
+            assert all(b < a for a, b in zip(vals, vals[1:])), (key, vals)
+    # reproducibility
+    assert simulate_grounded_loop(seed=55, steps=100) == simulate_grounded_loop(seed=55, steps=100)
+    print("grounded closed-loop danger-sweep test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
     test_drive_profile_continuous_directions_and_bounds()
+    test_grounded_closed_loop_regulation_word_invariance_and_post_harm_shift()
+    test_grounded_closed_loop_danger_sweep_100_fresh_seeds_shifts_toward_safety()

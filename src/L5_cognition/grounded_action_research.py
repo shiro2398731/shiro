@@ -10,6 +10,7 @@ This is a tiny pure-function boundary harness for future shadow comparisons:
 from __future__ import annotations
 
 from dataclasses import dataclass
+import random
 
 
 @dataclass(frozen=True)
@@ -59,3 +60,86 @@ def state_to_action(state: BodyState, utterance: str | None = None) -> str:
 
 def trace_actions(states, utterance: str | None = None) -> list[str]:
     return [state_to_action(s, utterance) for s in states]
+
+
+def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45,
+                           safe_novelty: float = 0.12, utterance: str | None = None) -> dict:
+    """Closed-loop toy: body scalars -> state_to_action -> body updates (utterance ignored).
+
+    Constructed sandbox only: no live P2, no learning, no LLM. The return includes the
+    action trace and harm-step indices so tests can inspect post-harm action shifts.
+    """
+    rng = random.Random(seed)
+    e, f, c, caution = 0.80, 0.10, 0.60, 0.0
+    actions: list[str] = []
+    harm_steps: list[int] = []
+    novelty = harms = rests = collapsed = avoids = explores = safe_probes = 0
+    low_e = crashes = high_f = 0
+    unmet = 0.0
+    for t in range(steps):
+        c = min(1.0, c + 0.025)
+        action = state_to_action(BodyState(e, f, c, caution), utterance)
+        actions.append(action)
+        if action in ("rest", "rest_collapsed"):
+            rests += 1
+            collapsed += int(action == "rest_collapsed")
+            e = min(1.0, e + 0.12)
+            f = max(0.0, f - 0.03)
+            c = min(1.0, c + 0.01)
+            caution = max(0.0, caution - 0.003)
+        elif action == "avoid":
+            avoids += 1
+            e = min(1.0, e + 0.02)
+            f = max(0.0, f - 0.02)
+            c = min(1.0, c + 0.01)
+            caution = max(0.0, caution - 0.002)
+        elif action == "safe_probe":
+            safe_probes += 1
+            e = max(0.0, e - 0.045)
+            c = max(0.0, c - 0.09)
+            f = max(0.0, f - 0.01)
+            caution = max(0.0, caution - 0.003)
+            novelty += safe_novelty
+        else:  # explore (risky)
+            explores += 1
+            e = max(0.0, e - 0.06)
+            c = max(0.0, c - 0.22)
+            f = max(0.0, f - 0.01)
+            if rng.random() < p_harm:
+                harms += 1
+                harm_steps.append(t)
+                e = max(0.0, e - 0.08)
+                f = min(1.0, f + 0.32)
+                caution = min(0.5, caution + 0.15)
+                novelty += 0.15
+            else:
+                caution = max(0.0, caution - 0.02)
+                novelty += 0.35
+        low_e += int(e <= 0.12)
+        crashes += int(e <= 0.0)
+        high_f += int(f >= 0.60)
+        unmet += max(0.0, c - 0.75) + max(0.0, f - 0.60)
+    return {"seed": seed, "steps": steps, "novelty": novelty, "harms": harms,
+            "low_energy_steps": low_e, "crashes": crashes, "high_fear_steps": high_f,
+            "unmet_integral": unmet, "rests": rests, "collapsed": collapsed,
+            "avoids": avoids, "explores": explores, "safe_probes": safe_probes,
+            "final_caution": caution, "actions": actions, "harm_steps": harm_steps}
+
+
+def summarize_grounded_loop(seeds=range(40), **kwargs) -> dict:
+    runs = [simulate_grounded_loop(seed=s, **kwargs) for s in seeds]
+    out = {"runs": len(runs), "total_crashes": sum(r["crashes"] for r in runs),
+           "total_harms": sum(r["harms"] for r in runs), "total_novelty": sum(r["novelty"] for r in runs)}
+    for key, out_key in (("novelty", "mean_novelty"), ("harms", "mean_harms"),
+                         ("low_energy_steps", "mean_low_energy_steps"), ("high_fear_steps", "mean_high_fear_steps"),
+                         ("unmet_integral", "mean_unmet"), ("rests", "mean_rests"),
+                         ("collapsed", "mean_collapsed"), ("avoids", "mean_avoids"),
+                         ("explores", "mean_explores"), ("safe_probes", "mean_safe_probes"),
+                         ("final_caution", "mean_final_caution")):
+        out[out_key] = sum(r[key] for r in runs) / len(runs)
+    return out
+
+
+def grounded_loop_danger_sweep(seeds=range(1000, 1100), p_harms=(0.20, 0.45, 0.70)) -> dict:
+    """Danger-level sweep for the constructed closed-loop proxy (100 fresh seeds optional)."""
+    return {str(float(ph)): summarize_grounded_loop(seeds=seeds, p_harm=float(ph)) for ph in p_harms}
