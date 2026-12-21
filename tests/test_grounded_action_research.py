@@ -19,6 +19,7 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     harm_guard_comparison,
     harm_guard_boundary,
     harm_guard_duration_sweep,
+    fatigue_guard_sweep,
     severe_min_energy_comparison, severe_slow_recovery_comparison,
     severe_soft_tail_risk, summarize_grounded_loop, trace_actions,
 )
@@ -1285,6 +1286,43 @@ def test_longer_duration_sweep_corrects_k30_jump_artifact_to_smooth_diminishing_
     print("longer harm-guard duration smooth-curve correction test passed")
 
 
+def test_fatigue_guard_is_inert_below_0_45_and_only_tiny_high_fear_relief_above():
+    s = fatigue_guard_sweep()
+    for ctx, rows in s.items():
+        for d in rows.values():
+            assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+        base = rows["0.0"]
+        # <=.45 completely inert in all sampled contexts (existing rest at .35 already covers; explore rare at low E)
+        for g in ("0.35", "0.45"):
+            assert rows[g] == base, (ctx, g)
+    # high-fear high-energy: guard.55 still inert; .65/.75 only tiny high-fear/unmet relief, no harms/novelty gain
+    e8 = s["f0.7_e0.8"]
+    assert e8["0.55"]["mean_high_fear_steps"] == e8["0.0"]["mean_high_fear_steps"]
+    assert abs(e8["0.75"]["mean_high_fear_steps"] - 9.15) < 0.05
+    assert e8["0.75"]["mean_high_fear_steps"] < e8["0.0"]["mean_high_fear_steps"] - 0.5
+    assert e8["0.75"]["mean_unmet"] < e8["0.0"]["mean_unmet"] - 0.05
+    assert e8["0.75"]["mean_harms"] >= e8["0.0"]["mean_harms"] - 0.01
+    assert abs(e8["0.75"]["mean_novelty"] - e8["0.0"]["mean_novelty"]) < 0.02
+    assert abs(e8["0.75"]["mean_explores"] - e8["0.0"]["mean_explores"]) < 0.1
+    # mid energy: .65/.75 tiny high-fear drop ~.95-1.2, harms unchanged
+    e5 = s["f0.7_e0.5"]
+    assert e5["0.65"]["mean_high_fear_steps"] < e5["0.0"]["mean_high_fear_steps"] - 0.7
+    assert abs(e5["0.75"]["mean_harms"] - e5["0.0"]["mean_harms"]) < 0.03
+    assert abs(e5["0.75"]["mean_explores"] - e5["0.0"]["mean_explores"]) < 0.1
+    # deep fatigue: .55/.75 gives small extra rest and high-fear relief (~.95/1.35), harms barely moves
+    e15 = s["f0.7_e0.15"]
+    assert e15["0.55"]["mean_high_fear_steps"] < e15["0.0"]["mean_high_fear_steps"] - 0.7
+    assert e15["0.75"]["mean_high_fear_steps"] < e15["0.0"]["mean_high_fear_steps"] - 1.1
+    assert e15["0.75"]["mean_unmet"] < e15["0.0"]["mean_unmet"] - 0.1
+    assert abs(e15["0.75"]["mean_harms"] - e15["0.0"]["mean_harms"]) < 0.1
+    assert abs(e15["0.75"]["mean_novelty"] - e15["0.0"]["mean_novelty"]) < 0.02
+    # low fear: no high-fear to relieve, only a few extra rests
+    lf = s["f0.1_e0.8"]
+    assert lf["0.75"]["mean_high_fear_steps"] < 0.02 and abs(lf["0.75"]["mean_harms"] - lf["0.0"]["mean_harms"]) < 0.03
+    assert abs(lf["0.75"]["mean_novelty"] - lf["0.0"]["mean_novelty"]) < 0.02
+    print("fatigue-guard limited/inert test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -1319,3 +1357,4 @@ if __name__ == "__main__":
     test_harm_guard_and_both30_hold_across_grid_with_low_danger_novelty_cost()
     test_post_harm_guard_duration_has_jump_at_k30_not_linear_dose()
     test_longer_duration_sweep_corrects_k30_jump_artifact_to_smooth_diminishing_curve()
+    test_fatigue_guard_is_inert_below_0_45_and_only_tiny_high_fear_relief_above()

@@ -88,7 +88,7 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
                            severe_tension_threshold: float = 0.85, severe_soft_gain: float = 2.0,
                            severe_soft_min_ratio: float = 0.35, rest_energy_gain: float = 0.12,
                            care_min_energy: float = 0.35, post_care_protect_steps: int = 0,
-                           post_harm_protect_steps: int = 0) -> dict:
+                           post_harm_protect_steps: int = 0, fatigue_guard_energy: float = 0.0) -> dict:
     """Closed-loop toy: body scalars -> state_to_action -> body updates (utterance ignored).
 
     Constructed sandbox only: no live P2, no learning, no LLM. The return includes the
@@ -157,6 +157,8 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
             action = state_to_action(BodyState(e, f, c, caution, tension, care), utterance, care_mode)
         if (protect_left > 0 or harm_protect_left > 0) and action == "explore":
             action = "safe_probe"
+        if action == "explore" and e <= fatigue_guard_energy:
+            action = "rest"
         if action == "seek_care":
             protect_left = max(0, int(post_care_protect_steps))
         elif protect_left > 0:
@@ -740,4 +742,19 @@ def harm_guard_duration_sweep(seeds=range(40), ks=(0, 6, 10, 15, 20, 30)) -> dic
                                                   post_harm_protect_steps=int(k))
             for k in ks
         },
+    }
+
+
+def fatigue_guard_sweep(seeds=range(40), guards=(0.0, 0.35, 0.45, 0.55, 0.65, 0.75)) -> dict:
+    """Explore->rest when energy<=guard while explore would otherwise be chosen; tests extra fatigue caution."""
+    contexts = {
+        "f0.7_e0.8": dict(initial_fear=0.70, initial_energy=0.80, p_harm=0.45),
+        "f0.7_e0.5": dict(initial_fear=0.70, initial_energy=0.50, p_harm=0.45),
+        "f0.7_e0.15": dict(initial_fear=0.70, initial_energy=0.15, p_harm=0.45),
+        "f0.1_e0.8": dict(initial_fear=0.10, initial_energy=0.80, p_harm=0.45),
+    }
+    return {
+        name: {str(float(g)): summarize_grounded_loop(seeds=seeds, fatigue_guard_energy=float(g), **base)
+               for g in guards}
+        for name, base in contexts.items()
     }
