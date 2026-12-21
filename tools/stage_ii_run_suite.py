@@ -49,6 +49,7 @@ SUITE = [
     "tests/test_need_probe_validation.py",
     "tests/test_backup_audit.py",
     "tests/test_curiosity_probe_validation.py",
+    "tests/test_curiosity_boundary_validation.py",
     "tests/test_resource_alert_policy.py",
     "tests/test_watch_report.py",
 ]
