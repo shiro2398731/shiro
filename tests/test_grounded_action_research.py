@@ -1247,6 +1247,44 @@ def test_post_harm_guard_duration_has_jump_at_k30_not_linear_dose():
     print("harm-guard duration jump-at-k30 test passed")
 
 
+def test_longer_duration_sweep_corrects_k30_jump_artifact_to_smooth_diminishing_curve():
+    s = harm_guard_duration_sweep(ks=(0, 20, 25, 30, 35, 40, 60))
+    for mode, rows in s.items():
+        for d in rows.values():
+            assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+    for mode in ("nocare_no_postcare", "hard_with_postcare30", "g3_with_postcare30"):
+        r = s[mode]
+        # harms keep decreasing smoothly with intermediate k25/k35 points -- no sharp on/off at k30
+        hs = [r[k]["mean_harms"] for k in ("20", "25", "30", "35", "40", "60")]
+        assert all(b < a for a, b in zip(hs, hs[1:])), (mode, hs)
+        assert r["20"]["mean_harms"] - r["25"]["mean_harms"] > 0.3
+        assert r["30"]["mean_harms"] - r["35"]["mean_harms"] > 0.5
+        assert r["40"]["mean_harms"] - r["60"]["mean_harms"] > 1.5
+        # costs keep rising smoothly; advantage keeps expanding
+        rs = [r[k]["mean_rests"] for k in ("20", "25", "30", "35", "40", "60")]
+        es = [r[k]["mean_explores"] for k in ("20", "25", "30", "35", "40", "60")]
+        ss = [r[k]["mean_safe_probes"] for k in ("20", "25", "30", "35", "40", "60")]
+        as_ = [r[k]["mean_avoids"] for k in ("20", "25", "30", "35", "40", "60")]
+        assert all(b > a for a, b in zip(rs, rs[1:])), (mode, rs)
+        assert all(b < a for a, b in zip(es, es[1:])), (mode, es)
+        assert all(b > a for a, b in zip(ss, ss[1:])), (mode, ss)
+        assert all(b < a for a, b in zip(as_, as_[1:])), (mode, as_)
+        assert r["60"]["mean_novelty"] > r["20"]["mean_novelty"] and r["60"]["mean_novelty"] > r["30"]["mean_novelty"]
+    # high-fear unchanged by extra harm-guard duration under hard/g3 (postcare30 sets it)
+    for mode, val in (("hard_with_postcare30", 0.15), ("g3_with_postcare30", 0.85)):
+        for k in ("20", "25", "30", "35", "40", "60"):
+            assert abs(s[mode][k]["mean_high_fear_steps"] - val) < 0.03
+    n = s["nocare_no_postcare"]
+    assert abs(n["25"]["mean_harms"] - 11.22) < 0.05 and abs(n["35"]["mean_harms"] - 8.75) < 0.05
+    assert abs(n["60"]["mean_harms"] - 5.90) < 0.05 and abs(n["60"]["mean_novelty"] - 16.96) < 0.05
+    assert abs(n["60"]["mean_rests"] - 251.65) < 0.05 and abs(n["60"]["mean_explores"] - 13.03) < 0.05
+    h = s["hard_with_postcare30"]
+    assert abs(h["60"]["mean_harms"] - 5.72) < 0.05 and h["60"]["mean_cares"] < 1.1
+    g = s["g3_with_postcare30"]
+    assert abs(g["60"]["mean_harms"] - 5.72) < 0.05 and abs(g["60"]["mean_cares"] - 1.0) < 0.05
+    print("longer harm-guard duration smooth-curve correction test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -1280,3 +1318,4 @@ if __name__ == "__main__":
     test_post_harm_guard_reduces_injury_even_without_care_and_combines_with_post_care_guard()
     test_harm_guard_and_both30_hold_across_grid_with_low_danger_novelty_cost()
     test_post_harm_guard_duration_has_jump_at_k30_not_linear_dose()
+    test_longer_duration_sweep_corrects_k30_jump_artifact_to_smooth_diminishing_curve()

@@ -1,3 +1,5 @@
+> **更正（置顶）：本文“k30跃迁/阈值”是粗网格0/6/10/15/20/30造成的采样假象。加入k25/35/40/60后（见`2026-12-21_harm_guard_duration_correction.md`，S2-232）为平滑递减收益曲线：nocare harms k20/25/30/35/40/60=12.90/11.22/9.88/8.75/8.07/5.90，k30不是离散阈值或唯一甜点，k60仍继续改善。本文标题/摘要中的“跃迁”措辞作废，保留原记录仅作粗网格观察。**
+
 # 阶段II·第231轮 S2-230：伤后保护窗时长扫描（k=0/6/10/15/20/30，post_care30固定/或nocare）——不是线性剂量：k≤20只是小修，k30跃迁；nocare harms13.82→12.90（k20）→9.88（k30），rests138→208.8；hard(postcare30) harms10.90→10.47→9.35、cares9.4→4.88、rests230.5→244.3；g3 harms11.15→10.75→9.43、cares8.1→3.52、rests214→237.3；k30覆盖多数伤害后探索等待尾部→大降伤害/高F零/升新奇，也同时跃增休息/安全探、跃降冒险探索/照看；k30是所测网格阈值点、k<30基本不划算（40seed草稿，隔离玩具；不接活P2/无LLM）
 
 > 隔离玩具；无LLM/不接活P2/非她本人内驱/情感/依恋证据。`grounded_action_research.py`新增`harm_guard_duration_sweep`；`tests/test_grounded_action_research.py` **32组全过**（新增时长扫描测试）。40 seeds×400步，p_harm=.45，F=.70；三种设置：①nocare无post-care窗、仅post_harm k；②hard severe.8+post_care30；③g3+post_care30；k=0/6/10/15/20/30；全crash0、lowE0。utterance故意忽略（构造性）。
