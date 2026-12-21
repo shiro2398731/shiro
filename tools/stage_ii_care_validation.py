@@ -22,6 +22,9 @@ POLICIES = {
     "window_2": ("trust_window", {"trust_window_k": 2}),
     "window_4": ("trust_window", {"trust_window_k": 4}),
     "window_8": ("trust_window", {"trust_window_k": 8}),
+    "dual_4_t2": ("trust_dual", {"trust_window_k": 4, "dual_success_threshold": 2}),
+    "dual_4_t3": ("trust_dual", {"trust_window_k": 4, "dual_success_threshold": 3}),
+    "dual_3_t2": ("trust_dual", {"trust_window_k": 3, "dual_success_threshold": 2}),
     "always_self": ("always_self", {}),
     "always_seek": ("always_seek", {}),
 }
@@ -57,7 +60,7 @@ def main():
     OUT.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     for case, row in out["cases"].items():
         print(case)
-        for name in ("all_history", "window_2", "window_4", "window_8", "always_self", "always_seek"):
+        for name in ("all_history", "window_2", "window_4", "window_8", "dual_4_t2", "dual_4_t3", "dual_3_t2", "always_self", "always_seek"):
             d = row[name]
             print(" ", name, "F", round(d["mean_fear"], 3), "lowE", round(d["mean_low_energy_steps"], 2),
                   "highF", round(d["mean_high_fear_steps"], 2), "unmet", round(d["mean_unmet_integral"], 3),
