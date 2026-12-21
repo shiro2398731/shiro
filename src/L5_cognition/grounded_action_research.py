@@ -378,3 +378,21 @@ def severe_soft_comparison(seeds=range(40)) -> dict:
         for label, base in (("default", {}), ("initial_fear_070", {"initial_fear": 0.70}),
                             ("initial_fear_090", {"initial_fear": 0.90}))
     }
+
+
+def severe_soft_danger_sweep(seeds=range(40), p_harms=(0.20, 0.70)) -> dict:
+    """Soft severe (gain1/gain3) vs hard severe vs nocare at low/high danger, default and F.70 starts."""
+    configs = {
+        "nocare": {},
+        "hard_severe_08": {"initial_care_available": 0.80, "care_mode": "severe_graded"},
+        "soft_gain1": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft", "severe_soft_gain": 1.0},
+        "soft_gain3": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft", "severe_soft_gain": 3.0},
+    }
+    return {
+        str(float(ph)): {
+            label: {name: summarize_grounded_loop(seeds=seeds, p_harm=float(ph), **base, **kw)
+                    for name, kw in configs.items()}
+            for label, base in (("default", {}), ("initial_fear_070", {"initial_fear": 0.70}))
+        }
+        for ph in p_harms
+    }
