@@ -32,6 +32,7 @@ SUITE = [
     "tests/test_integrated_safety_exploration.py",
     "tests/test_integrated_validation.py",
     "tests/test_integrated_threshold_sweep.py",
+    "tests/test_care_seeking_research.py",
     "tests/test_resource_alert_policy.py",
     "tests/test_watch_report.py",
 ]

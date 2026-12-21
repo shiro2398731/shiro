@@ -1,0 +1,95 @@
+"""Stage II candidate toy: care-seeking vs self-soothing under caregiver reliability.
+
+Isolated sandbox only; NOT wired to live P2 / no LLM. Policies:
+- always_self: self-soothe when fear high
+- always_seek: seek caregiver when fear high
+- trust: learn caregiver response rate from own attempts (pseudo-prior + epsilon
+  exploration); seek if estimated reliability >= .5 else self-soothe.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import random
+import statistics
+
+
+@dataclass
+class CareState:
+    energy: float
+    fear: float
+    low_energy_steps: int = 0
+    crashes: int = 0
+    high_fear_steps: int = 0
+    unmet_integral: float = 0.0
+    seeks: int = 0
+    self_soothes: int = 0
+    rests: int = 0
+    care_successes: int = 0
+
+
+def simulate_care_seeking(policy: str = "trust", seed: int = 0, steps: int = 400, *,
+                          p_care: float = 0.85, switch_to: float | None = None,
+                          switch_step: int = 200, drift_f: float = 0.035,
+                          drift_e: float = 0.012, cost_self: float = 0.04,
+                          relief_self: float = 0.10, cost_seek: float = 0.01,
+                          relief_care: float = 0.24, penalty_fail: float = 0.04,
+                          trust_epsilon: float = 0.05,
+                          trust_prior_n: float = 2.0) -> CareState:
+    rng = random.Random(int(seed))
+    s = CareState(energy=rng.uniform(0.5, 0.9), fear=rng.uniform(0.1, 0.4))
+    for step in range(int(steps)):
+        pc = p_care if (switch_to is None or step < switch_step) else switch_to
+        s.energy = max(0.0, min(1.0, s.energy - drift_e + rng.uniform(-0.005, 0.005)))
+        s.fear = max(0.0, min(1.0, s.fear + drift_f + rng.uniform(-0.01, 0.01)))
+        if s.energy < 0.18:
+            action = "rest"
+        elif s.fear >= 0.4:
+            if policy == "always_self":
+                action = "self"
+            elif policy == "always_seek":
+                action = "seek"
+            elif policy == "trust":
+                est = (s.care_successes + 0.5 * trust_prior_n) / (s.seeks + trust_prior_n)
+                if rng.random() < trust_epsilon:
+                    action = "seek"
+                else:
+                    action = "seek" if est >= 0.5 else "self"
+            else:
+                raise ValueError(f"unknown policy: {policy}")
+        else:
+            action = "rest"
+        if action == "rest":
+            s.energy = min(1.0, s.energy + 0.10)
+            s.fear = max(0.0, s.fear - 0.02)
+            s.rests += 1
+        elif action == "self":
+            s.energy = max(0.0, s.energy - cost_self)
+            s.fear = max(0.0, s.fear - relief_self)
+            s.self_soothes += 1
+        else:
+            s.seeks += 1
+            s.energy = max(0.0, s.energy - cost_seek)
+            if rng.random() < pc:
+                s.care_successes += 1
+                s.fear = max(0.0, s.fear - relief_care)
+            else:
+                s.fear = min(1.0, s.fear + penalty_fail)
+        s.low_energy_steps += int(s.energy <= 0.20)
+        s.crashes += int(s.energy <= 0.02)
+        s.high_fear_steps += int(s.fear >= 0.70)
+        s.unmet_integral += max(0.0, s.fear - 0.60)
+    return s
+
+
+def summarize_care_seeking(policy: str = "trust", seeds=range(40), **kwargs) -> dict:
+    runs = [simulate_care_seeking(policy, seed=i, **kwargs) for i in seeds]
+    return {"policy": policy, "n_seeds": len(runs),
+            "mean_energy": statistics.fmean(r.energy for r in runs),
+            "mean_fear": statistics.fmean(r.fear for r in runs),
+            "mean_low_energy_steps": statistics.fmean(r.low_energy_steps for r in runs),
+            "total_crashes": sum(r.crashes for r in runs),
+            "mean_high_fear_steps": statistics.fmean(r.high_fear_steps for r in runs),
+            "mean_unmet_integral": statistics.fmean(r.unmet_integral for r in runs),
+            "mean_seeks": statistics.fmean(r.seeks for r in runs),
+            "mean_self_soothes": statistics.fmean(r.self_soothes for r in runs),
+            "mean_care_successes": statistics.fmean(r.care_successes for r in runs)}
