@@ -5,14 +5,31 @@ import json
 import pathlib
 import sys
 import tempfile
+import atexit
+import shutil
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.framework.dialogue import DialogueMemory  # noqa: E402
 
 
+_TEMP_DIRS = []
+
+
+def _mkdtemp() -> pathlib.Path:
+    p = pathlib.Path(tempfile.mkdtemp(prefix="dsh_p2_guard_"))
+    _TEMP_DIRS.append(p)
+    return p
+
+
+@atexit.register
+def _cleanup_temp_dirs():
+    for p in _TEMP_DIRS:
+        shutil.rmtree(p, ignore_errors=True)
+
+
 def test_live_index_caps_rows_and_batches_writes():
-    tmp = pathlib.Path(tempfile.mkdtemp())
+    tmp = _mkdtemp()
     mem = DialogueMemory(capacity=3, archive_path=str(tmp / "a.jsonl"),
                          archive_index_path=str(tmp / "i.json"))
     long_text = "长旧复读文本" * 200
@@ -37,7 +54,7 @@ def test_live_index_caps_rows_and_batches_writes():
 
 
 def test_live_recall_does_not_fall_back_to_archive_tail():
-    tmp = pathlib.Path(tempfile.mkdtemp())
+    tmp = _mkdtemp()
     archive = tmp / "a.jsonl"
     archive.write_text('{"role":"said","text":"你感 / 小灯在吗 / 你感"}\n', encoding="utf-8")
     index = tmp / "i.json"
@@ -58,7 +75,7 @@ def test_live_spoke_blocks_short_fragment_and_accepts_normal():
 
 
 def test_live_no_archive_full_read_association_or_empty_index_fallback():
-    tmp = pathlib.Path(tempfile.mkdtemp())
+    tmp = _mkdtemp()
     archive = tmp / "a.jsonl"
     archive.write_text(
         '{"role":"heard","text":"喝水"}\n{"role":"said","text":"好的"}\n',
