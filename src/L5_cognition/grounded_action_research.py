@@ -85,7 +85,7 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
                            initial_curiosity: float = 0.60, initial_caution: float = 0.0,
                            initial_tension: float = 0.0, initial_care_available: float = 0.0,
                            care_mode: str = "distress_first", severe_fc_threshold: float = 0.60,
-                           severe_tension_threshold: float = 0.85) -> dict:
+                           severe_tension_threshold: float = 0.85, severe_soft_gain: float = 2.0) -> dict:
     """Closed-loop toy: body scalars -> state_to_action -> body updates (utterance ignored).
 
     Constructed sandbox only: no live P2, no learning, no LLM. The return includes the
@@ -117,6 +117,15 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
         elif care_mode == "severe_graded":
             severe = (f + caution >= severe_fc_threshold) or (tension >= severe_tension_threshold)
             if e > 0.35 and severe and care > 0.0 and care_rng.random() < care:
+                action = "seek_care"
+            else:
+                action = state_to_action(BodyState(e, f, c, caution, tension, 0.0), utterance, "distress_first")
+        elif care_mode == "severe_graded_soft":
+            ex_fc = (f + caution - severe_fc_threshold) / max(1e-9, 1.0 - severe_fc_threshold)
+            ex_t = (tension - severe_tension_threshold) / max(1e-9, 1.0 - severe_tension_threshold)
+            excess = max(0.0, ex_fc, ex_t)
+            p_care = care * min(1.0, excess * severe_soft_gain)
+            if e > 0.35 and p_care > 0.0 and care_rng.random() < p_care:
                 action = "seek_care"
             else:
                 action = state_to_action(BodyState(e, f, c, caution, tension, 0.0), utterance, "distress_first")
@@ -348,4 +357,24 @@ def severe_threshold_sweep(seeds=range(40), thresholds=(0.60, 0.65, 0.70, 0.75),
                                 ("initial_fear_090", {"initial_fear": 0.90}))
         }
         for th in thresholds
+    }
+
+
+def severe_soft_comparison(seeds=range(40)) -> dict:
+    """No-care vs hard severe .8 vs soft severe (gain 1/2/3, care .8) at default/F.70/F.90."""
+    configs = {
+        "nocare": {},
+        "hard_severe_08": {"initial_care_available": 0.80, "care_mode": "severe_graded"},
+        "soft_gain1": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft",
+                       "severe_soft_gain": 1.0},
+        "soft_gain2": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft",
+                       "severe_soft_gain": 2.0},
+        "soft_gain3": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft",
+                       "severe_soft_gain": 3.0},
+    }
+    return {
+        label: {name: summarize_grounded_loop(seeds=seeds, p_harm=0.45, **base, **kw)
+                for name, kw in configs.items()}
+        for label, base in (("default", {}), ("initial_fear_070", {"initial_fear": 0.70}),
+                            ("initial_fear_090", {"initial_fear": 0.90}))
     }

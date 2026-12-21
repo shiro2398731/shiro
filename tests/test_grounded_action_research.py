@@ -11,7 +11,7 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     graded_care_comparison, graded_care_danger_sweep, graded_care_fear_sweep,
     grounded_intervention_comparison, grounded_loop_danger_sweep,
     severe_graded_comparison, severe_graded_danger_sweep, severe_threshold_sweep,
-    simulate_grounded_loop, state_to_action,
+    severe_soft_comparison, simulate_grounded_loop, state_to_action,
     summarize_grounded_loop, trace_actions,
 )
 
@@ -631,6 +631,67 @@ def test_severe_threshold_sweep_sweet_spot_and_relief_breakage():
     print("severe threshold sweep test passed")
 
 
+def test_severe_soft_gain_tradeoff_reduces_default_premium_and_spans_relief_levels():
+    c = severe_soft_comparison()
+    for row in c.values():
+        for d in row.values():
+            assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+    # default: soft gains reduce the premium vs hard severe while giving no relief; g1 cheapest
+    dflt = c["default"]
+    n, hard = dflt["nocare"], dflt["hard_severe_08"]
+    g1, g2, g3 = dflt["soft_gain1"], dflt["soft_gain2"], dflt["soft_gain3"]
+    for d in (g1, g2, g3):
+        assert abs(d["mean_high_fear_steps"] - n["mean_high_fear_steps"]) < 0.02
+        assert abs(d["mean_unmet"] - n["mean_unmet"]) < 0.005
+    assert 1.5 < g1["mean_harms"] - n["mean_harms"] < 2.2
+    assert g1["mean_harms"] < hard["mean_harms"] - 1.5
+    assert g1["mean_novelty"] > n["mean_novelty"] - 0.3 and g1["mean_novelty"] > hard["mean_novelty"] + 0.2
+    assert g1["mean_safe_probes"] > n["mean_safe_probes"] * 0.8 and g1["mean_safe_probes"] > hard["mean_safe_probes"] + 10
+    assert g1["mean_cares"] < hard["mean_cares"] * 0.6 and g1["mean_rests"] < hard["mean_rests"] - 15
+    # gain ordering at default: more gain -> more soft cost
+    for key in ("mean_harms", "mean_cares", "mean_rests"):
+        vals = [g1[key], g2[key], g3[key]]
+        assert vals[0] < vals[1] < vals[2], (key, vals)
+    for key in ("mean_novelty", "mean_safe_probes"):
+        vals = [g1[key], g2[key], g3[key]]
+        assert vals[0] > vals[1] > vals[2], (key, vals)
+    # F.70: all soft gains relieve; gain1 is low-cost partial relief, gain3 approaches hard severe relief cheaper
+    f70 = c["initial_fear_070"]
+    n, hard = f70["nocare"], f70["hard_severe_08"]
+    g1, g2, g3 = f70["soft_gain1"], f70["soft_gain2"], f70["soft_gain3"]
+    assert g1["mean_high_fear_steps"] < n["mean_high_fear_steps"] / 2 and g1["mean_unmet"] < n["mean_unmet"] / 2
+    assert g1["mean_harms"] < n["mean_harms"] + 2.2 and g1["mean_safe_probes"] > 60
+    for key in ("mean_high_fear_steps", "mean_unmet"):
+        vals = [g1[key], g2[key], g3[key]]
+        assert vals[0] > vals[1] > vals[2], (key, vals)
+    for key in ("mean_harms", "mean_cares"):
+        vals = [g1[key], g2[key], g3[key]]
+        assert vals[0] < vals[1] < vals[2], (key, vals)
+    for key in ("mean_safe_probes", "mean_novelty"):
+        vals = [g1[key], g2[key], g3[key]]
+        assert vals[0] > vals[1] > vals[2], (key, vals)
+    assert g3["mean_high_fear_steps"] < hard["mean_high_fear_steps"] * 2
+    assert g3["mean_harms"] < hard["mean_harms"] and g3["mean_safe_probes"] > hard["mean_safe_probes"]
+    assert g3["mean_novelty"] > hard["mean_novelty"] and g3["mean_cares"] < hard["mean_cares"]
+    # F.90: gain1 still gives large relief at very low cost; gain3 approaches hard relief with lower cost
+    f90 = c["initial_fear_090"]
+    n, hard = f90["nocare"], f90["hard_severe_08"]
+    g1, g2, g3 = f90["soft_gain1"], f90["soft_gain2"], f90["soft_gain3"]
+    assert g1["mean_high_fear_steps"] < n["mean_high_fear_steps"] * 0.45 and g1["mean_unmet"] < n["mean_unmet"] * 0.3
+    assert g1["mean_harms"] < n["mean_harms"] + 2.5 and g1["mean_harms"] < hard["mean_harms"] - 1.5
+    for key in ("mean_high_fear_steps", "mean_unmet"):
+        vals = [g1[key], g2[key], g3[key]]
+        assert vals[0] > vals[1] > vals[2], (key, vals)
+    assert g3["mean_high_fear_steps"] < 6 and g3["mean_unmet"] < 0.5
+    assert g3["mean_harms"] < hard["mean_harms"] and g3["mean_safe_probes"] > hard["mean_safe_probes"]
+    # reproducible
+    assert simulate_grounded_loop(seed=9, steps=150, initial_care_available=0.80,
+                                  care_mode="severe_graded_soft", severe_soft_gain=2.0) == \
+        simulate_grounded_loop(seed=9, steps=150, initial_care_available=0.80,
+                               care_mode="severe_graded_soft", severe_soft_gain=2.0)
+    print("severe soft gain comparison test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -649,3 +710,4 @@ if __name__ == "__main__":
     test_severe_graded_care_keeps_most_relief_at_much_lower_cost_but_default_pays_for_nothing()
     test_severe_graded_care_compromise_holds_across_low_mid_high_danger()
     test_severe_threshold_sweep_sweet_spot_and_relief_breakage()
+    test_severe_soft_gain_tradeoff_reduces_default_premium_and_spans_relief_levels()
