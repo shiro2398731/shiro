@@ -8,7 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.care_seeking_research import (  # noqa: E402
     simulate_care_seeking, summarize_care_seeking, trust_epsilon_sweep,
-    trust_memory_comparison, trust_window_sweep,
+    trust_memory_comparison, trust_policy_comparison, trust_window_sweep,
 )
 
 
@@ -104,8 +104,43 @@ def test_trust_window_k4_balance_and_window_size_tradeoff():
     print("trust window K4 balance/window-size tradeoff test passed")
 
 
+def test_dual_memory_change_detection_steady_and_down_help_but_weak_up():
+    c = trust_policy_comparison()
+    for case_name, case in c.items():
+        for name, d in case.items():
+            assert d["total_crashes"] == 0, (case_name, name)
+            if not (case_name == "down_85_to_15" and name == "all_history"):
+                assert d["mean_low_energy_steps"] == 0, (case_name, name)
+    rel = c["reliable"]
+    # dual stays nearly as calm as all-history, much calmer than short windows
+    assert rel["dual_k4"]["mean_fear"] < rel["window_4"]["mean_fear"] < rel["window_2"]["mean_fear"]
+    assert rel["dual_k4"]["mean_self_soothes"] < rel["window_4"]["mean_self_soothes"] < rel["window_2"]["mean_self_soothes"]
+    assert rel["dual_k4"]["mean_fear"] <= rel["all_history"]["mean_fear"] + 0.005
+    # unreliable steady state: all trust variants safe
+    for name in ("all_history", "window_2", "window_4", "dual_k4"):
+        assert c["unreliable"][name]["mean_high_fear_steps"] < 1
+        assert c["unreliable"][name]["mean_seeks"] < 15
+    # down shift: dual adapts far better than all-history, slightly lagging window4
+    down = c["down_85_to_15"]
+    assert down["dual_k4"]["mean_high_fear_steps"] < 0.5
+    assert down["dual_k4"]["mean_unmet_integral"] < 0.2
+    assert down["dual_k4"]["mean_high_fear_steps"] < down["all_history"]["mean_high_fear_steps"] / 5
+    assert down["dual_k4"]["mean_high_fear_steps"] > down["window_4"]["mean_high_fear_steps"]
+    # up shift: dual only slightly beats all-history and remains worse than both windows
+    up = c["up_15_to_85"]
+    assert up["dual_k4"]["mean_fear"] < up["all_history"]["mean_fear"]
+    assert up["dual_k4"]["mean_fear"] > up["window_4"]["mean_fear"] > up["window_2"]["mean_fear"]
+    assert up["dual_k4"]["mean_fear"] > up["window_4"]["mean_fear"] + 0.01
+    # reproducibility
+    a = simulate_care_seeking("trust_dual", seed=9, steps=150, p_care=0.15, switch_to=0.85)
+    b = simulate_care_seeking("trust_dual", seed=9, steps=150, p_care=0.15, switch_to=0.85)
+    assert a == b
+    print("dual-memory change-detection tradeoff test passed")
+
+
 if __name__ == "__main__":
     test_reliable_and_unreliable_caregiver()
     test_caregiver_switch_down_adaptation_and_switch_up_lockin()
     test_trust_epsilon_sweep_tradeoff_no_full_recovery()
     test_trust_window_k4_balance_and_window_size_tradeoff()
+    test_dual_memory_change_detection_steady_and_down_help_but_weak_up()

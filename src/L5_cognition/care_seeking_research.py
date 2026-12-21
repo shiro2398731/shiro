@@ -39,6 +39,9 @@ def simulate_care_seeking(policy: str = "trust", seed: int = 0, steps: int = 400
     rng = random.Random(int(seed))
     s = CareState(energy=rng.uniform(0.5, 0.9), fear=rng.uniform(0.1, 0.4))
     recent_care = []
+    long_success = 0.0
+    long_trials = 0.0
+    fast_mode = False
     for step in range(int(steps)):
         pc = p_care if (switch_to is None or step < switch_step) else switch_to
         s.energy = max(0.0, min(1.0, s.energy - drift_e + rng.uniform(-0.005, 0.005)))
@@ -62,6 +65,15 @@ def simulate_care_seeking(policy: str = "trust", seed: int = 0, steps: int = 400
                     action = "seek"
                 else:
                     action = "seek" if est >= 0.5 else "self"
+            elif policy == "trust_dual":
+                if fast_mode and recent_care:
+                    est = statistics.fmean(recent_care)
+                else:
+                    est = (long_success + 0.5 * trust_prior_n) / (long_trials + trust_prior_n)
+                if rng.random() < trust_epsilon:
+                    action = "seek"
+                else:
+                    action = "seek" if est >= 0.5 else "self"
             else:
                 raise ValueError(f"unknown policy: {policy}")
         else:
@@ -79,13 +91,23 @@ def simulate_care_seeking(policy: str = "trust", seed: int = 0, steps: int = 400
             s.energy = max(0.0, s.energy - cost_seek)
             if rng.random() < pc:
                 s.care_successes += 1
+                long_success += 1.0
                 s.fear = max(0.0, s.fear - relief_care)
                 recent_care.append(1.0)
             else:
                 s.fear = min(1.0, s.fear + penalty_fail)
                 recent_care.append(0.0)
+            long_trials += 1.0
             if len(recent_care) > int(trust_window_k):
                 del recent_care[:-int(trust_window_k)]
+            if policy == "trust_dual" and len(recent_care) >= int(trust_window_k):
+                recent_sum = sum(recent_care)
+                if recent_sum == 0:
+                    fast_mode = True
+                elif recent_sum >= max(1, int(trust_window_k) - 1):
+                    long_success = recent_sum
+                    long_trials = float(len(recent_care))
+                    fast_mode = False
         s.low_energy_steps += int(s.energy <= 0.20)
         s.crashes += int(s.energy <= 0.02)
         s.high_fear_steps += int(s.fear >= 0.70)
@@ -151,3 +173,22 @@ def trust_window_sweep(windows=(2, 3, 4, 6, 8, 12, 20), seeds=range(40),
     return {int(k): {name: summarize_care_seeking(
         "trust_window", seeds=seeds, trust_epsilon=epsilon, trust_window_k=int(k), **kw)
         for name, kw in cases.items()} for k in windows}
+
+
+def trust_policy_comparison(seeds=range(40), epsilon: float = 0.05) -> dict:
+    """All-history, short-window, and dual-memory change-detection trust."""
+    cases = {
+        "reliable": dict(p_care=0.85),
+        "unreliable": dict(p_care=0.15),
+        "down_85_to_15": dict(p_care=0.85, switch_to=0.15),
+        "up_15_to_85": dict(p_care=0.15, switch_to=0.85),
+    }
+    out = {}
+    for case, kw in cases.items():
+        out[case] = {
+            "all_history": summarize_care_seeking("trust", seeds=seeds, trust_epsilon=epsilon, **kw),
+            "window_2": summarize_care_seeking("trust_window", seeds=seeds, trust_epsilon=epsilon, trust_window_k=2, **kw),
+            "window_4": summarize_care_seeking("trust_window", seeds=seeds, trust_epsilon=epsilon, trust_window_k=4, **kw),
+            "dual_k4": summarize_care_seeking("trust_dual", seeds=seeds, trust_epsilon=epsilon, trust_window_k=4, **kw),
+        }
+    return out
