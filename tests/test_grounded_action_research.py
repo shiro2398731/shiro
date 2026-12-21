@@ -20,6 +20,7 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     harm_guard_boundary,
     harm_guard_duration_sweep,
     fatigue_guard_sweep,
+    harm_guard_duration_tail,
     severe_min_energy_comparison, severe_slow_recovery_comparison,
     severe_soft_tail_risk, summarize_grounded_loop, trace_actions,
 )
@@ -1323,6 +1324,46 @@ def test_fatigue_guard_is_inert_below_0_45_and_only_tiny_high_fear_relief_above(
     print("fatigue-guard limited/inert test passed")
 
 
+def test_duration_tail_k60_cuts_worst_case_harms_and_novelty_floor_but_not_residual_high_fear_or_rest_explore_cost():
+    t = harm_guard_duration_tail()
+    for mode, rows in t.items():
+        assert set(rows) == {"0", "20", "30", "60"}
+        for row in rows.values():
+            for d in row.values():
+                assert d["min"] <= d["median"] <= d["p90"] <= d["max"]
+    n = t["nocare"]
+    for a, b in (("0", "20"), ("20", "30"), ("30", "60")):
+        assert n[b]["harms"]["median"] < n[a]["harms"]["median"]
+    assert n["0"]["harms"]["median"] == 14.0 and n["20"]["harms"]["median"] == 13.0
+    assert n["30"]["harms"]["median"] == 10.0 and n["60"]["harms"]["median"] == 6.0
+    assert n["60"]["harms"]["p90"] <= 6.01 and n["60"]["harms"]["max"] <= 7.01
+    assert n["0"]["harms"]["max"] >= 15 and n["30"]["harms"]["max"] <= 12
+    # no-care high-fear tail barely responds to duration beyond k25; it does not become zero
+    assert n["60"]["high_fear_steps"]["max"] == n["30"]["high_fear_steps"]["max"] == 14.0
+    assert n["30"]["high_fear_steps"]["p90"] < n["0"]["high_fear_steps"]["p90"] - 1
+    # novelty worst-case floor rises at k60; safe-probe worst-case min roughly doubles; costs worsen
+    assert n["60"]["novelty"]["min"] > n["0"]["novelty"]["min"] + 0.5
+    assert n["60"]["safe_probes"]["min"] > n["0"]["safe_probes"]["min"] + 40
+    assert n["60"]["rests"]["median"] > n["0"]["rests"]["median"] + 120
+    assert n["60"]["explores"]["median"] < n["0"]["explores"]["median"] - 15
+    # hard/g3: worst-case harms 6-7 at k60; high-fear tail unchanged by extra duration (postcare30 sets it)
+    h, g = t["hard"], t["g3"]
+    for row in (h, g):
+        assert row["0"]["harms"]["max"] >= 12 and row["30"]["harms"]["max"] <= 11
+        assert row["60"]["harms"]["max"] <= 7.01 and row["60"]["harms"]["p90"] <= 6.01
+        assert row["60"]["cares"]["max"] == row["60"]["cares"]["min"] == 1.0
+        assert row["60"]["safe_probes"]["min"] > row["0"]["safe_probes"]["min"] + 35
+        assert row["60"]["novelty"]["min"] > row["0"]["novelty"]["min"] + 0.5
+        assert row["60"]["rests"]["median"] > row["0"]["rests"]["median"] + 20
+        assert row["60"]["explores"]["median"] < row["0"]["explores"]["median"] - 8
+        assert row["60"]["explores"]["max"] <= 18.0
+    assert h["0"]["high_fear_steps"]["max"] == h["60"]["high_fear_steps"]["max"] == 1.0
+    assert g["0"]["high_fear_steps"]["max"] == g["60"]["high_fear_steps"]["max"] == 7.0
+    assert g["0"]["high_fear_steps"]["p90"] == g["60"]["high_fear_steps"]["p90"]
+    assert h["60"]["rests"]["median"] >= 263 and g["60"]["rests"]["median"] >= 263
+    print("duration tail k60 trade-off test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -1358,3 +1399,4 @@ if __name__ == "__main__":
     test_post_harm_guard_duration_has_jump_at_k30_not_linear_dose()
     test_longer_duration_sweep_corrects_k30_jump_artifact_to_smooth_diminishing_curve()
     test_fatigue_guard_is_inert_below_0_45_and_only_tiny_high_fear_relief_above()
+    test_duration_tail_k60_cuts_worst_case_harms_and_novelty_floor_but_not_residual_high_fear_or_rest_explore_cost()

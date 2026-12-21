@@ -758,3 +758,35 @@ def fatigue_guard_sweep(seeds=range(40), guards=(0.0, 0.35, 0.45, 0.55, 0.65, 0.
                for g in guards}
         for name, base in contexts.items()
     }
+
+
+def harm_guard_duration_tail(seeds=range(40), ks=(0, 20, 30, 60)) -> dict:
+    """Per-seed tails for harm-guard duration k under nocare-only, hard+postcare30, g3+postcare30."""
+    metrics = ("harms", "high_fear_steps", "unmet_integral", "novelty", "cares",
+               "safe_probes", "rests", "explores")
+    modes = {
+        "nocare": {},
+        "hard": {"initial_care_available": 0.80, "care_mode": "severe_graded"},
+        "g3": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft", "severe_soft_gain": 3.0},
+    }
+    out = {}
+    for mode, base in modes.items():
+        out[mode] = {}
+        for k in ks:
+            extra = dict(base, post_harm_protect_steps=int(k))
+            if mode != "nocare":
+                extra["post_care_protect_steps"] = 30
+            runs = [simulate_grounded_loop(seed=s, steps=400, initial_fear=0.70, p_harm=0.45, **extra)
+                    for s in seeds]
+            row = {}
+            for key in metrics:
+                vals = [r[key] for r in runs]
+                row[key] = {
+                    "mean": sum(vals) / len(vals),
+                    "median": _quantile_sorted(vals, 0.5),
+                    "p90": _quantile_sorted(vals, 0.9),
+                    "min": min(vals),
+                    "max": max(vals),
+                }
+            out[mode][str(int(k))] = row
+    return out
