@@ -7,7 +7,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.need_priority_research import (  # noqa: E402
-    NeedState, choose_action, simulate_need_priority, summarize_need_runs,
+    NeedState, choose_action, harsh_tension_ablations, simulate_need_priority,
+    summarize_need_runs,
 )
 
 
@@ -166,6 +167,35 @@ def test_tension_rms_third_signal_negative_result_and_cost():
     print("tension-rise third signal negative-result test passed")
 
 
+def test_harsh_tension_ablations_relief_efficiency_beats_more_signals():
+    a = harsh_tension_ablations()
+    u = a["urgency"]
+    # cheaper soothing dramatically cuts low-energy steps without raising
+    # high-tension/unmet need (same number of soothe actions, lower cost)
+    assert a["cheaper_soothe"]["mean_low_energy_steps"] < u["mean_low_energy_steps"] / 2
+    assert a["cheaper_soothe"]["mean_tension"] <= u["mean_tension"] + 0.01
+    assert a["cheaper_soothe"]["mean_unmet_integral"] <= u["mean_unmet_integral"] + 0.01
+    # stronger soothing lowers both tension and low-energy steps
+    assert a["stronger_soothe"]["mean_low_energy_steps"] < u["mean_low_energy_steps"]
+    assert a["stronger_soothe"]["mean_tension"] < u["mean_tension"]
+    assert a["stronger_soothe"]["mean_unmet_integral"] < u["mean_unmet_integral"]
+    # rest that also relents tension increases resting/exploration and lowers
+    # tension vs baseline urgency
+    rr = a["rest_more_relief"]
+    assert rr["mean_rests"] > u["mean_rests"]
+    assert rr["mean_explores"] > u["mean_explores"]
+    assert rr["mean_tension"] < u["mean_tension"]
+    # slower tension drift and cheap+rest combo help; conservative .35 floor
+    # removes low-E but trades off worse unmet need
+    assert a["slower_drift"]["mean_low_energy_steps"] < u["mean_low_energy_steps"]
+    assert a["slower_drift"]["mean_high_tension_steps"] < u["mean_high_tension_steps"]
+    assert a["cheap_plus_rest_relief"]["mean_low_energy_steps"] <= a["cheaper_soothe"]["mean_low_energy_steps"] + 0.01
+    assert a["urgency_override35"]["mean_low_energy_steps"] == 0
+    assert a["urgency_override35"]["mean_unmet_integral"] > u["mean_unmet_integral"]
+    assert all(v["total_crashes"] == 0 for v in a.values())
+    print("harsh tension ablation / relief-efficiency test passed")
+
+
 if __name__ == "__main__":
     test_action_choices_use_numeric_state_only()
     test_urgency_vs_fixed_summary_and_paired_robustness()
@@ -174,3 +204,4 @@ if __name__ == "__main__":
     test_adaptive_override_learns_recovery_and_has_limits()
     test_action_loss_over_recovery_ratio_adaptive_floor()
     test_tension_rms_third_signal_negative_result_and_cost()
+    test_harsh_tension_ablations_relief_efficiency_beats_more_signals()

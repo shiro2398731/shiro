@@ -168,3 +168,22 @@ def summarize_need_runs(policy: str = "urgency", seeds=range(20), **kwargs) -> d
             "mean_rest_gain_ema": statistics.fmean(r.rest_gain_ema for r in runs),
             "mean_action_loss_ema": statistics.fmean(r.action_loss_ema for r in runs),
             "mean_rest_tension_ema": statistics.fmean(r.rest_tension_ema for r in runs)}
+
+
+def harsh_tension_ablations(seeds=range(20)) -> dict:
+    """Compare intervention points in the tension-drift stress toy.
+    Tests whether adapting signals/thresholds helps vs changing relief
+    efficiency / rest relief / upstream tension drift."""
+    base = dict(drift_t=0.05, rest_t=0.01, soothe_t=0.20)
+    scenarios = {
+        "fixed": ("fixed", base),
+        "urgency": ("urgency", base),
+        "urgency_override35": ("urgency", dict(base, safety_override=0.35)),
+        "cheaper_soothe": ("urgency", dict(base, soothe_e=0.02)),
+        "rest_more_relief": ("urgency", dict(base, rest_t=0.06)),
+        "slower_drift": ("urgency", dict(base, drift_t=0.03)),
+        "stronger_soothe": ("urgency", dict(base, soothe_t=0.30)),
+        "cheap_plus_rest_relief": ("urgency", dict(base, soothe_e=0.02, rest_t=0.06)),
+    }
+    return {name: summarize_need_runs(policy, seeds=seeds, **kw)
+            for name, (policy, kw) in scenarios.items()}
