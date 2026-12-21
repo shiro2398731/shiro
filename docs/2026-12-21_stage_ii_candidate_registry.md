@@ -18,13 +18,11 @@
 | dialogue_index_policy_research | II / isolated_toy | test_dialogue_index_policy_research.py | 候选子类未活导入；等价节流/512截断/大archive拒绝重建逻辑手写进活dialogue.py，不等于子类自动接活 |
 | goal_source_policy_research | II / isolated_toy | test_goal_source_policy_research.py | 仅被dry-run工具使用；活体只做了禁用memory-only goal fallback+移除recall起goal，不是接入此策略函数 |
 | instinct_research | II / isolated_toy | test_instinct_research.py | 稳态/依恋/安全/信任/试探核心玩具；非活P2证据 |
-| exploitation_fatigue_research→export | II / isolated_toy | test_exploration_fatigue_research.py | 能量疲劳+好奇饱足双门；多seed/初能量/留出/100seed验证方向复现；不接活 |
+| exploration_fatigue_research | II / isolated_toy | test_exploration_fatigue_research.py | 能量疲劳+好奇饱足双门；多seed/初能量/留出/100seed验证方向复现；不接活 |
 | need_priority_research | II / isolated_toy | test_need_priority_research.py | 能量/张力/好奇紧迫度仲裁、自适应floor、harsh消融；不接活 |
 | relief_efficiency_research | II / isolated_toy | test_relief_efficiency_research.py, test_random_switch_validation.py | 缓解效率学习/窗口/陈旧bonus/反转/随机切换；不接活 |
 | candidate_safe_memory | II / isolated_toy | test_candidate_safe_memory.py | 组合候选子类（节流索引+输出闸）；活DialogueMemory未被替换 |
 | memory_research | I / isolated_toy | test_memory_research.py | 容量/遗忘实验，仅临时副本；不在活src引用 |
-
-（表中`exploitation_fatigue_research→export`为排版笔误，实际模块名为`exploration_fatigue_research`，JSON/代码为准。）
 
 ## 审计/边界
 
