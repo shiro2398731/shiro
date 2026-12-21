@@ -12,7 +12,7 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     grounded_intervention_comparison, grounded_loop_danger_sweep,
     severe_graded_comparison, severe_graded_danger_sweep, severe_threshold_sweep,
     severe_soft_comparison, simulate_grounded_loop, state_to_action,
-    severe_soft_danger_sweep, summarize_grounded_loop, trace_actions,
+    severe_care_energy_sweep, severe_soft_danger_sweep, summarize_grounded_loop, trace_actions,
 )
 
 
@@ -729,6 +729,53 @@ def test_severe_soft_care_boundary_holds_at_low_and_high_danger():
     print("severe soft care danger-boundary test passed")
 
 
+def test_severe_and_soft_care_under_initial_fatigue_do_not_crowd_out_rest_or_crash():
+    sw = severe_care_energy_sweep()
+    for e, group in sw.items():
+        for d in group.values():
+            assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+        n, hard, g1, g3 = (group[k] for k in ("nocare", "hard_severe_08", "soft_gain1", "soft_gain3"))
+        # all soft/hard care variants reduce high-fear steps vs no care even when initially fatigued
+        assert g1["mean_high_fear_steps"] < n["mean_high_fear_steps"]
+        assert g3["mean_high_fear_steps"] < n["mean_high_fear_steps"]
+        assert hard["mean_high_fear_steps"] < n["mean_high_fear_steps"]
+        # soft gain1 is lower cost than hard severe; gain3 costs more than gain1 but still less than hard severe
+        assert g1["mean_harms"] < hard["mean_harms"] and g1["mean_cares"] < hard["mean_cares"]
+        assert g3["mean_harms"] > g1["mean_harms"] and g3["mean_harms"] < hard["mean_harms"]
+        assert g3["mean_high_fear_steps"] < g1["mean_high_fear_steps"]
+        assert g1["mean_safe_probes"] > hard["mean_safe_probes"]
+        if e == "0.15":
+            # deep fatigue: baseline high-fear already lower due to resting; gain1 still partial relief
+            assert n["mean_high_fear_steps"] < 7.0 and g1["mean_high_fear_steps"] < n["mean_high_fear_steps"] * 0.75
+            assert g1["mean_harms"] < n["mean_harms"] + 2.5
+            assert g3["mean_novelty"] > hard["mean_novelty"] and g3["mean_safe_probes"] > hard["mean_safe_probes"]
+            assert g3["mean_cares"] < hard["mean_cares"] and hard["mean_high_fear_steps"] < g3["mean_high_fear_steps"]
+            a = simulate_grounded_loop(seed=0, steps=8, initial_energy=0.15, initial_fear=0.70,
+                                       initial_care_available=0.80, care_mode="severe_graded_soft",
+                                       severe_soft_gain=3.0)
+            assert a["actions"][:2] == ["rest", "rest"], a["actions"]
+            b = simulate_grounded_loop(seed=0, steps=20, initial_energy=0.15, initial_fear=0.70,
+                                       initial_care_available=0.80, care_mode="severe_graded")
+            assert b["actions"][:2] == ["rest", "rest"], b["actions"]
+        if e == "0.30":
+            assert g1["mean_high_fear_steps"] < n["mean_high_fear_steps"] * 0.65
+            assert g1["mean_unmet"] < n["mean_unmet"] * 0.7
+            assert g1["mean_harms"] < n["mean_harms"] + 2.5
+            a = simulate_grounded_loop(seed=0, steps=6, initial_energy=0.30, initial_fear=0.70,
+                                       initial_care_available=0.80, care_mode="severe_graded_soft",
+                                       severe_soft_gain=3.0)
+            assert a["actions"][0] == "rest", a["actions"]
+        if e == "0.50":
+            assert g1["mean_high_fear_steps"] < n["mean_high_fear_steps"] * 0.55
+            assert g1["mean_unmet"] < n["mean_unmet"] * 0.7
+            assert g1["mean_harms"] < n["mean_harms"] + 2.5
+            assert g3["mean_safe_probes"] > hard["mean_safe_probes"]
+        if e == "0.80":
+            assert abs(n["mean_high_fear_steps"] - 10.10) < 0.05 and abs(g3["mean_high_fear_steps"] - 1.62) < 0.05
+            assert hard["mean_high_fear_steps"] < g3["mean_high_fear_steps"] < g3["mean_high_fear_steps"] + 1.0
+    print("severe/soft care fatigue boundary test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -749,3 +796,4 @@ if __name__ == "__main__":
     test_severe_threshold_sweep_sweet_spot_and_relief_breakage()
     test_severe_soft_gain_tradeoff_reduces_default_premium_and_spans_relief_levels()
     test_severe_soft_care_boundary_holds_at_low_and_high_danger()
+    test_severe_and_soft_care_under_initial_fatigue_do_not_crowd_out_rest_or_crash()

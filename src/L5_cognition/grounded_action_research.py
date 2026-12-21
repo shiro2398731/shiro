@@ -396,3 +396,18 @@ def severe_soft_danger_sweep(seeds=range(40), p_harms=(0.20, 0.70)) -> dict:
         }
         for ph in p_harms
     }
+
+
+def severe_care_energy_sweep(seeds=range(40), energies=(0.15, 0.30, 0.50, 0.80)) -> dict:
+    """Initial energy/fatigue boundary with F=.70: no-care vs hard severe .8 vs soft gain1/gain3."""
+    configs = {
+        "nocare": {},
+        "hard_severe_08": {"initial_care_available": 0.80, "care_mode": "severe_graded"},
+        "soft_gain1": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft", "severe_soft_gain": 1.0},
+        "soft_gain3": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft", "severe_soft_gain": 3.0},
+    }
+    return {
+        str(float(e)): {name: summarize_grounded_loop(seeds=seeds, initial_energy=float(e), initial_fear=0.70, **kw)
+                        for name, kw in configs.items()}
+        for e in energies
+    }
