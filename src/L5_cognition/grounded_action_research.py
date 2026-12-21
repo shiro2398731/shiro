@@ -84,7 +84,8 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
                            initial_energy: float = 0.80, initial_fear: float = 0.10,
                            initial_curiosity: float = 0.60, initial_caution: float = 0.0,
                            initial_tension: float = 0.0, initial_care_available: float = 0.0,
-                           care_mode: str = "distress_first") -> dict:
+                           care_mode: str = "distress_first", severe_fc_threshold: float = 0.60,
+                           severe_tension_threshold: float = 0.85) -> dict:
     """Closed-loop toy: body scalars -> state_to_action -> body updates (utterance ignored).
 
     Constructed sandbox only: no live P2, no learning, no LLM. The return includes the
@@ -114,7 +115,7 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
             else:
                 action = state_to_action(BodyState(e, f, c, caution, tension, 0.0), utterance, "distress_first")
         elif care_mode == "severe_graded":
-            severe = (f + caution >= 0.60) or (tension >= 0.85)
+            severe = (f + caution >= severe_fc_threshold) or (tension >= severe_tension_threshold)
             if e > 0.35 and severe and care > 0.0 and care_rng.random() < care:
                 action = "seek_care"
             else:
@@ -332,4 +333,19 @@ def severe_graded_danger_sweep(seeds=range(40), p_harms=(0.20, 0.45, 0.70)) -> d
             },
         }
         for ph in p_harms
+    }
+
+
+def severe_threshold_sweep(seeds=range(40), thresholds=(0.60, 0.65, 0.70, 0.75),
+                           tension_threshold: float = 0.85) -> dict:
+    """Raising the severe fear+caution gate: less default premium, but relief starts to break near the gate."""
+    return {
+        float(th): {
+            label: summarize_grounded_loop(seeds=seeds, initial_care_available=0.80,
+                                            care_mode="severe_graded", severe_fc_threshold=float(th),
+                                            severe_tension_threshold=float(tension_threshold), **base)
+            for label, base in (("default", {}), ("initial_fear_070", {"initial_fear": 0.70}),
+                                ("initial_fear_090", {"initial_fear": 0.90}))
+        }
+        for th in thresholds
     }

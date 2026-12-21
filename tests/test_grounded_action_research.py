@@ -10,7 +10,8 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     BodyState, care_availability_cliff_comparison, drive_profile,
     graded_care_comparison, graded_care_danger_sweep, graded_care_fear_sweep,
     grounded_intervention_comparison, grounded_loop_danger_sweep,
-    severe_graded_comparison, severe_graded_danger_sweep, simulate_grounded_loop, state_to_action,
+    severe_graded_comparison, severe_graded_danger_sweep, severe_threshold_sweep,
+    simulate_grounded_loop, state_to_action,
     summarize_grounded_loop, trace_actions,
 )
 
@@ -582,6 +583,54 @@ def test_severe_graded_care_compromise_holds_across_low_mid_high_danger():
     print("severe graded care danger sweep test passed")
 
 
+def test_severe_threshold_sweep_sweet_spot_and_relief_breakage():
+    sw = severe_threshold_sweep()
+    ths = (0.60, 0.65, 0.70, 0.75)
+    for th, group in sw.items():
+        for d in group.values():
+            assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+    # default start: higher threshold monotonically shrinks the no-relief premium
+    dflt = {th: sw[th]["default"] for th in ths}
+    harms = [dflt[t]["mean_harms"] for t in ths]
+    nov = [dflt[t]["mean_novelty"] for t in ths]
+    cares = [dflt[t]["mean_cares"] for t in ths]
+    rests = [dflt[t]["mean_rests"] for t in ths]
+    safe = [dflt[t]["mean_safe_probes"] for t in ths]
+    for vals in (harms, cares, rests):
+        assert all(b < a for a, b in zip(vals, vals[1:])), vals
+    for vals in (nov, safe):
+        assert all(b > a for a, b in zip(vals, vals[1:])), vals
+    for t in ths:
+        assert abs(dflt[t]["mean_high_fear_steps"] - 0.15) < 0.02 and abs(dflt[t]["mean_unmet"]) < 0.005
+    # F.70: .65 weakly dominates .60 (same relief, lower cost), then .70/.75 start losing relief
+    a, b = sw[0.60]["initial_fear_070"], sw[0.65]["initial_fear_070"]
+    assert abs(a["mean_high_fear_steps"] - b["mean_high_fear_steps"]) < 0.02
+    assert a["mean_unmet"] < b["mean_unmet"] + 0.011
+    assert b["mean_harms"] < a["mean_harms"] and b["mean_safe_probes"] > a["mean_safe_probes"]
+    assert b["mean_rests"] < a["mean_rests"] and b["mean_cares"] < a["mean_cares"]
+    assert b["mean_high_fear_steps"] < 1.2 and sw[0.70]["initial_fear_070"]["mean_high_fear_steps"] > 1.5
+    assert sw[0.75]["initial_fear_070"]["mean_high_fear_steps"] > sw[0.70]["initial_fear_070"]["mean_high_fear_steps"]
+    # F.90: .60/.65 keep strong relief; .70/.75 save premium but lose most high-fear reduction
+    c = sw[0.60]["initial_fear_090"]
+    d = sw[0.65]["initial_fear_090"]
+    assert abs(c["mean_high_fear_steps"] - d["mean_high_fear_steps"]) < 0.15
+    assert abs(c["mean_unmet"] - d["mean_unmet"]) < 0.02
+    assert d["mean_harms"] < c["mean_harms"] and d["mean_safe_probes"] > c["mean_safe_probes"]
+    assert d["mean_rests"] < c["mean_rests"] and d["mean_cares"] < c["mean_cares"]
+    assert sw[0.70]["initial_fear_090"]["mean_high_fear_steps"] > 8.0
+    assert sw[0.75]["initial_fear_090"]["mean_high_fear_steps"] > 8.0
+    assert sw[0.75]["initial_fear_090"]["mean_harms"] < sw[0.70]["initial_fear_090"]["mean_harms"]
+    # reproducible
+    a = simulate_grounded_loop(seed=7, steps=150, initial_care_available=0.80,
+                               care_mode="severe_graded", severe_fc_threshold=0.65,
+                               severe_tension_threshold=0.85)
+    b = simulate_grounded_loop(seed=7, steps=150, initial_care_available=0.80,
+                               care_mode="severe_graded", severe_fc_threshold=0.65,
+                               severe_tension_threshold=0.85)
+    assert a == b
+    print("severe threshold sweep test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -599,3 +648,4 @@ if __name__ == "__main__":
     test_graded_care_relief_grows_with_initial_fear_while_cost_is_roughly_flat()
     test_severe_graded_care_keeps_most_relief_at_much_lower_cost_but_default_pays_for_nothing()
     test_severe_graded_care_compromise_holds_across_low_mid_high_danger()
+    test_severe_threshold_sweep_sweet_spot_and_relief_breakage()
