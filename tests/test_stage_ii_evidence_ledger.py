@@ -14,9 +14,9 @@ def test_ledger_entries_paths_statuses_and_live_scope_consistent():
     ledger = json.loads((ROOT / "docs/stage_ii_evidence_ledger.json").read_text(encoding="utf-8"))
     out = check_ledger(ledger)
     assert out["ok"] is True, out["errors"]
-    assert out["entries"] >= 10
+    assert out["entries"] >= 11
     assert out["status_counts"]["fresh100_replicated"] >= 3
-    assert out["status_counts"]["mixed_or_limited"] >= 3
+    assert out["status_counts"]["mixed_or_limited"] >= 4
     assert out["status_counts"]["engineering_verified"] == 2
     assert out["live_integrated_modules"] == ["goal_guard_research", "short_loop_research"]
     integrated = next(e for e in ledger["entries"] if e["id"] == "integrated_adaptive_caution")
@@ -27,6 +27,11 @@ def test_ledger_entries_paths_statuses_and_live_scope_consistent():
     mixed = next(e for e in ledger["entries"] if e["id"] == "safe_value_aware_caution_fallback")
     assert "docs/2026-12-21_need_probe_100seed_validation.md" in mixed["docs"]
     assert "tests/test_need_probe_validation.py" in mixed["tests"]
+    pure = next(e for e in ledger["entries"] if e["id"] == "pure_curiosity_triggered_probe")
+    assert pure["scope"] == "isolated_toy" and pure["status"] == "mixed_or_limited"
+    assert len(pure["docs"]) == 4 and len(pure["tests"]) == 3
+    assert "docs/2026-12-21_pure_curiosity_boundaries_100seed_validation.md" in pure["docs"]
+    assert "tests/test_curiosity_boundary_validation.py" in pure["tests"]
     print("evidence ledger consistency test passed")
 
 
