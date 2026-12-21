@@ -696,3 +696,24 @@ def harm_guard_comparison(seeds=range(40), initial_fears=(0.10, 0.70)) -> dict:
             for m, mk in modes.items()
         }
     return out
+
+
+def harm_guard_boundary(seeds=range(40)) -> dict:
+    """Post-harm brake / both guards across danger, initial fear, initial energy (40-seed grid)."""
+    def cell(**base):
+        cfgs = {
+            "nocare_none": {},
+            "nocare_harm30": {"post_harm_protect_steps": 30},
+            "hard_none": {"initial_care_available": 0.80, "care_mode": "severe_graded"},
+            "hard_both30": {"initial_care_available": 0.80, "care_mode": "severe_graded",
+                            "post_care_protect_steps": 30, "post_harm_protect_steps": 30},
+            "g3_none": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft", "severe_soft_gain": 3.0},
+            "g3_both30": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft", "severe_soft_gain": 3.0,
+                          "post_care_protect_steps": 30, "post_harm_protect_steps": 30},
+        }
+        return {name: summarize_grounded_loop(seeds=seeds, **base, **kw) for name, kw in cfgs.items()}
+    return {
+        "danger": {str(float(ph)): cell(p_harm=float(ph), initial_fear=0.70) for ph in (0.20, 0.45, 0.70)},
+        "initial_fear": {str(float(f)): cell(p_harm=0.45, initial_fear=float(f)) for f in (0.10, 0.50, 0.90)},
+        "energy": {str(float(e)): cell(p_harm=0.45, initial_fear=0.70, initial_energy=float(e)) for e in (0.15, 0.50, 0.80)},
+    }

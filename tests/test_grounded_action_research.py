@@ -17,6 +17,7 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     post_care_protection_boundary, post_care_protection_comparison, post_harm_recovery_stats,
     protection_window_tail_risk,
     harm_guard_comparison,
+    harm_guard_boundary,
     severe_min_energy_comparison, severe_slow_recovery_comparison,
     severe_soft_tail_risk, summarize_grounded_loop, trace_actions,
 )
@@ -1162,6 +1163,54 @@ def test_post_harm_guard_reduces_injury_even_without_care_and_combines_with_post
     print("post-harm guard combination test passed")
 
 
+def test_harm_guard_and_both30_hold_across_grid_with_low_danger_novelty_cost():
+    b = harm_guard_boundary()
+    for section, cells in b.items():
+        for key, g in cells.items():
+            for d in g.values():
+                assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+            n = g["nocare_none"]
+            nh = g["nocare_harm30"]
+            h0, hb = g["hard_none"], g["hard_both30"]
+            g0, gb = g["g3_none"], g["g3_both30"]
+            low_danger = section == "danger" and key == "0.2"
+            # post-harm brake alone: harms down vs no-care, high-fear not increased, more rests/fewer explores/more safe
+            assert nh["mean_harms"] < n["mean_harms"] - 2
+            assert nh["mean_high_fear_steps"] <= n["mean_high_fear_steps"] + 0.1
+            assert nh["mean_rests"] > n["mean_rests"] + 20 and nh["mean_explores"] < n["mean_explores"] - 5
+            assert nh["mean_safe_probes"] > n["mean_safe_probes"] + 10
+            # both30: harms below base and below no-care; high-fear below base; more rests/fewer explores/cares/safe up
+            for x0, xb in ((h0, hb), (g0, gb)):
+                assert xb["mean_harms"] < x0["mean_harms"] - 2 and xb["mean_harms"] < n["mean_harms"]
+                assert xb["mean_high_fear_steps"] <= x0["mean_high_fear_steps"] + 0.02
+                assert xb["mean_rests"] > x0["mean_rests"] and xb["mean_explores"] < x0["mean_explores"]
+                assert xb["mean_explores"] < n["mean_explores"]
+                assert xb["mean_safe_probes"] > x0["mean_safe_probes"] and xb["mean_cares"] < x0["mean_cares"]
+                if low_danger:
+                    # only exception: low danger .2 loses novelty (explore replaced by safer probes)
+                    assert xb["mean_novelty"] < x0["mean_novelty"] - 0.3
+                    assert xb["mean_novelty"] > x0["mean_novelty"] - 0.8
+                else:
+                    assert xb["mean_novelty"] > x0["mean_novelty"]
+            if low_danger:
+                assert nh["mean_novelty"] < n["mean_novelty"] - 0.3
+            else:
+                assert nh["mean_novelty"] > n["mean_novelty"] - 0.05
+    d = b["danger"]["0.2"]
+    assert d["nocare_harm30"]["mean_harms"] < 7.0 and d["hard_both30"]["mean_harms"] < 6.6
+    assert d["hard_both30"]["mean_novelty"] < d["hard_none"]["mean_novelty"] - 0.4
+    hi = b["danger"]["0.7"]
+    assert hi["hard_both30"]["mean_harms"] < 11 and hi["g3_both30"]["mean_harms"] < 11
+    assert hi["hard_both30"]["mean_novelty"] > hi["hard_none"]["mean_novelty"] + 1.0
+    f9 = b["initial_fear"]["0.9"]
+    assert f9["hard_both30"]["mean_high_fear_steps"] < f9["hard_none"]["mean_high_fear_steps"] - 0.5
+    assert f9["hard_both30"]["mean_high_fear_steps"] > 1.0  # residual high-fear not cleared
+    e15 = b["energy"]["0.15"]
+    assert e15["hard_both30"]["mean_high_fear_steps"] < e15["hard_none"]["mean_high_fear_steps"] - 0.5
+    assert e15["hard_both30"]["mean_high_fear_steps"] > 1.0  # residual under deep fatigue
+    print("harm guard boundary grid test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -1193,3 +1242,4 @@ if __name__ == "__main__":
     test_post_care_protection_k30_holds_across_danger_fear_and_energy_but_always_costs_rest_explore()
     test_protection_window_k30_cuts_worst_case_harms_and_high_fear_tails()
     test_post_harm_guard_reduces_injury_even_without_care_and_combines_with_post_care_guard()
+    test_harm_guard_and_both30_hold_across_grid_with_low_danger_novelty_cost()
