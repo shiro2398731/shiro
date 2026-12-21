@@ -63,14 +63,19 @@ def trace_actions(states, utterance: str | None = None) -> list[str]:
 
 
 def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45,
-                           safe_novelty: float = 0.12, utterance: str | None = None) -> dict:
+                           safe_novelty: float = 0.12, utterance: str | None = None,
+                           initial_energy: float = 0.80, initial_fear: float = 0.10,
+                           initial_curiosity: float = 0.60, initial_caution: float = 0.0) -> dict:
     """Closed-loop toy: body scalars -> state_to_action -> body updates (utterance ignored).
 
     Constructed sandbox only: no live P2, no learning, no LLM. The return includes the
     action trace and harm-step indices so tests can inspect post-harm action shifts.
     """
     rng = random.Random(seed)
-    e, f, c, caution = 0.80, 0.10, 0.60, 0.0
+    e = _clamp01(initial_energy)
+    f = _clamp01(initial_fear)
+    c = _clamp01(initial_curiosity)
+    caution = _clamp01(initial_caution)
     actions: list[str] = []
     harm_steps: list[int] = []
     novelty = harms = rests = collapsed = avoids = explores = safe_probes = 0
@@ -143,3 +148,21 @@ def summarize_grounded_loop(seeds=range(40), **kwargs) -> dict:
 def grounded_loop_danger_sweep(seeds=range(1000, 1100), p_harms=(0.20, 0.45, 0.70)) -> dict:
     """Danger-level sweep for the constructed closed-loop proxy (100 fresh seeds optional)."""
     return {str(float(ph)): summarize_grounded_loop(seeds=seeds, p_harm=float(ph)) for ph in p_harms}
+
+
+def grounded_intervention_comparison(seeds=range(40)) -> dict:
+    """Initial body-state interventions (no words) and seed-0 short action traces."""
+    cases = {
+        "default": {},
+        "low_energy_020": {"initial_energy": 0.20},
+        "very_low_energy_008": {"initial_energy": 0.08},
+        "high_fear_070": {"initial_fear": 0.70},
+        "high_caution_050": {"initial_caution": 0.50},
+        "low_curiosity_010": {"initial_curiosity": 0.10},
+    }
+    out = {}
+    for name, kw in cases.items():
+        summary = summarize_grounded_loop(seeds=seeds, **kw)
+        summary["seed0_first10"] = simulate_grounded_loop(seed=0, steps=10, **kw)["actions"]
+        out[name] = summary
+    return out

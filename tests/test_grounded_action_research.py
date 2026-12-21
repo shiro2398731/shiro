@@ -7,8 +7,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.grounded_action_research import (  # noqa: E402
-    BodyState, drive_profile, grounded_loop_danger_sweep, simulate_grounded_loop,
-    state_to_action, summarize_grounded_loop, trace_actions,
+    BodyState, drive_profile, grounded_intervention_comparison, grounded_loop_danger_sweep,
+    simulate_grounded_loop, state_to_action, summarize_grounded_loop, trace_actions,
 )
 
 
@@ -119,9 +119,45 @@ def test_grounded_closed_loop_danger_sweep_100_fresh_seeds_shifts_toward_safety(
     print("grounded closed-loop danger-sweep test passed")
 
 
+def test_grounded_initial_state_interventions_shift_actions_without_words():
+    # utterance still ignored even when body starts in a high-fear state
+    a = simulate_grounded_loop(seed=5, steps=80, initial_fear=0.70, utterance="好害怕")
+    b = simulate_grounded_loop(seed=5, steps=80, initial_fear=0.70, utterance="出去玩吧")
+    assert a == b
+    c = grounded_intervention_comparison()
+    for d in c.values():
+        assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+    default, low, verylow = c["default"], c["low_energy_020"], c["very_low_energy_008"]
+    assert default["seed0_first10"][0] == "explore"
+    assert low["seed0_first10"][:2] == ["rest", "rest"]
+    assert "explore" in low["seed0_first10"][:5]
+    assert verylow["seed0_first10"][0] == "rest_collapsed"
+    assert verylow["seed0_first10"][1:3] == ["rest", "rest"]
+    assert "explore" in verylow["seed0_first10"][:5]
+    assert verylow["mean_collapsed"] > default["mean_collapsed"] and verylow["mean_collapsed"] >= 0.9
+    fear, caution, bored = c["high_fear_070"], c["high_caution_050"], c["low_curiosity_010"]
+    assert fear["seed0_first10"][:5] == ["safe_probe"] * 5
+    assert "explore" not in fear["seed0_first10"]
+    assert caution["seed0_first10"][:5] == ["safe_probe"] * 5
+    assert "explore" not in caution["seed0_first10"]
+    assert bored["seed0_first10"][:7] == ["rest"] * 7
+    # 40-seed aggregate directions: elevated fear/caution shifts away from risky exploration
+    for row in (fear, caution):
+        assert row["mean_explores"] < default["mean_explores"]
+        assert row["mean_safe_probes"] > default["mean_safe_probes"]
+        assert row["mean_harms"] < default["mean_harms"]
+    assert fear["mean_high_fear_steps"] > 5 and fear["mean_unmet"] > 0.3
+    assert caution["mean_high_fear_steps"] == 0
+    assert bored["mean_rests"] > default["mean_rests"]
+    assert bored["mean_novelty"] < default["mean_novelty"]
+    assert bored["mean_safe_probes"] < default["mean_safe_probes"]
+    print("grounded initial-state intervention test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
     test_drive_profile_continuous_directions_and_bounds()
     test_grounded_closed_loop_regulation_word_invariance_and_post_harm_shift()
     test_grounded_closed_loop_danger_sweep_100_fresh_seeds_shifts_toward_safety()
+    test_grounded_initial_state_interventions_shift_actions_without_words()
