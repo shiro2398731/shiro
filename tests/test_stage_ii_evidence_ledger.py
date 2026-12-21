@@ -14,9 +14,9 @@ def test_ledger_entries_paths_statuses_and_live_scope_consistent():
     ledger = json.loads((ROOT / "docs/stage_ii_evidence_ledger.json").read_text(encoding="utf-8"))
     out = check_ledger(ledger)
     assert out["ok"] is True, out["errors"]
-    assert out["entries"] >= 9
+    assert out["entries"] >= 10
     assert out["status_counts"]["fresh100_replicated"] >= 3
-    assert out["status_counts"]["mixed_or_limited"] >= 1
+    assert out["status_counts"]["mixed_or_limited"] >= 3
     assert out["status_counts"]["engineering_verified"] == 2
     assert out["live_integrated_modules"] == ["goal_guard_research", "short_loop_research"]
     print("evidence ledger consistency test passed")

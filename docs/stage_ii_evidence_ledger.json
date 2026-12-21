@@ -41,8 +41,8 @@
       "module": "src/L5_cognition/integrated_safety_exploration_research.py",
       "scope": "isolated_toy",
       "status": "fresh100_replicated",
-      "tests": ["tests/test_integrated_safety_exploration.py", "tests/test_integrated_validation.py", "tests/test_caution_validation.py", "tests/test_caution_recovery_validation.py", "tests/test_growing_validation.py"],
-      "docs": ["docs/2026-12-21_adaptive_caution_gate.md", "docs/2026-12-21_adaptive_caution_100seed_validation.md", "docs/2026-12-21_caution_decay_sweep.md", "docs/2026-12-21_caution_recovery_100seed_validation.md", "docs/2026-12-21_growing_caution_100seed_validation.md"],
+      "tests": ["tests/test_integrated_safety_exploration.py", "tests/test_integrated_validation.py", "tests/test_caution_validation.py", "tests/test_caution_recovery_validation.py", "tests/test_growing_validation.py", "tests/test_safe_value_validation.py", "tests/test_mix_validation.py", "tests/test_safe_switch_validation.py", "tests/test_danger_robustness_validation.py"],
+      "docs": ["docs/2026-12-21_adaptive_caution_gate.md", "docs/2026-12-21_adaptive_caution_100seed_validation.md", "docs/2026-12-21_caution_decay_sweep.md", "docs/2026-12-21_caution_recovery_100seed_validation.md", "docs/2026-12-21_growing_caution_100seed_validation.md", "docs/2026-12-21_safe_alternative_value_boundary.md", "docs/2026-12-21_safe_value_100seed_validation.md", "docs/2026-12-21_value_aware_safe_fallback.md", "docs/2026-12-21_value_aware_mix_fallback.md", "docs/2026-12-21_value_aware_mix_100seed_validation.md", "docs/2026-12-21_value_aware_mix_safe_value_switch.md", "docs/2026-12-21_safe_value_switch_100seed_validation.md", "docs/2026-12-21_value_aware_mix_danger_robustness.md", "docs/2026-12-21_danger_robustness_100seed_validation.md"],
       "summary": "Harm-driven adaptive caution after harm strongly reduces high-fear/harm/unmet across low/mid/high danger at small low-danger novelty cost; fresh100 replicated. Caution is sticky under danger drop; safe-period decay recovers openness but decay rate trades protection vs recovery (.01 cliff); growing decay is a protective-leaning compromise, not dominant; toy only."
     },
     {
@@ -89,6 +89,15 @@
       "tests": ["tests/test_goal_guard_research.py", "tests/test_p2_live_maintenance_guards.py"],
       "docs": ["docs/2026-12-21_stage_ii_candidate_registry.md", "docs/2026-12-21_postrepair_invariants.md"],
       "summary": "Live goal_text_reasons archive filters and autonomous_output_allowed gate (4-char/4-distinct/non-degenerate/no-digit); memory-only goal fallback disabled & recall goal start removed. Verified by tests/audit; not evidence of intrinsic drives; real-user input window still untested."
+    },
+    {
+      "id": "safe_value_aware_caution_fallback",
+      "module": "src/L5_cognition/integrated_safety_exploration_research.py",
+      "scope": "isolated_toy",
+      "status": "mixed_or_limited",
+      "tests": ["tests/test_safe_value_validation.py", "tests/test_mix_validation.py", "tests/test_safe_switch_validation.py", "tests/test_danger_robustness_validation.py", "tests/test_integrated_safety_exploration.py"],
+      "docs": ["docs/2026-12-21_safe_alternative_value_boundary.md", "docs/2026-12-21_safe_value_100seed_validation.md", "docs/2026-12-21_value_aware_safe_fallback.md", "docs/2026-12-21_value_aware_mix_fallback.md", "docs/2026-12-21_value_aware_mix_100seed_validation.md", "docs/2026-12-21_value_aware_mix_safe_value_switch.md", "docs/2026-12-21_safe_value_switch_100seed_validation.md", "docs/2026-12-21_value_aware_mix_danger_robustness.md", "docs/2026-12-21_danger_robustness_100seed_validation.md"],
+      "summary": "Safe-alternative value matters: adaptive caution's safety gains are invariant but net novelty ranges from loss at low safe value to gain at high value (fresh100). Full-rest valueaware locks out permanently after low safe-value phase and fails badly at low/high danger. Periodic/high-curiosity mix re-probe relearns after low->high safe-value shift with modest novelty gain and small harm cost; high->low and low/high danger are roughly like recover with small trade-offs, not a clear win. Toy only."
     }
   ]
 }
