@@ -317,6 +317,41 @@ def test_safe_exploration_value_boundary_caution_novelty_depends_on_alternatives
     print("safe-alternative value boundary test passed")
 
 
+def test_value_aware_low_safe_fallback_restores_novelty_but_costs_curiosity_unmet_protection():
+    c = safe_value_comparison()
+    low = c[0.02]
+    f, r, va = low["integrated"], low["adaptive_recover"], low["adaptive_value_aware"]
+    for name, d in low.items():
+        assert d["total_crashes"] == 0, name
+    # novelty nearly recovered to fixed level, and low-energy a bit lower
+    assert va["mean_novelty_total"] > r["mean_novelty_total"] + 0.5
+    assert va["mean_novelty_total"] >= f["mean_novelty_total"] - 0.1
+    assert va["mean_low_energy_steps"] < r["mean_low_energy_steps"]
+    # but chronic curiosity frustration/unmet explodes and protection largely lost vs recover
+    assert va["mean_unmet_integral"] > 5 * r["mean_unmet_integral"]
+    assert va["mean_unmet_integral"] > 2 * f["mean_unmet_integral"]
+    assert va["mean_harms"] > r["mean_harms"] and va["mean_harms"] > f["mean_harms"]
+    assert va["mean_risky_explores"] > r["mean_risky_explores"]
+    assert va["mean_safe_explores"] < r["mean_safe_explores"] / 5
+    assert va["mean_low_energy_steps"] == 0.55 or va["mean_low_energy_steps"] < r["mean_low_energy_steps"]
+    # at/above threshold (safe novelty .06/.12/.30) behavior equals recover policy
+    for sn in (0.06, 0.12, 0.30):
+        row = c[sn]
+        rec, v = row["adaptive_recover"], row["adaptive_value_aware"]
+        assert v["total_crashes"] == 0
+        for metric in ("mean_novelty_total", "mean_high_fear_steps", "mean_harms",
+                       "mean_unmet_integral", "mean_risky_explores", "mean_safe_explores",
+                       "mean_caution"):
+            assert abs(v[metric] - rec[metric]) < 1e-9, (sn, metric)
+    # reproducibility
+    a = simulate_safety_exploration("adaptive_gate_value_aware", seed=7, steps=150, p_harm=0.45,
+                                    safe_novelty=0.02, caution_safe_decay=0.003, safe_value_threshold=0.06)
+    b = simulate_safety_exploration("adaptive_gate_value_aware", seed=7, steps=150, p_harm=0.45,
+                                    safe_novelty=0.02, caution_safe_decay=0.003, safe_value_threshold=0.06)
+    assert a == b
+    print("value-aware safe fallback tradeoff test passed")
+
+
 if __name__ == "__main__":
     test_moderate_danger_integrated_triple_gate_dominates_single_gates()
     test_dangerous_and_safe_regimes_tradeoffs_hold()
@@ -327,3 +362,4 @@ if __name__ == "__main__":
     test_caution_decay_sweep_smooth_tradeoff_and_cliff_no_unique_optimum()
     test_growing_decay_approaches_fixed_low_danger_and_respects_protection_tradeoffs()
     test_safe_exploration_value_boundary_caution_novelty_depends_on_alternatives()
+    test_value_aware_low_safe_fallback_restores_novelty_but_costs_curiosity_unmet_protection()

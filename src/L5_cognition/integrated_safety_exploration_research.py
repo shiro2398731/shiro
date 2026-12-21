@@ -50,12 +50,14 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
                                 caution_decay_base: float = 0.001,
                                 caution_decay_growth: float = 0.00004,
                                 caution_decay_max: float = 0.006,
-                                safe_novelty: float = 0.12) -> SafetyExplState:
+                                safe_novelty: float = 0.12,
+                                safe_value_threshold: float = 0.06) -> SafetyExplState:
     rng = random.Random(int(seed))
     s = SafetyExplState(energy=rng.uniform(0.35, 0.85), curiosity=rng.uniform(0.4, 0.95),
                         fear=rng.uniform(0.05, 0.4))
     caution = 0.0
     since_harm = 0
+    safe_value_ema = 0.12
     for step in range(int(steps)):
         cur_p_harm = (p_harm if p_harm_after is None or step < switch_step else p_harm_after)
         nov_before = s.novelty_total
@@ -78,6 +80,13 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
         elif policy in ("adaptive_gate", "adaptive_gate_recover", "adaptive_gate_recover_growing"):
             action = ("risky" if (s.energy > energy_thr and s.fear + caution < fear_thr and s.curiosity > cur_thr)
                       else ("safe" if s.energy > 0.22 and s.curiosity > cur_thr else "rest"))
+        elif policy == "adaptive_gate_value_aware":
+            if s.energy > energy_thr and s.fear + caution < fear_thr and s.curiosity > cur_thr:
+                action = "risky"
+            elif s.energy > 0.22 and s.curiosity > cur_thr and safe_value_ema >= safe_value_threshold:
+                action = "safe"
+            else:
+                action = "rest"
         else:
             raise ValueError(f"unknown policy: {policy}")
         if action == "rest":
@@ -85,7 +94,7 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
             s.fear = max(0.0, s.fear - rest_f)
             s.curiosity = min(1.0, s.curiosity + 0.01)
             s.rests += 1
-            if policy == "adaptive_gate_recover":
+            if policy in ("adaptive_gate_recover", "adaptive_gate_value_aware"):
                 caution = max(0.0, caution - caution_safe_decay)
             elif policy == "adaptive_gate_recover_growing":
                 eff = min(caution_decay_max, caution_decay_base + caution_decay_growth * since_harm)
@@ -97,12 +106,14 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
             s.fear = max(0.0, s.fear - 0.01)
             s.safe_explores += 1
             s.novelty_total += safe_novelty
-            if policy == "adaptive_gate_recover":
+            if policy in ("adaptive_gate_recover", "adaptive_gate_value_aware"):
                 caution = max(0.0, caution - caution_safe_decay)
             elif policy == "adaptive_gate_recover_growing":
                 eff = min(caution_decay_max, caution_decay_base + caution_decay_growth * since_harm)
                 caution = max(0.0, caution - eff)
                 since_harm += 1
+            if policy == "adaptive_gate_value_aware":
+                safe_value_ema = 0.8 * safe_value_ema + 0.2 * safe_novelty
         else:
             s.energy = max(0.0, s.energy - risky_e)
             s.curiosity = max(0.0, s.curiosity - 0.22)
@@ -114,13 +125,13 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
                 s.fear = min(1.0, s.fear + 0.32)
                 s.harms += 1
                 s.novelty_total += 0.15
-                if policy in ("adaptive_gate", "adaptive_gate_recover", "adaptive_gate_recover_growing"):
+                if policy in ("adaptive_gate", "adaptive_gate_recover", "adaptive_gate_recover_growing", "adaptive_gate_value_aware"):
                     caution = min(0.5, caution + 0.15)
                     if policy == "adaptive_gate_recover_growing":
                         since_harm = 0
             else:
                 s.novelty_total += 0.35
-                if policy in ("adaptive_gate", "adaptive_gate_recover", "adaptive_gate_recover_growing"):
+                if policy in ("adaptive_gate", "adaptive_gate_recover", "adaptive_gate_recover_growing", "adaptive_gate_value_aware"):
                     caution = max(0.0, caution - 0.02)
                     if policy == "adaptive_gate_recover_growing":
                         since_harm += 1
@@ -266,7 +277,7 @@ def growing_caution_comparison(seeds=range(40)) -> dict:
     return out
 
 
-def safe_value_comparison(seeds=range(40), safe_novelties=(0.02, 0.12, 0.30)) -> dict:
+def safe_value_comparison(seeds=range(40), safe_novelties=(0.02, 0.06, 0.12, 0.30)) -> dict:
     """Value of safe exploration boundary at p_harm=.45 for fixed/adaptive/recover policies."""
     out = {}
     for sn in safe_novelties:
@@ -278,5 +289,8 @@ def safe_value_comparison(seeds=range(40), safe_novelties=(0.02, 0.12, 0.30)) ->
             "adaptive_recover": summarize_safety_exploration(
                 "adaptive_gate_recover", seeds=seeds, p_harm=0.45, safe_novelty=float(sn),
                 caution_safe_decay=0.003),
+            "adaptive_value_aware": summarize_safety_exploration(
+                "adaptive_gate_value_aware", seeds=seeds, p_harm=0.45, safe_novelty=float(sn),
+                caution_safe_decay=0.003, safe_value_threshold=0.06),
         }
     return out
