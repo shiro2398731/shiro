@@ -790,3 +790,46 @@ def harm_guard_duration_tail(seeds=range(40), ks=(0, 20, 30, 60)) -> dict:
                 }
             out[mode][str(int(k))] = row
     return out
+
+
+def soft_gain_escalation(seeds=range(40)) -> dict:
+    """Soft-gain 3/5/8 vs hard under postcare30+harm guard, across fear/energy and k30/60."""
+    contexts = {
+        "f0.1_k30": dict(initial_fear=0.10, p_harm=0.45, post_harm_protect_steps=30),
+        "f0.5_k30": dict(initial_fear=0.50, p_harm=0.45, post_harm_protect_steps=30),
+        "f0.7_k30": dict(initial_fear=0.70, p_harm=0.45, post_harm_protect_steps=30),
+        "f0.9_k30": dict(initial_fear=0.90, p_harm=0.45, post_harm_protect_steps=30),
+        "e0.15_f0.7_k30": dict(initial_fear=0.70, initial_energy=0.15, p_harm=0.45, post_harm_protect_steps=30),
+        "f0.5_k60": dict(initial_fear=0.50, p_harm=0.45, post_harm_protect_steps=60),
+        "f0.7_k60": dict(initial_fear=0.70, p_harm=0.45, post_harm_protect_steps=60),
+        "f0.9_k60": dict(initial_fear=0.90, p_harm=0.45, post_harm_protect_steps=60),
+    }
+    modes = {
+        "hard": dict(initial_care_available=0.80, care_mode="severe_graded"),
+        "soft_gain3": dict(initial_care_available=0.80, care_mode="severe_graded_soft", severe_soft_gain=3.0),
+        "soft_gain5": dict(initial_care_available=0.80, care_mode="severe_graded_soft", severe_soft_gain=5.0),
+        "soft_gain8": dict(initial_care_available=0.80, care_mode="severe_graded_soft", severe_soft_gain=8.0),
+    }
+    out = {}
+    for ctx, base in contexts.items():
+        out[ctx] = {}
+        for name, mk in modes.items():
+            runs = [simulate_grounded_loop(seed=s, steps=400, post_care_protect_steps=30, **base, **mk)
+                    for s in seeds]
+            row = {
+                "mean_harms": sum(r["harms"] for r in runs) / len(runs),
+                "mean_high_fear_steps": sum(r["high_fear_steps"] for r in runs) / len(runs),
+                "high_fear_median": _quantile_sorted([r["high_fear_steps"] for r in runs], 0.5),
+                "high_fear_p90": _quantile_sorted([r["high_fear_steps"] for r in runs], 0.9),
+                "high_fear_max": max(r["high_fear_steps"] for r in runs),
+                "mean_unmet": sum(r["unmet_integral"] for r in runs) / len(runs),
+                "mean_novelty": sum(r["novelty"] for r in runs) / len(runs),
+                "mean_cares": sum(r["cares"] for r in runs) / len(runs),
+                "mean_safe_probes": sum(r["safe_probes"] for r in runs) / len(runs),
+                "mean_rests": sum(r["rests"] for r in runs) / len(runs),
+                "mean_explores": sum(r["explores"] for r in runs) / len(runs),
+                "mean_low_energy_steps": sum(r["low_energy_steps"] for r in runs) / len(runs),
+                "total_crashes": sum(r["crashes"] for r in runs),
+            }
+            out[ctx][name] = row
+    return out

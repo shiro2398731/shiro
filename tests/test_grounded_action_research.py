@@ -21,6 +21,7 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     harm_guard_duration_sweep,
     fatigue_guard_sweep,
     harm_guard_duration_tail,
+    soft_gain_escalation,
     severe_min_energy_comparison, severe_slow_recovery_comparison,
     severe_soft_tail_risk, summarize_grounded_loop, trace_actions,
 )
@@ -1364,6 +1365,52 @@ def test_duration_tail_k60_cuts_worst_case_harms_and_novelty_floor_but_not_resid
     print("duration tail k60 trade-off test passed")
 
 
+def test_soft_gain5_clears_g3_residual_high_fear_at_fear70_but_not_extreme_contexts():
+    s = soft_gain_escalation()
+    for ctx, modes in s.items():
+        for d in modes.values():
+            assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+    # F=.70 with protection: g3 leaves residual high-fear tail; g5/g8 close it to hard-equivalent
+    f7 = s["f0.7_k30"]
+    assert f7["soft_gain3"]["mean_high_fear_steps"] > 0.8 and f7["soft_gain3"]["high_fear_max"] == 7.0
+    for name in ("soft_gain5", "soft_gain8"):
+        assert f7[name]["mean_high_fear_steps"] < 0.2
+        assert f7[name]["high_fear_p90"] <= 1.0 and f7[name]["high_fear_max"] <= 1.0 if name == "soft_gain5" else f7[name]["high_fear_p90"] <= 1.0
+        assert abs(f7[name]["mean_harms"] - f7["hard"]["mean_harms"]) < 0.15
+        assert abs(f7[name]["mean_novelty"] - f7["soft_gain3"]["mean_novelty"]) < 0.05
+    assert f7["soft_gain5"]["mean_high_fear_steps"] == f7["hard"]["mean_high_fear_steps"]
+    assert f7["soft_gain5"]["high_fear_max"] == f7["hard"]["high_fear_max"] == 1.0
+    assert 0.3 < f7["soft_gain5"]["mean_cares"] - f7["soft_gain3"]["mean_cares"] < 0.7
+    assert 1.0 < f7["soft_gain5"]["mean_rests"] - f7["soft_gain3"]["mean_rests"] < 3.5
+    # F=.70 k60: g5 closes tail with essentially no measured downside vs g3
+    f7k = s["f0.7_k60"]
+    assert f7k["soft_gain3"]["high_fear_max"] == 7.0 and f7k["soft_gain5"]["high_fear_max"] == 1.0
+    assert abs(f7k["soft_gain5"]["mean_harms"] - f7k["soft_gain3"]["mean_harms"]) < 0.03
+    assert abs(f7k["soft_gain5"]["mean_cares"] - f7k["soft_gain3"]["mean_cares"]) < 0.1
+    assert abs(f7k["soft_gain5"]["mean_rests"] - f7k["soft_gain3"]["mean_rests"]) < 1.0
+    assert abs(f7k["soft_gain5"]["mean_novelty"] - f7k["soft_gain3"]["mean_novelty"]) < 0.02
+    # extreme F=.90: mean/p90 improve but max remains 8 (hard max7); not a cure
+    f9 = s["f0.9_k30"]
+    assert f9["soft_gain5"]["mean_high_fear_steps"] < f9["soft_gain3"]["mean_high_fear_steps"] - 0.8
+    assert f9["soft_gain5"]["high_fear_p90"] < f9["soft_gain3"]["high_fear_p90"] - 2
+    assert f9["soft_gain5"]["high_fear_max"] == 8.0 and f9["hard"]["high_fear_max"] == 7.0
+    assert f9["soft_gain8"]["mean_high_fear_steps"] < 2.7 and f9["soft_gain8"]["high_fear_max"] == 8.0
+    assert 0.4 < f9["soft_gain5"]["mean_cares"] - f9["soft_gain3"]["mean_cares"] < 0.8
+    # deep fatigue: g5 helps mean a bit, g8 approaches hard mean, but max5 remains
+    e15 = s["e0.15_f0.7_k30"]
+    assert e15["soft_gain5"]["mean_high_fear_steps"] < e15["soft_gain3"]["mean_high_fear_steps"] - 0.25
+    assert e15["soft_gain5"]["high_fear_max"] == e15["soft_gain3"]["high_fear_max"] == 5.0
+    assert e15["soft_gain8"]["mean_high_fear_steps"] < 2.6 and e15["soft_gain8"]["high_fear_max"] == 5.0
+    # low fear: no high-fear to clear, g5 only pays slightly more cares/rests
+    for ctx in ("f0.1_k30", "f0.5_k30"):
+        row = s[ctx]
+        assert row["soft_gain5"]["mean_high_fear_steps"] == row["soft_gain3"]["mean_high_fear_steps"]
+        assert row["soft_gain5"]["mean_cares"] > row["soft_gain3"]["mean_cares"] + 0.3
+        assert row["soft_gain5"]["mean_rests"] > row["soft_gain3"]["mean_rests"] + 1.5
+        assert row["soft_gain5"]["mean_harms"] > row["soft_gain3"]["mean_harms"] - 0.02
+    print("soft-gain escalation partial-rescue test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -1400,3 +1447,4 @@ if __name__ == "__main__":
     test_longer_duration_sweep_corrects_k30_jump_artifact_to_smooth_diminishing_curve()
     test_fatigue_guard_is_inert_below_0_45_and_only_tiny_high_fear_relief_above()
     test_duration_tail_k60_cuts_worst_case_harms_and_novelty_floor_but_not_residual_high_fear_or_rest_explore_cost()
+    test_soft_gain5_clears_g3_residual_high_fear_at_fear70_but_not_extreme_contexts()
