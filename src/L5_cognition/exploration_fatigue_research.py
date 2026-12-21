@@ -120,3 +120,12 @@ def sweep_exploration_stochastic(policy: str = "fatigue_satiety",
             "total_crashes": sum(r.crashes for r in runs),
             "mean_final_energy": statistics.fmean(r.energy for r in runs),
             "mean_novelty_total": statistics.fmean(r.novelty_total for r in runs)}
+
+
+def sweep_initial_energies(policy: str = "fatigue_satiety",
+                           energies=(0.15, 0.25, 0.40, 0.60, 0.80),
+                           **kwargs) -> dict:
+    """Run the noisy multi-seed sweep across several initial-energy regimes."""
+    return {float(e): sweep_exploration_stochastic(
+                policy, initial_energy=float(e), **kwargs)
+            for e in energies}

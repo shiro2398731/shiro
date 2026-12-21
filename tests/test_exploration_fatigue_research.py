@@ -8,7 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.exploration_fatigue_research import (  # noqa: E402
     simulate_exploration_fatigue, simulate_exploration_stochastic,
-    sweep_exploration_stochastic, should_explore, ExplorationState,
+    sweep_exploration_stochastic, sweep_initial_energies, should_explore, ExplorationState,
 )
 
 
@@ -73,9 +73,31 @@ def test_multiseed_threshold_sensitivity_tradeoff():
     print("multiseed threshold sensitivity test passed")
 
 
+def test_initial_energy_regimes_robustness_and_limits():
+    energies = (0.15, 0.25, 0.40, 0.60, 0.80)
+    a = sweep_initial_energies("always_explore", energies)
+    e = sweep_initial_energies("energy_only", energies)
+    c = sweep_initial_energies("curiosity_only", energies)
+    both = sweep_initial_energies("fatigue_satiety", energies)
+    for x in energies:
+        assert a[x]["total_crashes"] > 0
+        assert e[x]["total_crashes"] == 0 and e[x]["mean_low_energy_steps"] > 10
+        assert both[x]["total_crashes"] == 0
+        assert both[x]["mean_low_energy_steps"] < 2.5
+        assert both[x]["mean_low_energy_steps"] < e[x]["mean_low_energy_steps"]
+    # at low/mid initial energy, curiosity-only still crashes in noisy runs
+    for x in (0.15, 0.25, 0.40, 0.60):
+        assert c[x]["total_crashes"] > 0
+    # at high initial energy, curiosity-only also survives; advantage shrinks
+    assert c[0.80]["total_crashes"] == 0
+    assert abs(both[0.80]["mean_novelty_total"] - c[0.80]["mean_novelty_total"]) < 0.2
+    print("initial energy robustness/limits test passed")
+
+
 if __name__ == "__main__":
     test_always_explore_overexhausts()
     test_either_single_guard_is_insufficient()
     test_quality_tradeoff_and_numeric_decision_only()
     test_multiseed_noisy_sweep_combined_guard_has_best_safety()
     test_multiseed_threshold_sensitivity_tradeoff()
+    test_initial_energy_regimes_robustness_and_limits()
