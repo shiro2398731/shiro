@@ -35,7 +35,8 @@ def test_ledger_entries_paths_statuses_and_live_scope_consistent():
     grounded = next(e for e in ledger["entries"] if e["id"] == "grounded_action_proxy_constructed_interface")
     assert grounded["scope"] == "isolated_toy" and grounded["status"] == "mixed_or_limited"
     assert grounded["module"] == "src/L5_cognition/grounded_action_research.py"
-    assert len(grounded["docs"]) == 14 and grounded["tests"] == ["tests/test_grounded_action_research.py"]
+    assert len(grounded["docs"]) == 15
+    assert grounded["tests"] == ["tests/test_grounded_action_research.py", "tests/test_severe_care_validation.py"]
     assert "docs/2026-12-21_grounded_action_tension_soothe.md" in grounded["docs"]
     assert "tension" in grounded["summary"] and "soothe" in grounded["summary"]
     assert "docs/2026-12-21_grounded_action_care_seeking.md" in grounded["docs"]
@@ -57,6 +58,8 @@ def test_ledger_entries_paths_statuses_and_live_scope_consistent():
     assert "S2-178" in grounded["summary"] and "no net relief" in grounded["summary"]
     assert "docs/2026-12-21_graded_care_fear_100seed_validation.md" in grounded["docs"]
     assert "S2-181" in grounded["summary"] and "fixed-price comfort" in grounded["summary"]
+    assert "docs/2026-12-21_grounded_care_severe_graded.md" in grounded["docs"]
+    assert "Severe-only graded care" in grounded["summary"] and "NOT free" in grounded["summary"]
     assert "BY CONSTRUCTION" in grounded["summary"] and "NOT evidence" in grounded["summary"]
     print("evidence ledger consistency test passed")
 
