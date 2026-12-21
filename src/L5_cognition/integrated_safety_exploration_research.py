@@ -26,10 +26,19 @@ class SafetyExplState:
     risky_explores: int = 0
     novelty_total: float = 0.0
     unmet_integral: float = 0.0
+    caution: float = 0.0
+    late_low_energy_steps: int = 0
+    late_high_fear_steps: int = 0
+    late_harms: int = 0
+    late_risky_explores: int = 0
+    late_safe_explores: int = 0
+    late_novelty_total: float = 0.0
 
 
 def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
                                 steps: int = 400, *, p_harm: float = 0.45,
+                                p_harm_after: float | None = None,
+                                switch_step: int = 200,
                                 drift_e: float = 0.018, drift_c: float = 0.025,
                                 drift_f: float = 0.012, rest_e: float = 0.12,
                                 rest_f: float = 0.035, safe_e: float = 0.045,
@@ -41,7 +50,9 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
     s = SafetyExplState(energy=rng.uniform(0.35, 0.85), curiosity=rng.uniform(0.4, 0.95),
                         fear=rng.uniform(0.05, 0.4))
     caution = 0.0
-    for _ in range(int(steps)):
+    for step in range(int(steps)):
+        cur_p_harm = (p_harm if p_harm_after is None or step < switch_step else p_harm_after)
+        nov_before = s.novelty_total
         s.energy = max(0.0, min(1.0, s.energy - drift_e + rng.uniform(-0.005, 0.005)))
         s.curiosity = max(0.0, min(1.0, s.curiosity + drift_c + rng.uniform(-0.01, 0.01)))
         s.fear = max(0.0, min(1.0, s.fear + drift_f + rng.uniform(-0.005, 0.005)))
@@ -79,7 +90,7 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
             s.curiosity = max(0.0, s.curiosity - 0.22)
             s.fear = max(0.0, s.fear - 0.01)
             s.risky_explores += 1
-            harm = rng.random() < p_harm
+            harm = rng.random() < cur_p_harm
             if harm:
                 s.energy = max(0.0, s.energy - 0.08)
                 s.fear = min(1.0, s.fear + 0.32)
@@ -95,6 +106,14 @@ def simulate_safety_exploration(policy: str = "integrated", seed: int = 0,
         s.crashes += int(s.energy <= crash_thr)
         s.high_fear_steps += int(s.fear >= high_fear_thr)
         s.unmet_integral += max(0.0, s.curiosity - 0.75) + max(0.0, s.fear - 0.60)
+        s.caution = caution
+        if step >= int(switch_step):
+            s.late_low_energy_steps += int(s.energy <= low_energy_thr)
+            s.late_high_fear_steps += int(s.fear >= high_fear_thr)
+            s.late_harms += int(action == "risky" and harm)
+            s.late_risky_explores += int(action == "risky")
+            s.late_safe_explores += int(action == "safe")
+            s.late_novelty_total += s.novelty_total - nov_before
     return s
 
 
@@ -112,7 +131,14 @@ def summarize_safety_exploration(policy: str = "integrated", seeds=range(40), **
             "mean_safe_explores": statistics.fmean(r.safe_explores for r in runs),
             "mean_rests": statistics.fmean(r.rests for r in runs),
             "mean_novelty_total": statistics.fmean(r.novelty_total for r in runs),
-            "mean_unmet_integral": statistics.fmean(r.unmet_integral for r in runs)}
+            "mean_unmet_integral": statistics.fmean(r.unmet_integral for r in runs),
+            "mean_caution": statistics.fmean(r.caution for r in runs),
+            "mean_late_low_energy_steps": statistics.fmean(r.late_low_energy_steps for r in runs),
+            "mean_late_high_fear_steps": statistics.fmean(r.late_high_fear_steps for r in runs),
+            "mean_late_harms": statistics.fmean(r.late_harms for r in runs),
+            "mean_late_risky_explores": statistics.fmean(r.late_risky_explores for r in runs),
+            "mean_late_safe_explores": statistics.fmean(r.late_safe_explores for r in runs),
+            "mean_late_novelty_total": statistics.fmean(r.late_novelty_total for r in runs)}
 
 
 def integrated_threshold_sweep(seeds=range(1000, 1050), p_harm: float = 0.45,
@@ -137,3 +163,16 @@ def adaptive_caution_comparison(seeds=range(40)) -> dict:
             "adaptive_gate": summarize_safety_exploration("adaptive_gate", seeds=seeds, p_harm=ph),
         }
     return out
+
+
+def danger_switch_comparison(seeds=range(40)) -> dict:
+    """High->low danger and low->high switches for fixed vs adaptive caution gate."""
+    cases = {
+        "high_to_low": dict(p_harm=0.70, p_harm_after=0.20),
+        "low_to_high": dict(p_harm=0.20, p_harm_after=0.70),
+        "stable_low": dict(p_harm=0.20, p_harm_after=0.20),
+        "stable_high": dict(p_harm=0.70, p_harm_after=0.70),
+    }
+    return {case: {p: summarize_safety_exploration(p, seeds=seeds, **kw)
+                   for p in ("integrated", "adaptive_gate")}
+            for case, kw in cases.items()}

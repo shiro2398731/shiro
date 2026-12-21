@@ -7,7 +7,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.integrated_safety_exploration_research import (  # noqa: E402
-    adaptive_caution_comparison, simulate_safety_exploration, summarize_safety_exploration,
+    adaptive_caution_comparison, danger_switch_comparison, simulate_safety_exploration,
+    summarize_safety_exploration,
 )
 
 
@@ -78,8 +79,46 @@ def test_adaptive_caution_gate_reduces_harm_high_fear_unmet_at_small_low_danger_
     print("adaptive caution gate tradeoff test passed")
 
 
+def test_caution_danger_switches_sticky_but_safe_alternative_limits_novelty_cost():
+    c = danger_switch_comparison()
+    for case_name, row in c.items():
+        for name, d in row.items():
+            assert d["total_crashes"] == 0, (case_name, name)
+    # high -> low: adaptive protects well, but final caution stays elevated (~.4),
+    # and late novelty is slightly below fixed; full-run novelty is still fine/higher
+    hl = c["high_to_low"]
+    f, a = hl["integrated"], hl["adaptive_gate"]
+    assert a["mean_late_high_fear_steps"] < 1 and a["mean_late_high_fear_steps"] < f["mean_late_high_fear_steps"] / 4
+    assert a["mean_late_harms"] < f["mean_late_harms"]
+    assert a["mean_late_safe_explores"] > f["mean_late_safe_explores"] + 5
+    assert a["mean_late_risky_explores"] < f["mean_late_risky_explores"]
+    assert a["mean_late_novelty_total"] < f["mean_late_novelty_total"]
+    assert f["mean_late_novelty_total"] - a["mean_late_novelty_total"] < 0.5
+    assert a["mean_novelty_total"] >= f["mean_novelty_total"] - 0.1
+    assert a["mean_caution"] > 0.2  # sticky, not reset by low-danger environment
+    # low -> high: adaptive raises caution quickly, protects late, novelty not reduced
+    lh = c["low_to_high"]
+    f, a = lh["integrated"], lh["adaptive_gate"]
+    assert a["mean_late_high_fear_steps"] < f["mean_late_high_fear_steps"] / 10
+    assert a["mean_late_harms"] < f["mean_late_harms"]
+    assert a["mean_late_safe_explores"] > f["mean_late_safe_explores"] + 5
+    assert a["mean_late_novelty_total"] > f["mean_late_novelty_total"]
+    assert a["mean_novelty_total"] > f["mean_novelty_total"]
+    assert a["mean_caution"] > 0.3
+    # stable low/high: adaptive caution stays harm-driven nonzero in both (no decay back to zero)
+    assert c["stable_low"]["adaptive_gate"]["mean_caution"] > 0.3
+    assert c["stable_high"]["adaptive_gate"]["mean_caution"] > 0.4
+    assert c["stable_low"]["integrated"]["mean_caution"] == 0.0
+    # reproducibility
+    a1 = simulate_safety_exploration("adaptive_gate", seed=9, steps=200, p_harm=0.70, p_harm_after=0.20)
+    a2 = simulate_safety_exploration("adaptive_gate", seed=9, steps=200, p_harm=0.70, p_harm_after=0.20)
+    assert a1 == a2
+    print("caution danger-switch sticky-but-safe tradeoff test passed")
+
+
 if __name__ == "__main__":
     test_moderate_danger_integrated_triple_gate_dominates_single_gates()
     test_dangerous_and_safe_regimes_tradeoffs_hold()
     test_random_seed_reproducible_and_numeric_only()
     test_adaptive_caution_gate_reduces_harm_high_fear_unmet_at_small_low_danger_novelty_cost()
+    test_caution_danger_switches_sticky_but_safe_alternative_limits_novelty_cost()
