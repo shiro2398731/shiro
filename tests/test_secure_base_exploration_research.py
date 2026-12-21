@@ -7,8 +7,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.secure_base_exploration_research import (  # noqa: E402
-    secure_base_policy_comparison, simulate_secure_base, summarize_secure_base,
-    threat_frequency_sweep, window_size_case_sweep,
+    multi_window_policy_comparison, secure_base_policy_comparison, simulate_secure_base,
+    summarize_secure_base, threat_frequency_sweep, window_size_case_sweep,
 )
 
 
@@ -204,6 +204,48 @@ def test_window_size_tradeoff_large_wins_steady_high_threat_k4_down_k2_up():
     print("secure-base window-size tradeoff test passed")
 
 
+def test_dual_window_two_failure_override_too_jumpy_and_not_a_solution():
+    c = multi_window_policy_comparison()
+    for case_name, row in c.items():
+        for name, d in row.items():
+            assert d["total_crashes"] == 0, (case_name, name)
+    # stable reliable moderate: dual_window is substantially worse than both fixed windows
+    mid = c["reliable_mid"]
+    for m in ("mean_low_energy_steps", "mean_high_fear_steps", "mean_unmet_integral", "mean_self_soothes"):
+        assert mid["dual_window"][m] > mid["window_4"][m] > mid["window_12"][m], m
+    assert mid["dual_window"]["mean_novelty_total"] < mid["window_4"]["mean_novelty_total"]
+    # high threat: dual_window becomes as jumpy as tiny windows, losing large-window benefit
+    high = c["reliable_high"]
+    for m in ("mean_low_energy_steps", "mean_high_fear_steps", "mean_unmet_integral", "mean_self_soothes"):
+        assert high["dual_window"][m] > high["window_4"][m] > high["window_12"][m], m
+    assert high["dual_window"]["mean_low_energy_steps"] > 30
+    assert high["dual_window"]["mean_high_fear_steps"] > 20
+    assert high["dual_window"]["mean_novelty_total"] < high["window_4"]["mean_novelty_total"]
+    # unreliable: also slightly worse
+    un = c["unreliable_mid"]
+    assert un["dual_window"]["mean_low_energy_steps"] > un["window_4"]["mean_low_energy_steps"]
+    assert un["dual_window"]["mean_high_fear_steps"] > un["window_4"]["mean_high_fear_steps"]
+    assert un["dual_window"]["mean_unmet_integral"] > un["window_4"]["mean_unmet_integral"]
+    # down: mixed—better high-fear/unmet but more low-energy and slightly more self-soothing
+    down = c["down_85_to_15"]
+    assert down["dual_window"]["mean_low_energy_steps"] > down["window_4"]["mean_low_energy_steps"]
+    assert down["dual_window"]["mean_high_fear_steps"] < down["window_4"]["mean_high_fear_steps"]
+    assert down["dual_window"]["mean_unmet_integral"] < down["window_4"]["mean_unmet_integral"]
+    # up: tiny edge in unmet/novelty/energy, but more lowE/highF and still far from window2's gains
+    up = c["up_15_to_85"]
+    assert up["dual_window"]["mean_unmet_integral"] < up["window_4"]["mean_unmet_integral"]
+    assert up["dual_window"]["mean_novelty_total"] > up["window_4"]["mean_novelty_total"]
+    assert up["dual_window"]["mean_energy"] > up["window_4"]["mean_energy"]
+    assert up["dual_window"]["mean_low_energy_steps"] > up["window_4"]["mean_low_energy_steps"]
+    assert up["dual_window"]["mean_high_fear_steps"] > up["window_4"]["mean_high_fear_steps"]
+    assert up["dual_window"]["mean_low_energy_steps"] > 31.3 + 2  # window2's up lowE ~31.3
+    # reproducibility
+    a = simulate_secure_base("trust_dual_window", seed=3, steps=150, p_care=0.85, p_threat=0.15, window_k=12)
+    b = simulate_secure_base("trust_dual_window", seed=3, steps=150, p_care=0.85, p_threat=0.15, window_k=12)
+    assert a == b
+    print("secure-base dual-window negative tradeoff test passed")
+
+
 if __name__ == "__main__":
     test_reliable_care_releases_energy_and_exploration_secure_base_effect()
     test_unreliable_care_collapse_vs_adaptive_tradeoff()
@@ -211,3 +253,4 @@ if __name__ == "__main__":
     test_dual_t2_almost_degenerates_to_window4_and_window_size_tradeoff()
     test_threat_frequency_boundary_floor_mid_and_high_harness_cost()
     test_window_size_tradeoff_large_wins_steady_high_threat_k4_down_k2_up()
+    test_dual_window_two_failure_override_too_jumpy_and_not_a_solution()

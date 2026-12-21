@@ -76,6 +76,22 @@ def simulate_secure_base(policy: str = "trust_window", seed: int = 0, steps: int
                     action = "seek"
                 else:
                     action = "seek" if est >= 0.5 else "self"
+            elif policy == "trust_dual_window":
+                if len(recent) >= 2:
+                    short_mean = statistics.fmean(recent[-2:])
+                    long_mean = statistics.fmean(recent)
+                    if short_mean == 0 and long_mean >= 0.5:
+                        est = 0.0
+                    elif short_mean == 1 and long_mean < 0.5:
+                        est = 1.0
+                    else:
+                        est = long_mean
+                else:
+                    est = 0.5
+                if rng.random() < epsilon:
+                    action = "seek"
+                else:
+                    action = "seek" if est >= 0.5 else "self"
             else:
                 raise ValueError(f"unknown policy: {policy}")
         elif s.curiosity >= 0.40 and s.energy > 0.26:
@@ -191,4 +207,23 @@ def window_size_case_sweep(windows=(2, 4, 8, 12), seeds=range(40)) -> dict:
         out[int(k)] = {}
         for case, kw in cases.items():
             out[int(k)][case] = summarize_secure_base("trust_window", seeds=seeds, window_k=int(k), **kw)
+    return out
+
+
+def multi_window_policy_comparison(seeds=range(40)) -> dict:
+    """K4 vs K12 vs K12+2-sample change override across steady/high/switch cases."""
+    cases = {
+        "reliable_mid": dict(p_care=0.85, p_threat=0.08),
+        "reliable_high": dict(p_care=0.85, p_threat=0.15),
+        "unreliable_mid": dict(p_care=0.15, p_threat=0.08),
+        "down_85_to_15": dict(p_care=0.85, switch_to=0.15, p_threat=0.08),
+        "up_15_to_85": dict(p_care=0.15, switch_to=0.85, p_threat=0.08),
+    }
+    out = {}
+    for case, kw in cases.items():
+        out[case] = {
+            "window_4": summarize_secure_base("trust_window", seeds=seeds, window_k=4, **kw),
+            "window_12": summarize_secure_base("trust_window", seeds=seeds, window_k=12, **kw),
+            "dual_window": summarize_secure_base("trust_dual_window", seeds=seeds, window_k=12, **kw),
+        }
     return out
