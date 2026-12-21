@@ -9,7 +9,7 @@ sys.path.insert(0, str(ROOT))
 from src.L5_cognition.integrated_safety_exploration_research import (  # noqa: E402
     adaptive_caution_comparison, caution_decay_sweep, caution_recovery_comparison,
     danger_switch_comparison, growing_caution_comparison, mix_need_probe_sweep,
-    mix_probe_sweep, pure_curiosity_probe_sweep, simulate_safety_exploration,
+    mix_probe_sweep, pure_curiosity_boundary_comparison, pure_curiosity_probe_sweep, simulate_safety_exploration,
     safe_value_comparison, safe_value_switch_comparison, summarize_safety_exploration,
     value_aware_danger_robustness,
 )
@@ -577,6 +577,70 @@ def test_pure_curiosity_triggered_probe_no_timer_matches_period3_novelty_lower_h
     print("pure curiosity-triggered probe test passed")
 
 
+def test_pure_curiosity_probe_relearns_safe_value_and_handles_danger_ends_with_tradeoffs():
+    c = pure_curiosity_boundary_comparison()
+    for section in c.values():
+        for row in section.values():
+            for d in row.values():
+                assert d["total_crashes"] == 0
+    # low -> high safe value: valueaware locks out; pure ct.4 relearns and beats recover/mix3 on whole novelty
+    lh = c["switch"]["low_to_high"]
+    rec, va, mix3, p4, p75 = (lh[k] for k in ("recover", "valueaware", "mix_period3", "pure_ct04", "pure_ct075"))
+    assert va["mean_late_safe_explores"] == 0 and va["mean_unmet_integral"] > 20
+    assert p4["mean_late_safe_explores"] > 25
+    assert p4["mean_late_novelty_total"] > 2 * va["mean_late_novelty_total"]
+    assert abs(p4["mean_late_novelty_total"] - rec["mean_late_novelty_total"]) < 0.1
+    assert p4["mean_novelty_total"] > rec["mean_novelty_total"] and p4["mean_novelty_total"] > mix3["mean_novelty_total"]
+    assert p4["mean_harms"] < mix3["mean_harms"] and abs(p4["mean_harms"] - rec["mean_harms"]) < 0.1
+    assert p4["mean_unmet_integral"] < rec["mean_unmet_integral"] * 1.2
+    assert p4["mean_late_harms"] < rec["mean_late_harms"]
+    # ct.75 buys more novelty/late novelty than ct.4 but pays more harm/highF/unmet
+    assert p75["mean_novelty_total"] > p4["mean_novelty_total"] + 0.5
+    assert p75["mean_harms"] > p4["mean_harms"] + 1
+    assert p75["mean_unmet_integral"] > p4["mean_unmet_integral"]
+    # high -> low: pure ct.4 roughly matches/edges mix3, beats recover on novelty with harms below recover
+    hl = c["switch"]["high_to_low"]
+    rec, va, mix3, p4, p75 = (hl[k] for k in ("recover", "valueaware", "mix_period3", "pure_ct04", "pure_ct075"))
+    assert p4["mean_novelty_total"] > rec["mean_novelty_total"]
+    assert p4["mean_novelty_total"] > mix3["mean_novelty_total"]
+    assert p4["mean_harms"] < rec["mean_harms"] and abs(p4["mean_harms"] - mix3["mean_harms"]) < 0.1
+    assert p4["mean_unmet_integral"] < rec["mean_unmet_integral"] * 1.2
+    assert p4["mean_late_novelty_total"] > rec["mean_late_novelty_total"]
+    assert p4["mean_late_harms"] < rec["mean_late_harms"]
+    assert va["mean_unmet_integral"] > 10 * rec["mean_unmet_integral"]
+    assert p75["mean_harms"] > p4["mean_harms"] + 1 and p75["mean_unmet_integral"] > p4["mean_unmet_integral"]
+    # low danger .20: pure ct.4 strong; ct.75 gains more novelty with nearly same harms, tiny unmet
+    low = c["danger"]["0.2"]
+    rec, p4, p75 = low["recover"], low["pure_ct04"], low["pure_ct075"]
+    assert p4["mean_novelty_total"] > rec["mean_novelty_total"] + 0.2
+    assert p4["mean_harms"] < rec["mean_harms"] + 0.1
+    assert p4["mean_unmet_integral"] < rec["mean_unmet_integral"] * 1.2
+    assert p4["mean_low_energy_steps"] < rec["mean_low_energy_steps"]
+    assert p75["mean_novelty_total"] > p4["mean_novelty_total"] + 0.8
+    assert abs(p75["mean_harms"] - p4["mean_harms"]) < 0.1
+    assert p75["mean_safe_explores"] < p4["mean_safe_explores"] - 5
+    # high danger .70: pure ct.4 similar to recover/mix3 with small harm cost, slightly lower novelty; ct.75 worse harm/unmet
+    high = c["danger"]["0.7"]
+    rec, mix3, p4, p75 = (high[k] for k in ("recover", "mix_period3", "pure_ct04", "pure_ct075"))
+    assert p4["mean_novelty_total"] < rec["mean_novelty_total"] and rec["mean_novelty_total"] - p4["mean_novelty_total"] < 0.3
+    assert p4["mean_harms"] > rec["mean_harms"] and p4["mean_harms"] < rec["mean_harms"] + 1
+    assert p4["mean_high_fear_steps"] < rec["mean_high_fear_steps"]
+    assert p4["mean_low_energy_steps"] < rec["mean_low_energy_steps"]
+    assert p4["mean_unmet_integral"] < rec["mean_unmet_integral"] * 1.2
+    assert p75["mean_harms"] > rec["mean_harms"] + 1.5
+    assert p75["mean_unmet_integral"] > p4["mean_unmet_integral"] * 1.2
+    assert p75["mean_high_fear_steps"] > p4["mean_high_fear_steps"]
+    # reproducible
+    a = simulate_safety_exploration("adaptive_gate_value_aware_need", seed=13, steps=250, p_harm=0.45,
+                                     safe_novelty=0.02, safe_novelty_after=0.30, switch_step=125,
+                                     caution_safe_decay=0.003, safe_value_threshold=0.06, mix_curiosity_threshold=0.40)
+    b = simulate_safety_exploration("adaptive_gate_value_aware_need", seed=13, steps=250, p_harm=0.45,
+                                     safe_novelty=0.02, safe_novelty_after=0.30, switch_step=125,
+                                     caution_safe_decay=0.003, safe_value_threshold=0.06, mix_curiosity_threshold=0.40)
+    assert a == b
+    print("pure curiosity-probe boundaries (safe-value reversal/danger) test passed")
+
+
 if __name__ == "__main__":
     test_moderate_danger_integrated_triple_gate_dominates_single_gates()
     test_dangerous_and_safe_regimes_tradeoffs_hold()
@@ -594,3 +658,4 @@ if __name__ == "__main__":
     test_mix_probe_period_tradeoff_and_curiosity_threshold_is_inert_here()
     test_curiosity_need_probe_activates_at_long_period_low_thresholds_with_costs()
     test_pure_curiosity_triggered_probe_no_timer_matches_period3_novelty_lower_harms_unmet()
+    test_pure_curiosity_probe_relearns_safe_value_and_handles_danger_ends_with_tradeoffs()

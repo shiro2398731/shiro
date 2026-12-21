@@ -416,3 +416,38 @@ def pure_curiosity_probe_sweep(seeds=range(40),
             mix_curiosity_threshold=0.85, **base),
     }
     return out
+
+
+def pure_curiosity_boundary_comparison(seeds=range(40)) -> dict:
+    """Pure curiosity-triggered policy at low/high danger and safe-value reversals."""
+    base = dict(caution_safe_decay=0.003, safe_value_threshold=0.06)
+    out = {"danger": {}, "switch": {}}
+    for ph in (0.20, 0.70):
+        kw = dict(p_harm=ph, safe_novelty=0.02)
+        out["danger"][str(ph)] = {
+            "recover": summarize_safety_exploration("adaptive_gate_recover", seeds=seeds,
+                                                    p_harm=ph, safe_novelty=0.02, caution_safe_decay=0.003),
+            "mix_period3": summarize_safety_exploration("adaptive_gate_value_aware_mix", seeds=seeds,
+                                                        p_harm=ph, safe_novelty=0.02, mix_period=3,
+                                                        mix_curiosity_threshold=0.85, **base),
+            "pure_ct04": summarize_safety_exploration("adaptive_gate_value_aware_need", seeds=seeds,
+                                                      mix_curiosity_threshold=0.40, **kw, **base),
+            "pure_ct075": summarize_safety_exploration("adaptive_gate_value_aware_need", seeds=seeds,
+                                                       mix_curiosity_threshold=0.75, **kw, **base),
+        }
+    for case, sn0, sn1 in (("low_to_high", 0.02, 0.30), ("high_to_low", 0.30, 0.02)):
+        kw = dict(p_harm=0.45, safe_novelty=sn0, safe_novelty_after=sn1, switch_step=200)
+        out["switch"][case] = {
+            "recover": summarize_safety_exploration("adaptive_gate_recover", seeds=seeds,
+                                                    p_harm=0.45, safe_novelty=sn0, safe_novelty_after=sn1,
+                                                    switch_step=200, caution_safe_decay=0.003),
+            "valueaware": summarize_safety_exploration("adaptive_gate_value_aware", seeds=seeds,
+                                                       **kw, **base),
+            "mix_period3": summarize_safety_exploration("adaptive_gate_value_aware_mix", seeds=seeds,
+                                                        mix_period=3, mix_curiosity_threshold=0.85, **kw, **base),
+            "pure_ct04": summarize_safety_exploration("adaptive_gate_value_aware_need", seeds=seeds,
+                                                      mix_curiosity_threshold=0.40, **kw, **base),
+            "pure_ct075": summarize_safety_exploration("adaptive_gate_value_aware_need", seeds=seeds,
+                                                       mix_curiosity_threshold=0.75, **kw, **base),
+        }
+    return out
