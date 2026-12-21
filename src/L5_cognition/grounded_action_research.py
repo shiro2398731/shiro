@@ -86,7 +86,7 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
                            initial_tension: float = 0.0, initial_care_available: float = 0.0,
                            care_mode: str = "distress_first", severe_fc_threshold: float = 0.60,
                            severe_tension_threshold: float = 0.85, severe_soft_gain: float = 2.0,
-                           severe_soft_min_ratio: float = 0.35) -> dict:
+                           severe_soft_min_ratio: float = 0.35, rest_energy_gain: float = 0.12) -> dict:
     """Closed-loop toy: body scalars -> state_to_action -> body updates (utterance ignored).
 
     Constructed sandbox only: no live P2, no learning, no LLM. The return includes the
@@ -155,7 +155,7 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
         if action in ("rest", "rest_collapsed"):
             rests += 1
             collapsed += int(action == "rest_collapsed")
-            e = min(1.0, e + 0.12)
+            e = min(1.0, e + rest_energy_gain)
             f = max(0.0, f - 0.03)
             c = min(1.0, c + 0.01)
             caution = max(0.0, caution - 0.003)
@@ -461,4 +461,23 @@ def severe_soft_energy_scaling_comparison(seeds=range(40), energies=(0.15, 0.30,
                                                      initial_fear=0.70, **kw)
                         for name, kw in configs.items()}
         for e in energies
+    }
+
+
+def severe_slow_recovery_comparison(seeds=range(40), rest_gains=(0.12, 0.06, 0.03)) -> dict:
+    """Does persistent fatigue make energy-scaled soft gain useful, or is care simply not worth it?"""
+    configs = {
+        "nocare": {},
+        "static_gain1": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft",
+                         "severe_soft_gain": 1.0},
+        "static_gain3": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft",
+                         "severe_soft_gain": 3.0},
+        "energy_scaled_gain3": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft_energy",
+                                "severe_soft_gain": 3.0, "severe_soft_min_ratio": 0.35},
+    }
+    return {
+        str(float(rg)): {name: summarize_grounded_loop(seeds=seeds, initial_energy=0.15, initial_fear=0.70,
+                                                      rest_energy_gain=float(rg), **kw)
+                         for name, kw in configs.items()}
+        for rg in rest_gains
     }

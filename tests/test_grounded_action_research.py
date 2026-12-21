@@ -14,7 +14,7 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     severe_soft_comparison, simulate_grounded_loop, state_to_action,
     severe_care_energy_sweep, severe_care_tension_gate_comparison,
     severe_soft_energy_scaling_comparison, severe_soft_danger_sweep,
-    summarize_grounded_loop, trace_actions,
+    severe_slow_recovery_comparison, summarize_grounded_loop, trace_actions,
 )
 
 
@@ -852,6 +852,46 @@ def test_instantaneous_energy_scaling_of_soft_gain_is_limited_not_a_win():
     print("instantaneous energy-scaled soft gain negative/limited test passed")
 
 
+def test_slow_recovery_still_fails_energy_scaled_gain_and_kills_care_value_at_extreme():
+    c = severe_slow_recovery_comparison()
+    for rg, group in c.items():
+        for d in group.values():
+            assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+        n, g1, g3, ad = (group[k] for k in ("nocare", "static_gain1", "static_gain3", "energy_scaled_gain3"))
+        assert ad["mean_harms"] > g1["mean_harms"] + 0.4 and ad["mean_cares"] > g1["mean_cares"] + 2
+    # rest_gain .12 baseline: adaptive~gain1 relief at higher cost
+    d = c["0.12"]
+    n, g1, g3, ad = (d[k] for k in ("nocare", "static_gain1", "static_gain3", "energy_scaled_gain3"))
+    assert abs(ad["mean_high_fear_steps"] - g1["mean_high_fear_steps"]) < 0.15
+    assert ad["mean_harms"] > g1["mean_harms"] + 0.5 and ad["mean_harms"] > g3["mean_harms"] - 0.3
+    # .06 slower recovery: relief shrinks; adaptive still looks like gain1 relief but pays gain3-like cost
+    d = c["0.06"]
+    n, g1, g3, ad = (d[k] for k in ("nocare", "static_gain1", "static_gain3", "energy_scaled_gain3"))
+    assert g1["mean_high_fear_steps"] > c["0.12"]["static_gain1"]["mean_high_fear_steps"] + 1.0
+    assert abs(ad["mean_high_fear_steps"] - g1["mean_high_fear_steps"]) < 0.15
+    assert abs(ad["mean_unmet"] - g1["mean_unmet"]) < 0.02
+    assert ad["mean_high_fear_steps"] > g3["mean_high_fear_steps"] + 0.3
+    assert ad["mean_harms"] > g1["mean_harms"] + 0.5 and abs(ad["mean_harms"] - g3["mean_harms"]) < 0.2
+    assert ad["mean_harms"] > g3["mean_harms"] - 0.1 and ad["mean_cares"] > g1["mean_cares"] + 5
+    # .03 extreme slow recovery: care variants give no relief vs no-care and mostly add cost
+    d = c["0.03"]
+    n, g1, g3, ad = (d[k] for k in ("nocare", "static_gain1", "static_gain3", "energy_scaled_gain3"))
+    for x in (g1, g3, ad):
+        assert x["mean_high_fear_steps"] > n["mean_high_fear_steps"] - 0.2
+        assert x["mean_unmet"] > n["mean_unmet"] - 0.01
+        assert x["mean_harms"] > n["mean_harms"] - 0.5 and x["mean_cares"] > 10
+    assert abs(ad["mean_high_fear_steps"] - g1["mean_high_fear_steps"]) < 0.1
+    assert ad["mean_harms"] > g1["mean_harms"] + 0.4
+    # first rest run lengthens as recovery slows (soft gain3 seed0)
+    for rg, run in ((0.12, 2), (0.06, 4), (0.03, 7)):
+        sim = simulate_grounded_loop(seed=0, steps=12, initial_energy=0.15, initial_fear=0.70,
+                                     initial_care_available=0.80, care_mode="severe_graded_soft",
+                                     severe_soft_gain=3.0, rest_energy_gain=rg)
+        assert sim["actions"][:run] == ["rest"] * run, (rg, sim["actions"])
+        assert sim["actions"][run] != "rest" or run < 2, (rg, sim["actions"])
+    print("slow recovery/energy-scaled soft gain negative follow-up test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -875,3 +915,4 @@ if __name__ == "__main__":
     test_severe_and_soft_care_under_initial_fatigue_do_not_crowd_out_rest_or_crash()
     test_severe_tension_gate_does_not_hijack_soothe_and_helps_with_fear()
     test_instantaneous_energy_scaling_of_soft_gain_is_limited_not_a_win()
+    test_slow_recovery_still_fails_energy_scaled_gain_and_kills_care_value_at_extreme()
