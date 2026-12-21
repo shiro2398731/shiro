@@ -22,6 +22,7 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     fatigue_guard_sweep,
     harm_guard_duration_tail,
     soft_gain_escalation,
+    care_reliability_sweep,
     severe_min_energy_comparison, severe_slow_recovery_comparison,
     severe_soft_tail_risk, summarize_grounded_loop, trace_actions,
 )
@@ -1411,6 +1412,45 @@ def test_soft_gain5_clears_g3_residual_high_fear_at_fear70_but_not_extreme_conte
     print("soft-gain escalation partial-rescue test passed")
 
 
+def test_care_reliability_1_cheaply_closes_g3_tail_at_fear70_and_g5_care1_cuts_extreme_tail_to_4():
+    s = care_reliability_sweep()
+    for ctx, modes in s.items():
+        for nm, rows in modes.items():
+            assert list(rows) == ["0.8", "0.9", "0.95", "1.0"]
+            for d in rows.values():
+                assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+    # F=.70 g3: raising reliability .8->1.0 shrinks tail max7->2/mean.85->.17 at small care cost +.25
+    f7 = s["f0.70_k30"]
+    assert abs(f7["soft_gain3"]["0.8"]["mean_high_fear_steps"] - 0.85) < 0.05
+    assert f7["soft_gain3"]["0.8"]["high_fear_max"] == 7.0
+    g3c1 = f7["soft_gain3"]["1.0"]
+    assert abs(g3c1["mean_high_fear_steps"] - 0.17) < 0.04 and g3c1["high_fear_max"] == 2.0
+    assert g3c1["high_fear_p90"] == 1.0
+    assert 0.2 < g3c1["mean_cares"] - f7["soft_gain3"]["0.8"]["mean_cares"] < 0.35
+    assert abs(g3c1["mean_harms"] - f7["soft_gain3"]["0.8"]["mean_harms"]) < 0.08
+    assert abs(g3c1["mean_rests"] - f7["soft_gain3"]["0.8"]["mean_rests"]) < 1.0
+    assert g3c1["mean_cares"] < f7["soft_gain5"]["0.8"]["mean_cares"]  # cheaper than g5 at care.8
+    # hard/g5 care1 at F=.70 reach zero high-fear tail
+    assert f7["hard"]["1.0"]["high_fear_max"] == 0 and f7["hard"]["1.0"]["mean_high_fear_steps"] == 0
+    assert f7["soft_gain5"]["1.0"]["high_fear_max"] == 0
+    # F=.90: care1 alone on g3 still leaves max8; g5+care1 cuts max8->4; hard care1 cuts max7->2
+    f9 = s["f0.90_k30"]
+    assert f9["soft_gain3"]["1.0"]["high_fear_max"] == 8.0
+    assert f9["soft_gain5"]["0.8"]["high_fear_max"] == 8.0 and f9["soft_gain5"]["1.0"]["high_fear_max"] == 4.0
+    assert f9["soft_gain5"]["1.0"]["mean_high_fear_steps"] < f9["soft_gain5"]["0.8"]["mean_high_fear_steps"] - 0.5
+    assert f9["soft_gain5"]["1.0"]["high_fear_p90"] < f9["soft_gain5"]["0.8"]["high_fear_p90"] - 0.5
+    assert f9["hard"]["0.8"]["high_fear_max"] == 7.0 and f9["hard"]["1.0"]["high_fear_max"] == 2.0
+    assert 0.2 < f9["soft_gain5"]["1.0"]["mean_cares"] - f9["soft_gain5"]["0.8"]["mean_cares"] < 0.5
+    # deep fatigue: g3/g5 max5 unchanged by reliability; only hard max5->2
+    e15 = s["e0.15_f0.70_k30"]
+    for nm in ("soft_gain3", "soft_gain5"):
+        assert e15[nm]["0.8"]["high_fear_max"] == e15[nm]["1.0"]["high_fear_max"] == 5.0
+        assert e15[nm]["1.0"]["mean_high_fear_steps"] < e15[nm]["0.8"]["mean_high_fear_steps"] - 0.1
+    assert e15["hard"]["0.8"]["high_fear_max"] == 5.0 and e15["hard"]["1.0"]["high_fear_max"] == 2.0
+    assert abs(e15["hard"]["1.0"]["mean_high_fear_steps"] - 2.0) < 0.05
+    print("care-reliability tail-rescue test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -1448,3 +1488,4 @@ if __name__ == "__main__":
     test_fatigue_guard_is_inert_below_0_45_and_only_tiny_high_fear_relief_above()
     test_duration_tail_k60_cuts_worst_case_harms_and_novelty_floor_but_not_residual_high_fear_or_rest_explore_cost()
     test_soft_gain5_clears_g3_residual_high_fear_at_fear70_but_not_extreme_contexts()
+    test_care_reliability_1_cheaply_closes_g3_tail_at_fear70_and_g5_care1_cuts_extreme_tail_to_4()

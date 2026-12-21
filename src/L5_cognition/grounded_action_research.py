@@ -833,3 +833,44 @@ def soft_gain_escalation(seeds=range(40)) -> dict:
             }
             out[ctx][name] = row
     return out
+
+
+def care_reliability_sweep(seeds=range(40), cares=(0.80, 0.90, 0.95, 1.00)) -> dict:
+    """Care availability/reliability sweep for hard/g3/g5 with postcare30+harm30, per-seed high-fear tails."""
+    contexts = {
+        "f0.90_k30": dict(initial_fear=0.90, p_harm=0.45, post_harm_protect_steps=30),
+        "f0.70_k30": dict(initial_fear=0.70, p_harm=0.45, post_harm_protect_steps=30),
+        "e0.15_f0.70_k30": dict(initial_fear=0.70, initial_energy=0.15, p_harm=0.45, post_harm_protect_steps=30),
+    }
+    modes = {
+        "hard": dict(care_mode="severe_graded"),
+        "soft_gain3": dict(care_mode="severe_graded_soft", severe_soft_gain=3.0),
+        "soft_gain5": dict(care_mode="severe_graded_soft", severe_soft_gain=5.0),
+    }
+    out = {}
+    for ctx, base in contexts.items():
+        out[ctx] = {}
+        for nm, mk in modes.items():
+            out[ctx][nm] = {}
+            for care in cares:
+                runs = [simulate_grounded_loop(seed=s, steps=400, initial_care_available=float(care),
+                                               post_care_protect_steps=30, **base, **mk) for s in seeds]
+                hf = [r["high_fear_steps"] for r in runs]
+                def mean(key):
+                    return sum(r[key] for r in runs) / len(runs)
+                out[ctx][nm][str(float(care))] = {
+                    "mean_harms": mean("harms"),
+                    "mean_high_fear_steps": mean("high_fear_steps"),
+                    "high_fear_median": _quantile_sorted(hf, 0.5),
+                    "high_fear_p90": _quantile_sorted(hf, 0.9),
+                    "high_fear_max": max(hf),
+                    "mean_unmet": mean("unmet_integral"),
+                    "mean_novelty": mean("novelty"),
+                    "mean_cares": mean("cares"),
+                    "mean_safe_probes": mean("safe_probes"),
+                    "mean_rests": mean("rests"),
+                    "mean_explores": mean("explores"),
+                    "mean_low_energy_steps": mean("low_energy_steps"),
+                    "total_crashes": sum(r["crashes"] for r in runs),
+                }
+    return out
