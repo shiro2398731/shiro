@@ -20,6 +20,7 @@ class BodyState:
     curiosity: float
     caution: float = 0.0
     tension: float = 0.0
+    care_available: float = 0.0
 
 
 def _clamp01(x: float) -> float:
@@ -33,6 +34,7 @@ def drive_profile(state: BodyState) -> dict:
     can_act = _clamp01((e - 0.22) / 0.78)
     curiosity_pressure = _clamp01((c - 0.35) / 0.65)
     tension = _clamp01(state.tension)
+    care = _clamp01(state.care_available)
     return {
         "rest_pressure": _clamp01((0.35 - e) / 0.35),
         "safety_pressure": fc,
@@ -41,6 +43,8 @@ def drive_profile(state: BodyState) -> dict:
         "explore_pressure": curiosity_pressure * can_act * _clamp01((1.0 - fc) / 0.45),
         "safe_probe_pressure": curiosity_pressure * can_act * _clamp01((fc - 0.35) / 0.55),
         "soothe_pressure": _clamp01((tension - 0.35) / 0.65) * can_act,
+        "care_seeking_pressure": care * can_act * max(_clamp01((fc - 0.25) / 0.75),
+                                                       _clamp01((tension - 0.25) / 0.75)),
     }
 
 
@@ -53,6 +57,9 @@ def state_to_action(state: BodyState, utterance: str | None = None) -> str:
         return "rest_collapsed"
     if e <= 0.35:
         return "rest"
+    care = _clamp01(state.care_available)
+    if care >= 0.5 and (fc >= 0.45 or _clamp01(state.tension) >= 0.65):
+        return "seek_care"
     if fc >= 0.45:
         if e > 0.22 and c > 0.35:
             return "safe_probe"
@@ -72,7 +79,7 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
                            safe_novelty: float = 0.12, utterance: str | None = None,
                            initial_energy: float = 0.80, initial_fear: float = 0.10,
                            initial_curiosity: float = 0.60, initial_caution: float = 0.0,
-                           initial_tension: float = 0.0) -> dict:
+                           initial_tension: float = 0.0, initial_care_available: float = 0.0) -> dict:
     """Closed-loop toy: body scalars -> state_to_action -> body updates (utterance ignored).
 
     Constructed sandbox only: no live P2, no learning, no LLM. The return includes the
@@ -84,15 +91,16 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
     c = _clamp01(initial_curiosity)
     caution = _clamp01(initial_caution)
     tension = _clamp01(initial_tension)
+    care = _clamp01(initial_care_available)
     actions: list[str] = []
     harm_steps: list[int] = []
-    novelty = harms = rests = collapsed = avoids = explores = safe_probes = soothes = 0
+    novelty = harms = rests = collapsed = avoids = explores = safe_probes = soothes = cares = 0
     low_e = crashes = high_f = 0
     unmet = 0.0
     for t in range(steps):
         c = min(1.0, c + 0.025)
         tension = min(1.0, tension + 0.006)
-        action = state_to_action(BodyState(e, f, c, caution, tension), utterance)
+        action = state_to_action(BodyState(e, f, c, caution, tension, care), utterance)
         actions.append(action)
         if action in ("rest", "rest_collapsed"):
             rests += 1
@@ -115,6 +123,12 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
             f = max(0.0, f - 0.015)
             caution = max(0.0, caution - 0.002)
             tension = max(0.0, tension - 0.35)
+        elif action == "seek_care":
+            cares += 1
+            e = min(1.0, e + 0.01)
+            f = max(0.0, f - 0.12)
+            caution = max(0.0, caution - 0.01)
+            tension = max(0.0, tension - 0.15)
         elif action == "safe_probe":
             safe_probes += 1
             e = max(0.0, e - 0.045)
@@ -148,7 +162,7 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
             "low_energy_steps": low_e, "crashes": crashes, "high_fear_steps": high_f,
             "unmet_integral": unmet, "rests": rests, "collapsed": collapsed,
             "avoids": avoids, "explores": explores, "safe_probes": safe_probes,
-            "soothes": soothes, "final_caution": caution, "final_tension": tension,
+            "soothes": soothes, "cares": cares, "final_caution": caution, "final_tension": tension,
             "actions": actions, "harm_steps": harm_steps}
 
 
@@ -162,7 +176,7 @@ def summarize_grounded_loop(seeds=range(40), **kwargs) -> dict:
                          ("collapsed", "mean_collapsed"), ("avoids", "mean_avoids"),
                          ("explores", "mean_explores"), ("safe_probes", "mean_safe_probes"),
                          ("soothes", "mean_soothes"), ("final_caution", "mean_final_caution"),
-                         ("final_tension", "mean_final_tension")):
+                         ("final_tension", "mean_final_tension"), ("cares", "mean_cares")):
         out[out_key] = sum(r[key] for r in runs) / len(runs)
     return out
 
@@ -182,6 +196,7 @@ def grounded_intervention_comparison(seeds=range(40)) -> dict:
         "high_caution_050": {"initial_caution": 0.50},
         "low_curiosity_010": {"initial_curiosity": 0.10},
         "high_tension_085": {"initial_tension": 0.85},
+        "high_fear_070_with_care_080": {"initial_fear": 0.70, "initial_care_available": 0.80},
     }
     out = {}
     for name, kw in cases.items():

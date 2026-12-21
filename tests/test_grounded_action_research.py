@@ -53,7 +53,7 @@ def test_drive_profile_continuous_directions_and_bounds():
     prof = drive_profile(base)
     assert set(prof) == {"rest_pressure", "safety_pressure", "curiosity_pressure",
                          "tension_pressure", "explore_pressure", "safe_probe_pressure",
-                         "soothe_pressure"}
+                         "soothe_pressure", "care_seeking_pressure"}
     assert all(0.0 <= v <= 1.0 for v in prof.values())
     assert prof["rest_pressure"] == 0.0 and prof["explore_pressure"] > 0.4
     tired = drive_profile(BodyState(0.2, 0.1, 0.85, 0.0))
@@ -192,6 +192,57 @@ def test_grounded_tension_soothe_priority_and_word_invariance():
     print("grounded tension/soothe priority test passed")
 
 
+def test_grounded_care_seeking_priority_and_mixed_closed_loop_consequences():
+    # static priority: trusted care available + distress -> seek_care (after fatigue check)
+    assert state_to_action(BodyState(0.85, 0.70, 0.80, 0.0, 0.10, 0.80)) == "seek_care"
+    assert state_to_action(BodyState(0.85, 0.70, 0.80, 0.0, 0.10, 0.00)) == "safe_probe"
+    assert state_to_action(BodyState(0.85, 0.10, 0.80, 0.0, 0.80, 0.80)) == "seek_care"
+    assert state_to_action(BodyState(0.85, 0.10, 0.80, 0.0, 0.10, 0.80)) == "explore"
+    assert state_to_action(BodyState(0.30, 0.70, 0.80, 0.0, 0.10, 0.80)) == "rest"
+    assert state_to_action(BodyState(0.85, 0.70, 0.80, 0.0, 0.10, 0.40)) == "safe_probe"
+    need = drive_profile(BodyState(0.85, 0.70, 0.80, 0.0, 0.10, 0.80))
+    no_need = drive_profile(BodyState(0.85, 0.10, 0.80, 0.0, 0.10, 0.80))
+    no_care = drive_profile(BodyState(0.85, 0.70, 0.80, 0.0, 0.10, 0.0))
+    assert need["care_seeking_pressure"] > 0.2
+    assert no_need["care_seeking_pressure"] == 0.0 and no_care["care_seeking_pressure"] == 0.0
+    # 40-seed closed-loop comparison: care relief lowers distress, but bypasses safe probe and raises exposure
+    nocare = simulate_grounded_loop(seed=0, steps=30, initial_fear=0.70)
+    care = simulate_grounded_loop(seed=0, steps=30, initial_fear=0.70, initial_care_available=0.80)
+    assert nocare["actions"][:3] == ["safe_probe"] * 3
+    assert care["actions"][:3] == ["seek_care"] * 3
+    a = summarize_grounded_loop(seeds=range(40), initial_fear=0.70)
+    b = summarize_grounded_loop(seeds=range(40), initial_fear=0.70, initial_care_available=0.80)
+    assert a["total_crashes"] == 0 and b["total_crashes"] == 0
+    assert b["mean_low_energy_steps"] == 0
+    assert b["mean_cares"] > 100
+    # relief of distress: much lower high-fear steps and unmet
+    assert b["mean_high_fear_steps"] < a["mean_high_fear_steps"] / 5
+    assert b["mean_unmet"] < a["mean_unmet"] / 5
+    # but no safe_probe at all, more risky exploration/harms/rests, less novelty
+    assert b["mean_safe_probes"] == 0 and a["mean_safe_probes"] > 60
+    assert b["mean_explores"] > a["mean_explores"] + 15
+    assert b["mean_harms"] > a["mean_harms"] + 5
+    assert b["mean_rests"] > a["mean_rests"] + 50
+    assert b["mean_novelty"] < a["mean_novelty"]
+    # default start with care available shows the same mixed trade: many cares, no safe probe, more harm
+    d0 = summarize_grounded_loop(seeds=range(40))
+    dc = summarize_grounded_loop(seeds=range(40), initial_care_available=0.80)
+    assert dc["mean_cares"] > 100 and dc["mean_safe_probes"] == 0
+    assert dc["mean_harms"] > d0["mean_harms"] + 5
+    assert dc["mean_novelty"] < d0["mean_novelty"]
+    assert dc["mean_rests"] > d0["mean_rests"] + 50
+    # utterance ignored by construction for a care-seeking state
+    assert simulate_grounded_loop(seed=5, steps=80, initial_fear=0.70, initial_care_available=0.80,
+                                  utterance="抱抱") == \
+        simulate_grounded_loop(seed=5, steps=80, initial_fear=0.70, initial_care_available=0.80,
+                               utterance="别碰我")
+    c = grounded_intervention_comparison()
+    hc = c["high_fear_070_with_care_080"]
+    assert hc["seed0_first10"][:3] == ["seek_care"] * 3 and hc["mean_cares"] > 100
+    assert hc["total_crashes"] == 0 and hc["mean_low_energy_steps"] == 0
+    print("grounded care-seeking mixed-consequence test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -200,3 +251,4 @@ if __name__ == "__main__":
     test_grounded_closed_loop_danger_sweep_100_fresh_seeds_shifts_toward_safety()
     test_grounded_initial_state_interventions_shift_actions_without_words()
     test_grounded_tension_soothe_priority_and_word_invariance()
+    test_grounded_care_seeking_priority_and_mixed_closed_loop_consequences()
