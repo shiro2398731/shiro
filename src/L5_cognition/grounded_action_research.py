@@ -87,7 +87,7 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
                            care_mode: str = "distress_first", severe_fc_threshold: float = 0.60,
                            severe_tension_threshold: float = 0.85, severe_soft_gain: float = 2.0,
                            severe_soft_min_ratio: float = 0.35, rest_energy_gain: float = 0.12,
-                           care_min_energy: float = 0.35) -> dict:
+                           care_min_energy: float = 0.35, post_care_protect_steps: int = 0) -> dict:
     """Closed-loop toy: body scalars -> state_to_action -> body updates (utterance ignored).
 
     Constructed sandbox only: no live P2, no learning, no LLM. The return includes the
@@ -107,6 +107,7 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
     low_e = crashes = high_f = 0
     unmet = 0.0
     last_action = None
+    protect_left = 0
     for t in range(steps):
         c = min(1.0, c + 0.025)
         tension = min(1.0, tension + 0.006)
@@ -152,6 +153,12 @@ def simulate_grounded_loop(seed: int = 0, steps: int = 400, p_harm: float = 0.45
                 action = state_to_action(BodyState(e, f, c, caution, tension, 0.0), utterance, "distress_first")
         else:
             action = state_to_action(BodyState(e, f, c, caution, tension, care), utterance, care_mode)
+        if protect_left > 0 and action == "explore":
+            action = "safe_probe"
+        if action == "seek_care":
+            protect_left = max(0, int(post_care_protect_steps))
+        elif protect_left > 0:
+            protect_left -= 1
         actions.append(action)
         if action in ("rest", "rest_collapsed"):
             rests += 1
@@ -590,3 +597,22 @@ def post_harm_recovery_stats(seeds=range(40), steps: int = 400, p_harm: float = 
             "next_seek_care_frac": next_counts.get("seek_care", 0) / harm_events,
         }
     return result
+
+
+def post_care_protection_comparison(seeds=range(40), protects=(0, 2, 6, 10, 15, 20, 25, 30, 40, 60)) -> dict:
+    """After-care protection window: converts would-be explore to safe_probe for k steps."""
+    configs = {
+        "hard_severe_08": {"initial_care_available": 0.80, "care_mode": "severe_graded"},
+        "soft_gain1": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft",
+                       "severe_soft_gain": 1.0},
+        "soft_gain3": {"initial_care_available": 0.80, "care_mode": "severe_graded_soft",
+                       "severe_soft_gain": 3.0},
+    }
+    return {
+        name: {
+            str(int(k)): summarize_grounded_loop(seeds=seeds, initial_fear=0.70,
+                                                  post_care_protect_steps=int(k), **kw)
+            for k in protects
+        }
+        for name, kw in configs.items()
+    }

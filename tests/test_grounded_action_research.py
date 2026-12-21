@@ -14,7 +14,8 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     severe_soft_comparison, simulate_grounded_loop, state_to_action,
     severe_care_energy_sweep, severe_care_tension_gate_comparison,
     severe_soft_energy_scaling_comparison, severe_soft_danger_sweep,
-    post_harm_recovery_stats, severe_min_energy_comparison, severe_slow_recovery_comparison,
+    post_care_protection_comparison, post_harm_recovery_stats,
+    severe_min_energy_comparison, severe_slow_recovery_comparison,
     severe_soft_tail_risk, summarize_grounded_loop, trace_actions,
 )
 
@@ -989,6 +990,50 @@ def test_post_harm_restraint_and_care_accelerates_risky_explore_return():
     print("post-harm restraint/recovery trajectory test passed")
 
 
+def test_post_care_protection_window_turns_early_explore_into_safe_probe():
+    c = post_care_protection_comparison()
+    for name, row in c.items():
+        for d in row.values():
+            assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+    n = summarize_grounded_loop(seeds=range(40), initial_fear=0.70)
+    # short windows (<=6) are nearly inert; >=10 starts working
+    for name in ("hard_severe_08", "soft_gain3"):
+        row = c[name]
+        assert row["6"]["mean_harms"] > row["0"]["mean_harms"] - 0.5
+        assert row["10"]["mean_harms"] < row["0"]["mean_harms"] - 0.5
+    # hard: monotone improvement in harms, safe probes and novelty; monotone increase in rests; explore/cares shrink
+    hard = c["hard_severe_08"]
+    ks = ["0", "2", "6", "10", "15", "20", "25", "30", "40", "60"]
+    ks_long = ["10", "15", "20", "25", "30", "40", "60"]
+    for key in ("mean_harms", "mean_cares", "mean_explores"):
+        vals = [hard[k][key] for k in ks]
+        assert all(b < a + 1e-9 for a, b in zip(vals, vals[1:])), (key, vals)
+    for key in ("mean_novelty", "mean_rests", "mean_safe_probes"):
+        vals = [hard[k][key] for k in ks_long]
+        assert all(b > a - 1e-9 for a, b in zip(vals, vals[1:])), (key, vals)
+    assert hard["30"]["mean_harms"] < n["mean_harms"] and hard["60"]["mean_harms"] < n["mean_harms"] - 3
+    assert hard["25"]["mean_high_fear_steps"] < 0.3 and hard["30"]["mean_high_fear_steps"] < 0.3
+    assert hard["30"]["mean_novelty"] > n["mean_novelty"] - 0.1
+    assert hard["30"]["mean_rests"] > n["mean_rests"] + 80
+    assert hard["30"]["mean_explores"] < n["mean_explores"] - 5
+    assert hard["30"]["mean_safe_probes"] > n["mean_safe_probes"] + 10
+    # g3: same direction, residual high-fear lower than g1, monotone harms/safe/rests/novelty over long windows
+    g3 = c["soft_gain3"]
+    for key in ("mean_harms", "mean_cares", "mean_explores"):
+        vals = [g3[k][key] for k in ks_long]
+        assert all(b < a + 1e-9 for a, b in zip(vals, vals[1:])), (key, vals)
+    for key in ("mean_novelty", "mean_rests", "mean_safe_probes"):
+        vals = [g3[k][key] for k in ks_long]
+        assert all(b > a - 1e-9 for a, b in zip(vals, vals[1:])), (key, vals)
+    assert g3["30"]["mean_harms"] < n["mean_harms"] and g3["30"]["mean_high_fear_steps"] < 1.0
+    assert g3["30"]["mean_novelty"] > n["mean_novelty"] - 0.1
+    assert hard["30"]["mean_high_fear_steps"] < g3["30"]["mean_high_fear_steps"] < c["soft_gain1"]["30"]["mean_high_fear_steps"]
+    assert c["soft_gain1"]["30"]["mean_harms"] < n["mean_harms"]
+    # at protect30, care events are fewer than protect0 (fewer harms trigger care), not a care-promotion artifact
+    assert hard["30"]["mean_cares"] < hard["0"]["mean_cares"] * 0.6
+    print("post-care protection window comparison test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -1016,3 +1061,4 @@ if __name__ == "__main__":
     test_requiring_higher_minimum_energy_for_soft_care_is_a_bad_trade()
     test_severe_soft_tail_risk_mean_hides_tail_tradeoffs()
     test_post_harm_restraint_and_care_accelerates_risky_explore_return()
+    test_post_care_protection_window_turns_early_explore_into_safe_probe()
