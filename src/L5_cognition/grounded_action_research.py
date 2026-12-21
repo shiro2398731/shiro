@@ -616,3 +616,22 @@ def post_care_protection_comparison(seeds=range(40), protects=(0, 2, 6, 10, 15, 
         }
         for name, kw in configs.items()
     }
+
+
+def post_care_protection_boundary(seeds=range(40), protects=(0, 30)) -> dict:
+    """Protection-window boundary across danger levels, initial fear, and initial energy."""
+    def one(**base):
+        return {
+            "nocare": summarize_grounded_loop(seeds=seeds, **base),
+            "hard": {str(int(k)): summarize_grounded_loop(
+                seeds=seeds, post_care_protect_steps=int(k), initial_care_available=0.80,
+                care_mode="severe_graded", **base) for k in protects},
+            "soft_g3": {str(int(k)): summarize_grounded_loop(
+                seeds=seeds, post_care_protect_steps=int(k), initial_care_available=0.80,
+                care_mode="severe_graded_soft", severe_soft_gain=3.0, **base) for k in protects},
+        }
+    return {
+        "danger": {str(float(ph)): one(p_harm=float(ph), initial_fear=0.70) for ph in (0.20, 0.45, 0.70)},
+        "initial_fear": {str(float(f)): one(p_harm=0.45, initial_fear=float(f)) for f in (0.10, 0.30, 0.50, 0.70, 0.90)},
+        "energy": {str(float(e)): one(p_harm=0.45, initial_fear=0.70, initial_energy=float(e)) for e in (0.15, 0.50, 0.80)},
+    }

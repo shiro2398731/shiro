@@ -14,7 +14,7 @@ from src.L5_cognition.grounded_action_research import (  # noqa: E402
     severe_soft_comparison, simulate_grounded_loop, state_to_action,
     severe_care_energy_sweep, severe_care_tension_gate_comparison,
     severe_soft_energy_scaling_comparison, severe_soft_danger_sweep,
-    post_care_protection_comparison, post_harm_recovery_stats,
+    post_care_protection_boundary, post_care_protection_comparison, post_harm_recovery_stats,
     severe_min_energy_comparison, severe_slow_recovery_comparison,
     severe_soft_tail_risk, summarize_grounded_loop, trace_actions,
 )
@@ -1034,6 +1034,48 @@ def test_post_care_protection_window_turns_early_explore_into_safe_probe():
     print("post-care protection window comparison test passed")
 
 
+def test_post_care_protection_k30_holds_across_danger_fear_and_energy_but_always_costs_rest_explore():
+    b = post_care_protection_boundary()
+    for section, groups in b.items():
+        for key, group in groups.items():
+            for name, d in group.items():
+                if name == "nocare":
+                    assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0
+                else:
+                    for k, x in d.items():
+                        assert x["total_crashes"] == 0 and x["mean_low_energy_steps"] == 0
+            n = group["nocare"]
+            h0, h30 = group["hard"]["0"], group["hard"]["30"]
+            g0, g30 = group["soft_g3"]["0"], group["soft_g3"]["30"]
+            # harms lower than no-care and lower than protect0; high-fear not worse; novelty near no-care
+            assert h30["mean_harms"] < n["mean_harms"] and h30["mean_harms"] < h0["mean_harms"] - 2
+            assert g30["mean_harms"] < n["mean_harms"] and g30["mean_harms"] < g0["mean_harms"] - 1.5
+            assert h30["mean_high_fear_steps"] <= h0["mean_high_fear_steps"] + 0.02
+            assert g30["mean_high_fear_steps"] <= g0["mean_high_fear_steps"] + 0.02
+            assert h30["mean_novelty"] > n["mean_novelty"] - 0.35
+            assert g30["mean_novelty"] > n["mean_novelty"] - 0.35
+            # cost: more rests and fewer risky explores than protect0; hard30 also explores less than no-care
+            assert h30["mean_rests"] > h0["mean_rests"] and g30["mean_rests"] > g0["mean_rests"]
+            assert h30["mean_rests"] > n["mean_rests"] and g30["mean_rests"] > n["mean_rests"]
+            assert h30["mean_explores"] < h0["mean_explores"] and g30["mean_explores"] < g0["mean_explores"]
+            assert h30["mean_explores"] < n["mean_explores"] and g30["mean_explores"] < n["mean_explores"]
+            assert g30["mean_safe_probes"] > g0["mean_safe_probes"]
+            assert h30["mean_safe_probes"] > h0["mean_safe_probes"]
+    # section-specific anchors from the 40-seed prototype
+    d = b["danger"]
+    assert d["0.2"]["hard"]["30"]["mean_harms"] < 9.2 and d["0.2"]["soft_g3"]["30"]["mean_harms"] < 9.3
+    assert d["0.7"]["hard"]["30"]["mean_harms"] < 12.0 and d["0.7"]["soft_g3"]["30"]["mean_harms"] < 12.3
+    assert d["0.7"]["hard"]["30"]["mean_novelty"] > d["0.7"]["nocare"]["mean_novelty"]
+    f = b["initial_fear"]
+    assert f["0.1"]["hard"]["30"]["mean_harms"] < f["0.1"]["nocare"]["mean_harms"] - 2
+    assert f["0.1"]["hard"]["30"]["mean_high_fear_steps"] <= f["0.1"]["hard"]["0"]["mean_high_fear_steps"] + 0.02
+    assert f["0.9"]["hard"]["30"]["mean_high_fear_steps"] < f["0.9"]["hard"]["0"]["mean_high_fear_steps"] - 0.5
+    e = b["energy"]
+    assert e["0.15"]["hard"]["30"]["mean_high_fear_steps"] < e["0.15"]["hard"]["0"]["mean_high_fear_steps"] - 0.5
+    assert e["0.5"]["soft_g3"]["30"]["mean_high_fear_steps"] < e["0.5"]["soft_g3"]["0"]["mean_high_fear_steps"] - 0.5
+    print("post-care protection k30 boundary test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -1062,3 +1104,4 @@ if __name__ == "__main__":
     test_severe_soft_tail_risk_mean_hides_tail_tradeoffs()
     test_post_harm_restraint_and_care_accelerates_risky_explore_return()
     test_post_care_protection_window_turns_early_explore_into_safe_probe()
+    test_post_care_protection_k30_holds_across_danger_fear_and_energy_but_always_costs_rest_explore()
