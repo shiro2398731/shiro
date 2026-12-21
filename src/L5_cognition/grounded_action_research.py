@@ -256,3 +256,17 @@ def graded_care_comparison(seeds=range(40),
             for ca in care_levels
         }
     return out
+
+
+def graded_care_danger_sweep(seeds=range(40), p_harms=(0.20, 0.45, 0.70),
+                             care_levels=(0.0, 0.20, 0.40, 0.60, 0.80, 1.0)) -> dict:
+    """Graded-probability care across danger levels (default start)."""
+    return {
+        str(float(ph)): {
+            float(ca): summarize_grounded_loop(seeds=seeds, p_harm=float(ph),
+                                                initial_care_available=float(ca),
+                                                care_mode="graded_probability")
+            for ca in care_levels
+        }
+        for ph in p_harms
+    }

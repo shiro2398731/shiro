@@ -8,7 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from src.L5_cognition.grounded_action_research import (  # noqa: E402
     BodyState, care_availability_cliff_comparison, drive_profile,
-    graded_care_comparison, grounded_intervention_comparison, grounded_loop_danger_sweep,
+    graded_care_comparison, graded_care_danger_sweep, grounded_intervention_comparison, grounded_loop_danger_sweep,
     simulate_grounded_loop, state_to_action, summarize_grounded_loop, trace_actions,
 )
 
@@ -410,6 +410,46 @@ def test_alternate_care_safe_probe_mode_is_mostly_inert_and_not_a_solution():
     print("alternate care/safe-probe mode negative test passed")
 
 
+def test_graded_care_danger_sweep_low_and_high_danger_default_are_mostly_cost():
+    sw = graded_care_danger_sweep()
+    levels = (0.0, 0.20, 0.40, 0.60, 0.80, 1.0)
+    for ph, row in sw.items():
+        for ca in levels:
+            d = row[ca]
+            assert d["total_crashes"] == 0 and d["mean_low_energy_steps"] == 0, (ph, ca)
+            assert d["mean_safe_probes"] < 90 and d["mean_high_fear_steps"] < 1, (ph, ca)
+    # low danger .20: little distress to relieve; higher care mostly buys harms/rests and erodes safe probes
+    low = sw["0.2"]
+    for key in ("mean_safe_probes",):
+        vals = [low[x][key] for x in levels]
+        assert all(b < a for a, b in zip(vals, vals[1:])), (key, vals)
+    for key in ("mean_cares", "mean_rests", "mean_harms"):
+        vals = [low[x][key] for x in levels]
+        assert all(b >= a for a, b in zip(vals, vals[1:])), (key, vals)
+    assert low[1.0]["mean_harms"] > low[0.0]["mean_harms"] + 1
+    assert low[1.0]["mean_safe_probes"] == 0 and low[0.0]["mean_safe_probes"] > 20
+    assert low[1.0]["mean_rests"] > low[0.0]["mean_rests"] + 60
+    assert abs(low[1.0]["mean_novelty"] - low[0.0]["mean_novelty"]) < 0.1
+    assert low[1.0]["mean_high_fear_steps"] <= 0.05
+    # high danger .70: default start already low high-fear/unmet; care buys much more harm and less novelty
+    high = sw["0.7"]
+    for key, direction in (("mean_harms", 1), ("mean_cares", 1), ("mean_rests", 1), ("mean_explores", 1),
+                           ("mean_novelty", -1), ("mean_safe_probes", -1)):
+        vals = [high[x][key] for x in levels]
+        if direction > 0:
+            assert all(b > a for a, b in zip(vals, vals[1:])), (key, vals)
+        else:
+            assert all(b < a for a, b in zip(vals, vals[1:])), (key, vals)
+    assert high[1.0]["mean_harms"] > high[0.0]["mean_harms"] + 20
+    assert high[0.0]["mean_novelty"] - high[1.0]["mean_novelty"] > 3.5
+    assert high[1.0]["mean_safe_probes"] == 0 and high[1.0]["mean_rests"] > high[0.0]["mean_rests"] + 100
+    assert high[1.0]["mean_high_fear_steps"] <= 0.6 and high[1.0]["mean_unmet"] <= 0.02
+    # danger ordering at full care: higher danger => more harms, less novelty (same toy at care=1)
+    assert low[1.0]["mean_harms"] < sw["0.45"][1.0]["mean_harms"] < high[1.0]["mean_harms"]
+    assert low[1.0]["mean_novelty"] > sw["0.45"][1.0]["mean_novelty"] > high[1.0]["mean_novelty"]
+    print("graded care danger-boundary test passed")
+
+
 if __name__ == "__main__":
     test_action_selection_is_invariant_to_word_labels()
     test_body_state_changes_change_action_and_drive_profile()
@@ -423,3 +463,4 @@ if __name__ == "__main__":
     test_care_availability_is_a_hard_threshold_cliff_not_a_dose_response()
     test_graded_probability_care_mode_smooths_cliff_with_continuous_tradeoff()
     test_alternate_care_safe_probe_mode_is_mostly_inert_and_not_a_solution()
+    test_graded_care_danger_sweep_low_and_high_danger_default_are_mostly_cost()
