@@ -1,12 +1,12 @@
-# 阶段II·第111轮 S2-108：候选机制登记表与自动校验——12模块，仅2个真正接活P2（2026-12-21 11:08；后补integrated/care_seeking模块）
+# 阶段II·第111轮 S2-108：候选机制登记表与自动校验——13模块，仅2个真正接活P2（2026-12-21 11:08；后补integrated/care_seeking/secure_base模块）
 
 > 只读登记/校验；不改活P2/无LLM。新增`docs/stage_ii_candidate_registry.json`、`tools/stage_ii_registry_check.py`、`tests/test_stage_ii_registry.py`（2组全过）。目的：明确区分“活代码已上线”“隔离玩具/影子候选”“活代码另行手写等价修复”，防止以后混淆证据层级。
 
 ## 校验结果
 
-- `ok=true`，12个模块全部存在且测试文件存在，无重复/缺失；`errors=[]`。
+- `ok=true`，13个模块全部存在且测试文件存在，无重复/缺失；`errors=[]`。
 - **live_integrated（2个，被活src导入）**：`short_loop_research`、`goal_guard_research`。
-- **isolated_toy（10个，不被process_2_mind/dialogue导入）**：`dialogue_index_policy_research`、`goal_source_policy_research`、`instinct_research`、`exploration_fatigue_research`、`need_priority_research`、`integrated_safety_exploration_research`、`care_seeking_research`、`relief_efficiency_research`、`candidate_safe_memory`、`memory_research`（Stage I）。
+- **isolated_toy（11个，不被process_2_mind/dialogue导入）**：`dialogue_index_policy_research`、`goal_source_policy_research`、`instinct_research`、`exploration_fatigue_research`、`need_priority_research`、`integrated_safety_exploration_research`、`care_seeking_research`、`secure_base_exploration_research`、`relief_efficiency_research`、`candidate_safe_memory`、`memory_research`（Stage I）。
 - 校验含反例测试：故意把`instinct_research`标成live_integrated会被`live_wiring_mismatch`抓住。
 
 ## 登记明细
@@ -22,6 +22,7 @@
 | need_priority_research | II / isolated_toy | test_need_priority_research.py | 能量/张力/好奇紧迫度仲裁、自适应floor、harsh消融；不接活 |
 | integrated_safety_exploration_research | II / isolated_toy | test_integrated_safety_exploration.py | 疲劳/饱足×安全三过门探索整合玩具（能量/好奇/恐惧三过门+safe替代探索）；不接活 |
 | care_seeking_research | II / isolated_toy | test_care_seeking_research.py | 求助/自我安抚可靠性学习玩具；可靠照看学求助、不可靠学自我安抚；照看变可靠时锁在自我安抚（局限）；不接活 |
+| secure_base_exploration_research | II / isolated_toy | test_secure_base_exploration_research.py | 安全基地整合：求助/自我安抚×恐惧×好奇×探索×疲劳；可靠照看释放能量/新奇、不可靠把总求助拖垮、窗口信任有早期代价；不接活 |
 | relief_efficiency_research | II / isolated_toy | test_relief_efficiency_research.py, test_random_switch_validation.py | 缓解效率学习/窗口/陈旧bonus/反转/随机切换；不接活 |
 | candidate_safe_memory | II / isolated_toy | test_candidate_safe_memory.py | 组合候选子类（节流索引+输出闸）；活DialogueMemory未被替换 |
 | memory_research | I / isolated_toy | test_memory_research.py | 容量/遗忘实验，仅临时副本；不在活src引用 |

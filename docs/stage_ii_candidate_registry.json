@@ -79,6 +79,14 @@
       "notes": "Care-seeking vs self-soothing reliability learning toy; adapts down to unreliable caregiver but shows lock-in when caregiver becomes reliable; not wired live."
     },
     {
+      "name": "secure_base_exploration_research",
+      "path": "src/L5_cognition/secure_base_exploration_research.py",
+      "stage": "stage II",
+      "status": "isolated_toy",
+      "primary_tests": ["tests/test_secure_base_exploration_research.py"],
+      "notes": "Secure-base integration toy: care-seeking/window trust x fear x curiosity x exploration/fatigue; reliable care frees energy/novelty, unreliable care collapses always-seek, adaptive trust has overhead; not wired live."
+    },
+    {
       "name": "relief_efficiency_research",
       "path": "src/L5_cognition/relief_efficiency_research.py",
       "stage": "stage II",

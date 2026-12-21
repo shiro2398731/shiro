@@ -1,0 +1,127 @@
+"""Stage II isolated toy: secure-base care seeking x exploration x fatigue.
+
+NOT wired to live P2 / no LLM. Energy/fear/curiosity body; rest, self-soothe,
+seek caregiver, or explore (novelty with small harm chance). Random threat shocks
+raise fear. Policies: no_care (always self-soothe when afraid), always_seek,
+trust_window (K=4 recent caregiver outcomes, epsilon=.05 exploration).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import random
+import statistics
+
+
+@dataclass
+class SecureBaseState:
+    energy: float
+    fear: float
+    curiosity: float
+    low_energy_steps: int = 0
+    crashes: int = 0
+    high_fear_steps: int = 0
+    unmet_integral: float = 0.0
+    rests: int = 0
+    seeks: int = 0
+    self_soothes: int = 0
+    care_successes: int = 0
+    explores: int = 0
+    novelty_total: float = 0.0
+    harms: int = 0
+    threats: int = 0
+
+
+def simulate_secure_base(policy: str = "trust_window", seed: int = 0, steps: int = 400, *,
+                         p_care: float = 0.85, switch_to: float | None = None,
+                         switch_step: int = 200, epsilon: float = 0.05, window_k: int = 4,
+                         drift_f: float = 0.006, drift_e: float = 0.014,
+                         drift_c: float = 0.025, p_threat: float = 0.08,
+                         explore_harm: float = 0.06, rest_e: float = 0.05,
+                         self_e: float = 0.05, self_relief: float = 0.10,
+                         seek_e: float = 0.015, seek_relief: float = 0.24) -> SecureBaseState:
+    rng = random.Random(int(seed))
+    s = SecureBaseState(energy=rng.uniform(0.45, 0.85), fear=rng.uniform(0.05, 0.35),
+                        curiosity=rng.uniform(0.3, 0.8))
+    recent = []
+    for step in range(int(steps)):
+        pc = p_care if (switch_to is None or step < switch_step) else switch_to
+        s.energy = max(0.0, min(1.0, s.energy - drift_e + rng.uniform(-0.005, 0.005)))
+        s.fear = max(0.0, min(1.0, s.fear + drift_f + rng.uniform(-0.008, 0.008)))
+        s.curiosity = max(0.0, min(1.0, s.curiosity + drift_c + rng.uniform(-0.008, 0.008)))
+        if rng.random() < p_threat:
+            s.fear = min(1.0, s.fear + 0.28)
+            s.threats += 1
+        if s.energy < 0.20:
+            action = "rest"
+        elif s.fear >= 0.42:
+            if policy == "no_care":
+                action = "self"
+            elif policy == "always_seek":
+                action = "seek"
+            elif policy == "trust_window":
+                est = statistics.fmean(recent) if recent else 0.5
+                if rng.random() < epsilon:
+                    action = "seek"
+                else:
+                    action = "seek" if est >= 0.5 else "self"
+            else:
+                raise ValueError(f"unknown policy: {policy}")
+        elif s.curiosity >= 0.40 and s.energy > 0.26:
+            action = "explore"
+        else:
+            action = "rest"
+        if action == "rest":
+            s.energy = min(1.0, s.energy + rest_e)
+            s.fear = max(0.0, s.fear - 0.025)
+            s.rests += 1
+        elif action == "self":
+            s.energy = max(0.0, s.energy - self_e)
+            s.fear = max(0.0, s.fear - self_relief)
+            s.self_soothes += 1
+        elif action == "seek":
+            s.seeks += 1
+            s.energy = max(0.0, s.energy - seek_e)
+            if rng.random() < pc:
+                s.care_successes += 1
+                s.fear = max(0.0, s.fear - seek_relief)
+                recent.append(1.0)
+            else:
+                s.fear = min(1.0, s.fear + 0.04)
+                recent.append(0.0)
+            if len(recent) > int(window_k):
+                del recent[:-int(window_k)]
+        else:
+            s.explores += 1
+            s.energy = max(0.0, s.energy - 0.08)
+            s.curiosity = max(0.0, s.curiosity - 0.16)
+            s.novelty_total += 0.14
+            if rng.random() < explore_harm:
+                s.fear = min(1.0, s.fear + 0.10)
+                s.harms += 1
+                s.novelty_total += 0.02
+            else:
+                s.novelty_total += 0.08
+        s.low_energy_steps += int(s.energy <= 0.20)
+        s.crashes += int(s.energy <= 0.02)
+        s.high_fear_steps += int(s.fear >= 0.70)
+        s.unmet_integral += max(0.0, s.fear - 0.60) + max(0.0, s.curiosity - 0.80)
+    return s
+
+
+def summarize_secure_base(policy: str = "trust_window", seeds=range(40), **kwargs) -> dict:
+    runs = [simulate_secure_base(policy, seed=i, **kwargs) for i in seeds]
+    return {"policy": policy, "n_seeds": len(runs),
+            "mean_energy": statistics.fmean(r.energy for r in runs),
+            "mean_fear": statistics.fmean(r.fear for r in runs),
+            "mean_curiosity": statistics.fmean(r.curiosity for r in runs),
+            "mean_low_energy_steps": statistics.fmean(r.low_energy_steps for r in runs),
+            "total_crashes": sum(r.crashes for r in runs),
+            "mean_high_fear_steps": statistics.fmean(r.high_fear_steps for r in runs),
+            "mean_unmet_integral": statistics.fmean(r.unmet_integral for r in runs),
+            "mean_rests": statistics.fmean(r.rests for r in runs),
+            "mean_seeks": statistics.fmean(r.seeks for r in runs),
+            "mean_self_soothes": statistics.fmean(r.self_soothes for r in runs),
+            "mean_care_successes": statistics.fmean(r.care_successes for r in runs),
+            "mean_explores": statistics.fmean(r.explores for r in runs),
+            "mean_novelty_total": statistics.fmean(r.novelty_total for r in runs),
+            "mean_harms": statistics.fmean(r.harms for r in runs)}
